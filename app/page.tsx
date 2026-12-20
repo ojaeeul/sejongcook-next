@@ -322,7 +322,7 @@ export default function Home() {
             <div className="card-content">
               <div className="card-icon">🍳</div>
               <h3 className="card-title">조리교육과정</h3>
-              <p className="card-text">한식, 양식, 중식, 일식 기능사 및 가정요리 등 김포요리학원만의 조리 테크닉을 전수합니다.</p>
+              <p className="card-text">한식, 양식, 중식, 일식, 복어(복어기능사) 등 조리기능사 및 가정요리까지 김포요리학원만의 조리 테크닉을 전수합니다.</p>
             </div>
           </Link>
 
