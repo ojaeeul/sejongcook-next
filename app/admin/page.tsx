@@ -12,10 +12,12 @@ export default function AdminDashboard() {
         const fetchVisitors = async () => {
             try {
                 const url = '/api/visitors?_t=' + Date.now();
-                const res = await fetch(url);
+                const res = await fetch(url, { cache: 'no-store' });
                 if (res.ok) {
                     const data = await res.json();
-                    setVisitors(data);
+                    if (typeof data.today === 'number' && typeof data.total === 'number') {
+                        setVisitors({ today: data.today, total: data.total });
+                    }
                 }
             } catch (e) {
                 console.error('Failed to load visitors', e);

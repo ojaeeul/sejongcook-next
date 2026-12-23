@@ -14,16 +14,11 @@ export default function VisitorTracker() {
             if (sessionStorage.getItem('hasVisited')) return;
 
             try {
-                // Determine API endpoint based on environment
-                let url = '/api/visitors';
-                if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
-                    // In production hosting on Hostinger
-                    url = '/api.php?board=visitors';
+                const res = await fetch('/api/visitors', { method: 'POST', cache: 'no-store' });
+                if (res.ok) {
+                    sessionStorage.setItem('hasVisited', 'true');
+                    hasTracked.current = true;
                 }
-
-                await fetch(url, { method: 'POST' });
-                sessionStorage.setItem('hasVisited', 'true');
-                hasTracked.current = true;
             } catch (error) {
                 console.error('Failed to track visitor:', error);
             }
