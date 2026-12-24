@@ -44,9 +44,9 @@ const INITIAL_CONTENT = `
                         <td class="tg-label" style="padding:10px; border:1px solid #ddd; text-align:center; font-weight:bold;">전형방법</td>
                         <td class="tg-content" style="padding:10px; border:1px solid #ddd;">
                             <ul style="list-style-type: disc; padding-left: 20px;">
-                                <li>특별전형: 자격증 소지자, 각종 대회 입상자</li>
-                                <li>일반전형: 학생부 성적 + 면접</li>
-                                <li>독자전형: 학교장 추천, 취업 희망자 등</li>
+                                <li><strong>일반(학생부)전형:</strong> 학생부 교과 성적 + 출결(출석률) + 면접</li>
+                                <li><strong>특별전형:</strong> 자격증 소지자, 각종 대회 입상자 (출결·기본 성적 반영)</li>
+                                <li><strong>독자전형:</strong> 학교장 추천, 취업 희망자 등</li>
                             </ul>
                         </td>
                     </tr>
@@ -275,12 +275,43 @@ const INITIAL_CONTENT = `
                 </div>
             </div>
 
-            <!-- Detailed Strategy (Academics & Certifications) -->
+            <!-- Detailed Strategy (Academics, Attendance & Certifications) -->
             <div class="bg-orange-50 p-6 rounded-lg border border-orange-100 mb-8">
-                <h3 class="font-bold text-xl mb-6 text-center text-orange-800">🚀 합격을 위한 필수 준비 전략</h3>
+                <h3 class="font-bold text-xl mb-3 text-center text-orange-800">🚀 합격을 위한 필수 준비 전략</h3>
+                <p class="text-sm text-center text-gray-700 mb-6">
+                    조리·제과제빵 관련 대학 진학은 실기·자격증뿐만 아니라 <strong>학교 출석률(출결)과 내신 성적</strong>이 합격을 결정하는 핵심 기본기입니다.
+                </p>
+
+                <!-- Key Analysis Banner: Attendance & Grades -->
+                <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-orange-500 mb-6">
+                    <h4 class="font-bold text-base text-orange-800 mb-2">📊 입시 분석: 왜 '학교 출석률'과 '내신 성적'이 중요할까요?</h4>
+                    <div class="grid md:grid-cols-2 gap-4 text-sm text-gray-700">
+                        <div class="bg-orange-50/60 p-3 rounded">
+                            <strong class="block text-gray-900 mb-1">1) 출석률(출결) = 성실성·현장 적응력의 가장 확실한 척도</strong>
+                            조리·외식 현장은 위생, 시간 엄수, 팀워크가 생명입니다. 대학 수시(교과·종합·면접·특기자)에서 <strong>미인정 결석·지각·조퇴가 누적되면 자격증이나 실기·면접 점수가 좋아도 감점 또는 불합격 요인</strong>이 되므로, 고교 3년간 미인정 출결 0회(개근)를 목표로 관리해야 합니다.
+                        </div>
+                        <div class="bg-orange-50/60 p-3 rounded">
+                            <strong class="block text-gray-900 mb-1">2) 내신 성적 = 지원 대학 폭과 합격 안정권 결정</strong>
+                            상위권 4년제(1~3등급대)는 물론 전문대 수시(3~5등급대)에서도 <strong>일정 수준 이상의 내신 성적</strong>이 뒷받침되어야 안정 지원이 가능합니다. 전 과목이 어렵다면 대학별 반영 학기(최우수 1~2개 학기 등)를 겨냥해 꾸준히 성적을 유지·상승시키는 전략이 필요합니다.
+                        </div>
+                    </div>
+                </div>
                 
-                <div class="grid md:grid-cols-2 gap-6">
-                    <!-- Strategy 1: Student Record -->
+                <div class="grid md:grid-cols-3 gap-6">
+                    <!-- Strategy 1: Attendance & Grades -->
+                    <div class="bg-white p-5 rounded shadow-sm border border-orange-100">
+                        <div class="text-center mb-3">
+                            <span class="text-3xl">📅</span>
+                            <h4 class="font-bold text-lg mt-2">출결(출석률) & 성적 관리</h4>
+                        </div>
+                        <ul class="text-sm text-gray-700 space-y-2">
+                            <li><strong>출석률 100% 지향:</strong> 무단(미인정) 결석·지각·조퇴는 학생부 종합·면접 전형에서 가장 먼저 감점되는 요소입니다.</li>
+                            <li><strong>내신 등급 방어:</strong> 교과 성적이 기본 합격선을 만들고, 1학년보다 2·3학년 성적이 상승하는 추이가 특히 유리합니다.</li>
+                            <li><strong>반영 교과 전략:</strong> 희망 대학의 반영 과목/학기(예: 최우수 1~2개 학기)를 파악해 선택과 집중을 하세요.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Strategy 2: Student Record -->
                     <div class="bg-white p-5 rounded shadow-sm border border-orange-100">
                         <div class="text-center mb-3">
                             <span class="text-3xl">📝</span>
@@ -293,7 +324,7 @@ const INITIAL_CONTENT = `
                         </ul>
                     </div>
 
-                    <!-- Strategy 2: Certifications & Practical -->
+                    <!-- Strategy 3: Certifications & Practical -->
                     <div class="bg-white p-5 rounded shadow-sm border border-orange-100">
                         <div class="text-center mb-3">
                             <span class="text-3xl">🔪</span>

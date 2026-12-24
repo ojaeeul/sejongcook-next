@@ -11,11 +11,11 @@ const INITIAL_CONTENT = `
         <div class="font-sans">
             <!-- Title -->
             <div style="margin-top: 20px; margin-bottom: 20px;">
-                <div class="text-lg font-bold border-l-4 border-orange-500 pl-2 mb-2">고등학교 진학 안내</div>
+                <div class="text-lg font-bold border-l-4 border-orange-500 pl-2 mb-2">고등학교 진학 안내 (중학교 졸업 진학)</div>
             </div>
 
             <p class="mb-4 text-gray-700">
-                미래의 셰프를 꿈꾸는 학생들을 위한 조리 특성화 고등학교 입시 및 진학 정보입니다.
+                미래의 셰프·파티시에를 꿈꾸는 중학생들을 위한 조리·제과제빵 특성화 고등학교 입시 및 진학 정보입니다.
             </p>
 
             <!-- Introduction -->
@@ -35,19 +35,29 @@ const INITIAL_CONTENT = `
                         <h4 class="font-bold text-lg mb-2 text-blue-600">일반 전형</h4>
                         <ul class="list-disc pl-5 space-y-2 text-gray-700">
                             <li>중학교 내신 성적 위주 선발</li>
-                            <li>출결 및 봉사활동 실적 반영</li>
+                            <li><strong>학교 출석률(출결)</strong> 및 봉사활동 실적 중요 반영</li>
                             <li>학교에 따라 면접 진행</li>
                         </ul>
                     </div>
                     <div class="bg-white p-5 rounded border border-gray-200 shadow-sm">
                         <h4 class="font-bold text-lg mb-2 text-green-600">특별 전형</h4>
                         <ul class="list-disc pl-5 space-y-2 text-gray-700">
-                            <li><strong>미래인재:</strong> 학업계획서, 자기소개서, 심층 면접</li>
-                            <li><strong>취업희망자:</strong> 취업 의지가 확고한 학생 선발</li>
-                            <li><strong>가업승계:</strong> 관련 가업을 잇고자 하는 자</li>
+                            <li><strong>미래인재 / 취업희망자:</strong> 학업계획서, 자기소개서, 심층 면접</li>
+                            <li><strong>출결·성실성 평가:</strong> 미인정 결석·지각 여부 및 학교생활 태도 중시</li>
+                            <li><strong>가업승계 / 진로적성:</strong> 관련 분야 진로 의지·자격증 등 반영</li>
                         </ul>
                     </div>
                 </div>
+            </div>
+
+            <!-- Quick Overview of Recommended Schools for Middle Schoolers -->
+            <div class="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <h4 class="font-bold text-base text-blue-900 mb-2">📍 중학생(김포·인근) 주요 조리·제과제빵 특성화고 진학 현황</h4>
+                <p class="text-sm text-gray-700 leading-relaxed">
+                    • <strong>경기권:</strong> 한국조리과학고(시흥), 일산고(조리디자인·제과제빵과), 한국외식과학고(양주)<br>
+                    • <strong>서울·강서(김포 인접):</strong> <strong>백영고 / 서울백영고</strong> (국제조리과 · 디저트제과제빵과), 서울관광고, 서서울생활과학고, 신진과학기술고<br>
+                    • <strong>인천·강화(김포 인접):</strong> <strong>강화도 셰프고등학교 / 한국글로벌셰프고</strong> (조리과학과 · 기숙사 운영), 인천생활과학고
+                </p>
             </div>
 
             <!-- Major Schools -->
@@ -123,13 +133,14 @@ const INITIAL_CONTENT = `
                                 </thead>
                                 <tbody class="divide-y divide-gray-100">
                                     <tr>
-                                        <td class="p-2 font-bold">서울백영고<br><span class="text-xs font-normal text-gray-500">(강서구)</span></td>
-                                        <td class="p-2">국제조리과<br>디저트제과제빵과</td>
-                                        <td class="p-2">
-                                            <div class="text-gray-800">실무 중심 특성화 교육</div>
-                                            <div class="text-xs text-gray-600 mt-1">
-                                                * (구)서울항공비즈니스고<br>
-                                                * 다양한 조리 및 제과제빵 실습 과정 운영
+                                        <td class="p-2 font-bold" style="background-color: #fff8e1;">백영고 (서울백영고)<br><span class="text-xs font-normal text-gray-500">(서울 강서구 · 김포 인접)</span></td>
+                                        <td class="p-2" style="background-color: #fff8e1;">조리과 <span class="text-xs text-gray-500">(국제조리과)</span><br>제과제빵과 <span class="text-xs text-gray-500">(디저트제과제빵과)</span></td>
+                                        <td class="p-2" style="background-color: #fff8e1;">
+                                            <div class="font-bold text-orange-700">조리·제과제빵 실무 중심 특성화 교육</div>
+                                            <div class="text-xs text-gray-700 mt-1">
+                                                * (구)서울항공비즈니스고 / 김포에서 대중교통 통학 가능<br>
+                                                * 조리·제과제빵 실습 및 자격증·대회·진학/취업 연계 과정 운영<br>
+                                                * 내신 성적과 함께 출결(출석률)·진로의지 면접이 중요
                                             </div>
                                         </td>
                                     </tr>
@@ -171,11 +182,11 @@ const INITIAL_CONTENT = `
                         </div>
                     </div>
 
-                     <!-- Incheon Area -->
+                     <!-- Incheon & Ganghwa Area -->
                      <div class="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
                         <div class="bg-gray-100 px-4 py-3 border-b border-gray-200 font-bold text-lg flex justify-between items-center">
-                            <span>🏫 인천권 (부평/연수)</span>
-                            <span class="text-xs font-normal text-gray-500 bg-white px-2 py-1 rounded border">인천 거주자 우선</span>
+                            <span>🏫 인천 / 강화권 (강화도/연수/부평)</span>
+                            <span class="text-xs font-normal text-gray-500 bg-white px-2 py-1 rounded border">김포 인접 · 전국 모집 포함</span>
                         </div>
                         <div class="p-4">
                             <table class="w-full text-sm">
@@ -188,6 +199,18 @@ const INITIAL_CONTENT = `
                                 </thead>
                                 <tbody class="divide-y divide-gray-100">
                                     <tr>
+                                        <td class="p-2 font-bold" style="background-color: #fff8e1;">강화도 셰프고등학교<br><span class="text-xs font-normal text-gray-600">(한국글로벌셰프고 · 강화군)</span></td>
+                                        <td class="p-2" style="background-color: #fff8e1;">조리과학과<br><span class="text-xs text-gray-600">(조리·제과제빵·바리스타 실습)</span></td>
+                                        <td class="p-2" style="background-color: #fff8e1;">
+                                            <div class="font-bold text-orange-700">전국 단위 모집 (기숙사 완비 · 김포 인접)</div>
+                                            <div class="text-xs text-gray-700 mt-1">
+                                                * (구)삼량고등학교, 강화도 소재 사립 조리 특성화고<br>
+                                                * 한식·양식·중식·일식 및 제과제빵 실습실 등 최신식 실습 인프라 구축<br>
+                                                * 고교학점제 셰프과정 운영, 출결(출석률)·성적·면접 종합 평가
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
                                         <td class="p-2 font-bold">인천생활과학고<br><span class="text-xs font-normal text-gray-500">(연수구)</span></td>
                                         <td class="p-2">조리과학과</td>
                                         <td class="p-2">
@@ -195,17 +218,6 @@ const INITIAL_CONTENT = `
                                             <div class="text-xs text-gray-600 mt-1">
                                                 * 인천 지역 유일 공립 가사계열 특성화고<br>
                                                 * 인기도가 높아 성적 컷이 다소 높은 편
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td class="p-2 font-bold">한국글로벌셰프고<br><span class="text-xs font-normal text-gray-500">(강화군)</span></td>
-                                        <td class="p-2">조리과학과</td>
-                                        <td class="p-2">
-                                            <div class="text-gray-800">전국 단위 모집 (기숙사)</div>
-                                            <div class="text-xs text-gray-600 mt-1">
-                                                * (구)삼량고등학교<br>
-                                                * 강화도 소재, 실습 시설 최신식
                                             </div>
                                         </td>
                                     </tr>
@@ -222,25 +234,46 @@ const INITIAL_CONTENT = `
                 </div>
 
             <!-- Preparation Tips -->
-            <div class="bg-gray-50 p-6 rounded-lg">
-                <h3 class="font-bold text-lg mb-4 text-center">🎯 합격을 위한 준비 전략</h3>
+            <div class="bg-gray-50 p-6 rounded-lg mt-6">
+                <h3 class="font-bold text-lg mb-2 text-center">🎯 합격을 위한 준비 전략</h3>
+                <p class="text-sm text-center text-gray-600 mb-5">
+                    특성화고 입시는 면접·자격증뿐 아니라 <strong>중학교 출석률(출결)과 기본 내신 성적</strong>이 뒷받침되어야 안정 합격이 가능합니다.
+                </p>
+
+                <!-- Attendance & Grade Analysis Box -->
+                <div class="bg-white border-l-4 border-orange-500 rounded p-4 mb-5 shadow-sm text-sm text-gray-700">
+                    <strong class="block text-orange-800 text-base mb-2">📊 입시 분석: 중학교 출석률 & 내신 성적이 중요한 이유</strong>
+                    <ul class="list-disc pl-5 space-y-1.5">
+                        <li><strong>출석률(출결)의 비중:</strong> 특성화고는 일반전형·특별전형(미래인재·취업희망자 등) 모두에서 중학교 출결 상황을 직접 점수화하거나 서류·면접 평가에 반영합니다. 특히 <strong>미인정(무단) 결석·지각·조퇴</strong>가 있으면 성실성 감점으로 이어져 불리할 수 있으므로 <strong>개근 또는 미인정 출결 0회 유지</strong>가 매우 중요합니다.</li>
+                        <li><strong>내신 성적의 역할:</strong> 일반전형은 내신 점수 순으로 선발하며, 특별전형에서도 일정 수준 이상의 기본 내신이 확보되어야 원하는 학교(한국조리과학고·일산고·백영고·강화도 한국글로벌셰프고 등)와 학과에 안정적으로 합격할 수 있습니다.</li>
+                        <li><strong>실습 교육 특성:</strong> 조리·제과제빵과는 단체 실습과 위생·안전 관리가 핵심인 학과이므로, 학교 측에서도 <strong>꾸준한 출석과 기본적인 학습 태도</strong>를 가장 신뢰할 수 있는 판단 기준으로 삼습니다.</li>
+                    </ul>
+                </div>
+
                 <div class="space-y-4">
                     <div class="flex items-start gap-3">
                         <span class="bg-orange-500 text-white rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 text-sm">1</span>
                         <div>
+                            <strong class="block text-gray-800 mb-1">학교 출석률(출결) 관리</strong>
+                            <p class="text-sm text-gray-600">미인정 결석·지각·조퇴를 절대 만들지 않도록 관리하세요. 성실한 출결 기록은 일반전형 점수 확보는 물론, 특별전형 면접에서도 강력한 신뢰를 줍니다.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <span class="bg-orange-500 text-white rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 text-sm">2</span>
+                        <div>
                             <strong class="block text-gray-800 mb-1">내신 성적 관리</strong>
-                            <p class="text-sm text-gray-600">기본적인 교과 성적 관리는 필수입니다. 특히 일반 전형에서는 성적이 중요한 요소입니다.</p>
+                            <p class="text-sm text-gray-600">중학교 교과 성적 관리는 필수입니다. 일반전형 합격선을 결정할 뿐만 아니라, 특별전형 지원 시에도 안정적인 성적과 학업 성실도를 증명하는 기준이 됩니다.</p>
                         </div>
                     </div>
                      <div class="flex items-start gap-3">
-                        <span class="bg-orange-500 text-white rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 text-sm">2</span>
+                        <span class="bg-orange-500 text-white rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 text-sm">3</span>
                         <div>
                             <strong class="block text-gray-800 mb-1">자격증 취득</strong>
                             <p class="text-sm text-gray-600">한식, 양식, 중식, 일식, 제과, 제빵 등의 기능사 자격증 취득은 전공 적합성을 증명하는 강력한 무기입니다.</p>
                         </div>
                     </div>
                      <div class="flex items-start gap-3">
-                        <span class="bg-orange-500 text-white rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 text-sm">3</span>
+                        <span class="bg-orange-500 text-white rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 text-sm">4</span>
                         <div>
                             <strong class="block text-gray-800 mb-1">면접 대비 (심층 가이드)</strong>
                             <p class="text-sm text-gray-600 mb-3">면접은 합격의 당락을 결정짓는 중요한 요소입니다. 단순히 말을 잘하는 것보다 조리에 대한 진정성과 태도가 중요합니다.</p>
