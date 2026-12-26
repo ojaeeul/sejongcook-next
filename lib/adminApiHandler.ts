@@ -70,11 +70,10 @@ export async function sendEmailNotification(board: string, item: any) {
             <p>새로운 내용이 등록되었습니다.</p>
             <hr />
             <p><strong>게시판:</strong> ${boardName}</p>
-            <p><strong>작성자:</strong> ${item.author || item.name || '알 수 없음'}</p>
-            <p><strong>제목:</strong> ${item.title || '제목 없음'}</p>
+            ${detailsHtml}
             <br />
             <p><strong>내용:</strong></p>
-            <p style="white-space: pre-wrap;">${safeContent}</p>
+            <p style="white-space: pre-wrap;">${safeContent || '(내용 없음)'}</p>
             <hr />
             <p style="margin-top: 30px; font-size: 12px; color: #888;">본 메일은 세종요리제과기술학원 자동 알림 시스템에서 발송되었습니다.</p>
         </div>

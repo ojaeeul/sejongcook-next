@@ -14,6 +14,8 @@ interface Inquiry {
     name: string;
     phone: string;
     courses: string[];
+    visitDate?: string;
+    visitTime?: string;
     date: string;
     isRead: boolean;
     marketingAgree?: boolean;
@@ -26,7 +28,7 @@ export default function AdminInquiryPage() {
     const fetchData = async () => {
         try {
             const url = '/api/admin/data/inquiries?_t=' + Date.now();
-            const res = await fetch(url);
+            const res = await fetch(url, { cache: 'no-store' });
             const json = await res.json();
 
             // Validate and sanitize fields
@@ -39,6 +41,8 @@ export default function AdminInquiryPage() {
                 courses: Array.isArray(item.courses)
                     ? (item.courses as string[])
                     : (typeof item.courses === 'string' && item.courses ? [item.courses] : []),
+                visitDate: String(item.visitDate || ''),
+                visitTime: String(item.visitTime || ''),
                 isRead: !!item.isRead,
                 marketingAgree: !!item.marketingAgree,
                 content: String(item.content || '')
@@ -163,6 +167,7 @@ export default function AdminInquiryPage() {
                                     <th scope="col" className="px-6 py-3">이름</th>
                                     <th scope="col" className="px-6 py-3">연락처</th>
                                     <th scope="col" className="px-6 py-3">관심과정</th>
+                                    <th scope="col" className="px-6 py-3">방문예약</th>
                                     <th scope="col" className="px-6 py-3">상담내용</th>
                                     <th scope="col" className="px-6 py-3 text-center">마케팅</th>
                                     <th scope="col" className="px-6 py-3 text-center">관리</th>
@@ -175,10 +180,10 @@ export default function AdminInquiryPage() {
                                             <td className="px-6 py-4 whitespace-nowrap">
                                                 {new Date(item.date).toLocaleString()}
                                             </td>
-                                            <td className="px-6 py-4 font-bold text-gray-900">
+                                            <td className="px-6 py-4 font-bold text-gray-900 whitespace-nowrap">
                                                 {item.name}
                                             </td>
-                                            <td className="px-6 py-4">
+                                            <td className="px-6 py-4 whitespace-nowrap">
                                                 {item.phone}
                                             </td>
                                             <td className="px-6 py-4">
@@ -190,10 +195,19 @@ export default function AdminInquiryPage() {
                                                     ))}
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 truncate max-w-xs" title={item.content}>
-                                                {item.content || '-'}
+                                            <td className="px-6 py-4 whitespace-nowrap">
+                                                {item.visitDate || item.visitTime ? (
+                                                    <span className="bg-blue-50 text-blue-700 text-xs font-medium px-2.5 py-1 rounded border border-blue-200">
+                                                        {[item.visitDate, item.visitTime].filter(Boolean).join(' ')}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-gray-400">미지정</span>
+                                                )}
                                             </td>
-                                            <td className="px-6 py-4 text-center">
+                                            <td className="px-6 py-4 whitespace-pre-wrap break-words min-w-[220px] max-w-md text-gray-800">
+                                                {item.content?.trim() ? item.content : <span className="text-gray-400">-</span>}
+                                            </td>
+                                            <td className="px-6 py-4 text-center whitespace-nowrap">
                                                 {item.marketingAgree ? (
                                                     <button 
                                                         onClick={() => handleDownloadConsent(item)}
@@ -208,7 +222,7 @@ export default function AdminInquiryPage() {
                                                     </span>
                                                 )}
                                             </td>
-                                            <td className="px-6 py-4 text-center">
+                                            <td className="px-6 py-4 text-center whitespace-nowrap">
                                                 <button
                                                     onClick={() => handleDelete(item.id)}
                                                     className="font-medium text-red-600 hover:underline"
@@ -220,7 +234,7 @@ export default function AdminInquiryPage() {
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan={7} className="px-6 py-10 text-center text-gray-500">
+                                        <td colSpan={8} className="px-6 py-10 text-center text-gray-500">
                                             아직 접수된 상담 내역이 없습니다.
                                         </td>
                                     </tr>

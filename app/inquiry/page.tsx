@@ -28,6 +28,7 @@ export default function InquiryPage() {
     const [showModal, setShowModal] = useState(false);
     const [modalMessage, setModalMessage] = useState('');
     const [isSuccess, setIsSuccess] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const router = useRouter();
 
     useEffect(() => {
@@ -58,12 +59,15 @@ export default function InquiryPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isSubmitting) return;
 
         if (!name) { setModalMessage('이름을 입력해 주세요.'); setIsSuccess(false); setShowModal(true); return; }
         if (!phone2 || !phone3) { setModalMessage('전화번호를 입력해 주세요.'); setIsSuccess(false); setShowModal(true); return; }
         if (!agreed) { setModalMessage('개인정보 수집 및 이용에 동의해야 합니다.'); setIsSuccess(false); setShowModal(true); return; }
         if (!marketingAgreed) { setModalMessage('마케팅 활용 동의 및 광고 수신 동의에 체크해주세요.'); setIsSuccess(false); setShowModal(true); return; }
         if (selectedCourses.length === 0) { setModalMessage('관심 과정을 1개 이상 선택해 주세요.'); setIsSuccess(false); setShowModal(true); return; }
+
+        setIsSubmitting(true);
 
         // Submit to Server API
         try {
@@ -99,7 +103,10 @@ export default function InquiryPage() {
             setModalMessage('상담 신청 처리 중 오류가 발생했습니다.');
             setIsSuccess(false);
             setShowModal(true);
+            setIsSubmitting(false);
             return;
+        } finally {
+            setIsSubmitting(false);
         }
 
         const message = `
@@ -360,9 +367,10 @@ export default function InquiryPage() {
 
                                         <button
                                             type="submit"
-                                            className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 rounded-lg text-lg transition-colors shadow-md mt-4"
+                                            disabled={isSubmitting}
+                                            className={`w-full font-bold py-4 rounded-lg text-lg transition-colors shadow-md mt-4 text-white ${isSubmitting ? 'bg-orange-300 cursor-not-allowed' : 'bg-orange-500 hover:bg-orange-600'}`}
                                         >
-                                            상담 신청 및 수강 등록하기
+                                            {isSubmitting ? '상담 신청 처리 중...' : '상담 신청 및 수강 등록하기'}
                                         </button>
                                     </div>
                                 </form>
