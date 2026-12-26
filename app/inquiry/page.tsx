@@ -217,40 +217,48 @@ export default function InquiryPage() {
                                     <p className="text-orange-600">* 입력하신 정보는 문의 목적 외에 다른 용도로 사용되지 않습니다.</p>
                                 </div>
 
-                                <div className="mb-6 bg-white border border-gray-300 rounded-lg p-4 h-48 overflow-y-auto text-xs text-gray-600 leading-relaxed shadow-inner">
-                                    <p className="font-bold mb-2">[1. 개인정보의 수집 목적]</p>
+                                <div className="mb-6 bg-white border border-gray-300 rounded-lg p-4 h-56 overflow-y-auto text-xs text-gray-600 leading-relaxed shadow-inner">
+                                    <p className="font-bold text-gray-800 mb-2">[1. 개인정보의 수집 및 이용 목적]</p>
                                     <ul className="list-disc pl-4 mb-4 space-y-1">
-                                        <li>수강 상담 및 문의 내용 확인, 수강 과정 안내 및 등록 처리</li>
-                                        <li>학원 내 새로운 수강 과정 안내, 원데이 클래스, 각종 이벤트 및 행사 관련 정보 안내(전화, SMS, 카카오톡 등)</li>
-                                        <li>고객 불만 처리 및 기타 고객 서비스 제공</li>
+                                        <li>수강 상담 및 문의 내용 확인, 방문 상담 예약 일정 조율·확인, 희망 과정(조리·제과제빵·바리스타·취미·진학 등) 커리큘럼·시간표·수강료 안내 및 등록 처리</li>
+                                        <li>상담 이력 관리, 고객 불만·민원 처리, 분쟁 조정 및 기타 고객 지원 서비스 제공</li>
+                                        <li>신규 개강 과정, 원데이 클래스, 국비·진학 설명회, 이벤트 및 할인 혜택 등 학원 안내 정보 제공(전화, SMS/문자, 카카오톡 등)</li>
                                     </ul>
 
-                                    <p className="font-bold mb-2">[2. 수집하는 개인정보 항목]</p>
+                                    <p className="font-bold text-gray-800 mb-2">[2. 수집하는 개인정보 항목 및 수집 방법]</p>
                                     <div className="mb-4">
                                         <p className="font-bold">[필수항목]</p>
-                                        <p className="mb-1">- 성명, 전화번호(휴대폰 번호), 관심 과정</p>
+                                        <p className="mb-1">- 성명, 연락처(휴대폰 번호), 관심(희망) 과정, 개인정보 및 마케팅 동의 여부</p>
 
                                         <p className="font-bold mt-2">[선택항목]</p>
-                                        <p className="mb-1">- 방문예약 일시, 기타 상담 문의 내용</p>
+                                        <p className="mb-1">- 방문예약 일시(방문일·예약시간), 기타 상담 문의 내용</p>
+
+                                        <p className="font-bold mt-2">[수집 방법]</p>
+                                        <p className="mb-1">- 홈페이지 온라인 상담/수강신청 입력 폼을 통한 이용자 직접 입력(신청 일시 자동 기록 포함)</p>
                                     </div>
 
-                                    <p className="font-bold mb-2">[3. 개인정보의 보유 및 이용기간]</p>
+                                    <p className="font-bold text-gray-800 mb-2">[3. 개인정보의 보유 및 이용기간]</p>
                                     <p className="mb-2">
-                                        원칙적으로 개인정보 수집 및 이용 목적이 달성된 후에는 지체 없이 파기합니다. 단, 학원 내부 방침 또는 관계 법령의 규정에 의하여 보존할 필요가 있는 경우 아래와 같이 일정 기간 보관할 수 있습니다.
+                                        원칙적으로 개인정보 수집 및 이용 목적이 달성되거나 정보주체가 삭제를 요청한 경우 지체 없이 파기합니다. 단, 원활한 재상담 지원 및 관계 법령의 규정에 의하여 보존할 필요가 있는 경우 아래와 같이 일정 기간 안전하게 보관한 후 파기합니다.
                                     </p>
                                     <ul className="list-disc pl-4 mb-4 space-y-1">
-                                        <li>소비자의 불만 또는 분쟁 처리에 관한 기록: 3년 (전자상거래 등에서의 소비자보호에 관한 법률)</li>
-                                        <li>학원 안내 및 마케팅 목적: 수집일로부터 2년 (이후 즉시 파기 또는 재동의 요청)</li>
+                                        <li>수강 상담 및 문의 기록: 상담 완료 후 1년 (수강 등록 시 학원 운영 및 학사 관리 규정에 따름)</li>
+                                        <li>소비자의 불만 또는 분쟁 처리에 관한 기록: 3년 (「전자상거래 등에서의 소비자보호에 관한 법률」 제6조)</li>
+                                        <li>계약 또는 청약철회·수강료 결제 등에 관한 기록: 5년 (「전자상거래 등에서의 소비자보호에 관한 법률」 제6조)</li>
+                                        <li>학원 안내 및 마케팅 활용 목적: 동의일로부터 2년 (기간 만료 시 즉시 파기 또는 「정보통신망 이용촉진 및 정보보호 등에 관한 법률」에 따른 수신동의 재확인, 수신 거부 시 즉시 중단)</li>
                                     </ul>
 
-                                    <p className="font-bold mb-2">[4. 개인정보의 파기 절차 및 방법]</p>
+                                    <p className="font-bold text-gray-800 mb-2">[4. 개인정보의 파기 절차 및 방법 (제3자 제공 제한)]</p>
                                     <ul className="list-disc pl-4 mb-4 space-y-1">
-                                        <li>전자적 파일 형태로 저장된 개인정보는 기록을 재생할 수 없는 기술적 방법을 사용하여 영구 삭제하며, 종이 문서인 경우 분쇄기로 분쇄하여 파기합니다.</li>
+                                        <li>수집된 개인정보는 법령에 따른 경우를 제외하고 원칙적으로 제3자에게 제공·공유하지 않습니다.</li>
+                                        <li><strong>파기 절차:</strong> 보유 기간 경과 또는 처리 목적 달성 시 관리자 확인 후 지체 없이 파기하며, 법령상 보존 대상 정보는 목적 외 용도로 이용하지 않습니다.</li>
+                                        <li><strong>파기 방법:</strong> 전자적 파일 형태로 저장된 개인정보는 기록을 복구·재생할 수 없는 기술적 방법을 사용하여 영구 삭제하며, 종이 문서인 경우 분쇄기로 세단하거나 소각하여 파기합니다.</li>
                                     </ul>
 
-                                    <p className="font-bold mb-2">[5. 동의 거부권 안내]</p>
+                                    <p className="font-bold text-gray-800 mb-2">[5. 동의 거부권 안내 및 개인정보 보호 문의처]</p>
                                     <ul className="list-disc pl-4 space-y-1">
-                                        <li>귀하는 개인정보 수집 및 이용에 대한 동의를 거부할 권리가 있으나, 필수 동의 거부 시 원활한 온라인 상담 및 수강 신청 서비스 이용이 제한됩니다.</li>
+                                        <li>귀하는 개인정보 수집·이용 및 마케팅 활용에 대한 동의를 거부할 권리가 있으나, 필수 동의 항목 거부 시 원활한 온라인 상담 접수, 방문 예약 및 수강 안내 서비스 이용이 제한됩니다.</li>
+                                        <li><strong>열람·정정·삭제 요청 및 문의처:</strong> 세종요리제과기술학원 (대표 오재을 / TEL. 031-986-1933 / 이메일: sejongcooking@naver.com)</li>
                                     </ul>
                                 </div>
 
