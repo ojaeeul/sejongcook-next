@@ -72,8 +72,8 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
                         </p>
                     </div>
 
-                    {/* Schedules White Box */}
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-auto bg-white/95 backdrop-blur-md rounded-xl p-4 sm:p-5 shadow-lg border border-white/50 w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] flex flex-col gap-3 sm:gap-4">
+                    {/* Schedules Translucent Box */}
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-auto bg-white/40 backdrop-blur-[3px] rounded-xl p-4 sm:p-5 shadow-lg border border-white/50 w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] flex flex-col gap-3 sm:gap-4">
                         {/* Schedule A */}
                         {content.scheduleA && (content.scheduleA.label || content.scheduleA.period) && (
                             <div className="flex items-start gap-3 sm:gap-4">
@@ -83,7 +83,7 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
                                 >
                                     {content.scheduleA.label}
                                 </div>
-                                <div className="w-[1px] bg-gray-300 self-stretch my-0.5 rounded-full" />
+                                <div className="w-[1px] bg-gray-500/40 self-stretch my-0.5 rounded-full" />
                                 <div className="flex-1 flex flex-col gap-0.5 sm:gap-1">
                                     <div 
                                         className="text-gray-900 leading-tight whitespace-pre-line text-[clamp(14px,4vw,17px)]"
@@ -110,7 +110,7 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
                                 >
                                     {content.scheduleB.label}
                                 </div>
-                                <div className="w-[1px] bg-gray-300 self-stretch my-0.5 rounded-full" />
+                                <div className="w-[1px] bg-gray-500/40 self-stretch my-0.5 rounded-full" />
                                 <div className="flex-1 flex flex-col gap-0.5 sm:gap-1">
                                     <div 
                                         className="text-gray-900 leading-tight whitespace-pre-line text-[clamp(14px,4vw,17px)]"
@@ -137,7 +137,7 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
                                 >
                                     {content.scheduleC.label}
                                 </div>
-                                <div className="w-[1px] bg-gray-300 self-stretch my-0.5 rounded-full" />
+                                <div className="w-[1px] bg-gray-500/40 self-stretch my-0.5 rounded-full" />
                                 <div className="flex-1 flex flex-col gap-0.5 sm:gap-1">
                                     <div 
                                         className="text-gray-900 leading-tight whitespace-pre-line text-[clamp(14px,4vw,17px)]"
