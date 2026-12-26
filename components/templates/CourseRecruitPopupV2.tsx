@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { CourseRecruitContent } from './CourseRecruitPopup';
+import { CourseRecruitContent, hexToRgba } from './CourseRecruitPopup';
 
 interface Props {
     content: CourseRecruitContent;
@@ -21,6 +21,25 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
         fontWeight: style?.fontWeight || defaultWeight,
         fontFamily: fontFamily || '"Pretendard", "Noto Sans KR", sans-serif'
     });
+
+    const boxOpacity = content.scheduleBoxStyle?.opacity ?? 40;
+    const boxColor = content.scheduleBoxStyle?.backgroundColor || '#ffffff';
+    const isTransparentBox = boxOpacity === 0;
+    const scale = content.scheduleScale || 1;
+    const scheduleBoxInlineStyle: React.CSSProperties = {
+        backgroundColor: isTransparentBox ? 'transparent' : hexToRgba(boxColor, boxOpacity / 100),
+        borderColor: isTransparentBox ? 'transparent' : 'rgba(255, 255, 255, 0.5)',
+        backdropFilter: isTransparentBox ? 'none' : 'blur(4px)',
+        boxShadow: isTransparentBox ? 'none' : undefined,
+        transform: `translate(-50%, -50%) scale(${scale})`,
+    };
+    const labelColorFallback = content.scheduleTextStyle?.labelColor || '#0369a1';
+    const periodColorFallback = content.scheduleTextStyle?.periodColor || '#111827';
+    const timeColorFallback = content.scheduleTextStyle?.timeColor || '#374151';
+    const dividerStyle: React.CSSProperties = {
+        backgroundColor: periodColorFallback,
+        opacity: 0.25,
+    };
 
     return (
         <div
@@ -72,28 +91,31 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
                         </p>
                     </div>
 
-                    {/* Schedules Translucent Box */}
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-auto bg-white/40 backdrop-blur-[3px] rounded-xl p-4 sm:p-5 shadow-lg border border-white/50 w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] flex flex-col gap-3 sm:gap-4">
+                    {/* Schedules Box */}
+                    <div
+                        className="absolute top-1/2 left-1/2 pointer-events-auto rounded-xl p-4 sm:p-5 shadow-lg border w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] flex flex-col gap-3 sm:gap-4"
+                        style={scheduleBoxInlineStyle}
+                    >
                         {/* Schedule A */}
                         {content.scheduleA && (content.scheduleA.label || content.scheduleA.period) && (
                             <div className="flex items-start gap-3 sm:gap-4">
                                 <div 
                                     className="w-[72px] sm:w-[84px] shrink-0 text-[#0369a1] pt-0.5 whitespace-nowrap text-right text-[clamp(13px,3.5vw,16px)]"
-                                    style={getStyle({...content.scheduleALabelStyle, fontSize: undefined}, '#0369a1', undefined, '800')}
+                                    style={getStyle({...content.scheduleALabelStyle, fontSize: undefined}, labelColorFallback, undefined, '800')}
                                 >
                                     {content.scheduleA.label}
                                 </div>
-                                <div className="w-[1px] bg-gray-500/40 self-stretch my-0.5 rounded-full" />
+                                <div className="w-[1px] self-stretch my-0.5 rounded-full" style={dividerStyle} />
                                 <div className="flex-1 flex flex-col gap-0.5 sm:gap-1">
                                     <div 
                                         className="text-gray-900 leading-tight whitespace-pre-line text-[clamp(14px,4vw,17px)]"
-                                        style={getStyle({...content.scheduleAPeriodStyle, fontSize: undefined}, '#111827', undefined, '800')}
+                                        style={getStyle({...content.scheduleAPeriodStyle, fontSize: undefined}, periodColorFallback, undefined, '800')}
                                         dangerouslySetInnerHTML={{ __html: content.scheduleA.period }}
                                     />
                                     {content.scheduleA.time && (
                                         <div 
                                             className="text-gray-700 leading-tight whitespace-pre-line text-[clamp(12px,3.5vw,15px)]"
-                                            style={getStyle({...content.scheduleATimeStyle, fontSize: undefined}, '#374151', undefined, '600')}
+                                            style={getStyle({...content.scheduleATimeStyle, fontSize: undefined}, timeColorFallback, undefined, '600')}
                                             dangerouslySetInnerHTML={{ __html: content.scheduleA.time }}
                                         />
                                     )}
@@ -106,21 +128,21 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
                             <div className="flex items-start gap-3 sm:gap-4">
                                 <div 
                                     className="w-[72px] sm:w-[84px] shrink-0 text-[#0369a1] pt-0.5 whitespace-nowrap text-right text-[clamp(13px,3.5vw,16px)]"
-                                    style={getStyle({...content.scheduleBLabelStyle, fontSize: undefined}, '#0369a1', undefined, '800')}
+                                    style={getStyle({...content.scheduleBLabelStyle, fontSize: undefined}, labelColorFallback, undefined, '800')}
                                 >
                                     {content.scheduleB.label}
                                 </div>
-                                <div className="w-[1px] bg-gray-500/40 self-stretch my-0.5 rounded-full" />
+                                <div className="w-[1px] self-stretch my-0.5 rounded-full" style={dividerStyle} />
                                 <div className="flex-1 flex flex-col gap-0.5 sm:gap-1">
                                     <div 
                                         className="text-gray-900 leading-tight whitespace-pre-line text-[clamp(14px,4vw,17px)]"
-                                        style={getStyle({...content.scheduleBPeriodStyle, fontSize: undefined}, '#111827', undefined, '800')}
+                                        style={getStyle({...content.scheduleBPeriodStyle, fontSize: undefined}, periodColorFallback, undefined, '800')}
                                         dangerouslySetInnerHTML={{ __html: content.scheduleB.period }}
                                     />
                                     {content.scheduleB.time && (
                                         <div 
                                             className="text-gray-700 leading-tight whitespace-pre-line text-[clamp(12px,3.5vw,15px)]"
-                                            style={getStyle({...content.scheduleBTimeStyle, fontSize: undefined}, '#374151', undefined, '600')}
+                                            style={getStyle({...content.scheduleBTimeStyle, fontSize: undefined}, timeColorFallback, undefined, '600')}
                                             dangerouslySetInnerHTML={{ __html: content.scheduleB.time }}
                                         />
                                     )}
@@ -133,21 +155,21 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
                             <div className="flex items-start gap-3 sm:gap-4">
                                 <div 
                                     className="w-[72px] sm:w-[84px] shrink-0 text-[#0369a1] pt-0.5 whitespace-nowrap text-right text-[clamp(13px,3.5vw,16px)]"
-                                    style={getStyle({...content.scheduleCLabelStyle, fontSize: undefined}, '#0369a1', undefined, '800')}
+                                    style={getStyle({...content.scheduleCLabelStyle, fontSize: undefined}, labelColorFallback, undefined, '800')}
                                 >
                                     {content.scheduleC.label}
                                 </div>
-                                <div className="w-[1px] bg-gray-500/40 self-stretch my-0.5 rounded-full" />
+                                <div className="w-[1px] self-stretch my-0.5 rounded-full" style={dividerStyle} />
                                 <div className="flex-1 flex flex-col gap-0.5 sm:gap-1">
                                     <div 
                                         className="text-gray-900 leading-tight whitespace-pre-line text-[clamp(14px,4vw,17px)]"
-                                        style={getStyle({...content.scheduleCPeriodStyle, fontSize: undefined}, '#111827', undefined, '800')}
+                                        style={getStyle({...content.scheduleCPeriodStyle, fontSize: undefined}, periodColorFallback, undefined, '800')}
                                         dangerouslySetInnerHTML={{ __html: content.scheduleC.period }}
                                     />
                                     {content.scheduleC.time && (
                                         <div 
                                             className="text-gray-700 leading-tight whitespace-pre-line text-[clamp(12px,3.5vw,15px)]"
-                                            style={getStyle({...content.scheduleCTimeStyle, fontSize: undefined}, '#374151', undefined, '600')}
+                                            style={getStyle({...content.scheduleCTimeStyle, fontSize: undefined}, timeColorFallback, undefined, '600')}
                                             dangerouslySetInnerHTML={{ __html: content.scheduleC.time }}
                                         />
                                     )}

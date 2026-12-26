@@ -15,6 +15,28 @@ export interface TextStyle {
     fontWeight?: string;
 }
 
+export interface ScheduleBoxStyle {
+    backgroundColor?: string;
+    opacity?: number; // 0 (transparent) ~ 100 (opaque)
+}
+
+export interface ScheduleTextStyle {
+    labelColor?: string;
+    periodColor?: string;
+    timeColor?: string;
+}
+
+export function hexToRgba(hex: string, alpha: number): string {
+    const clean = (hex || '').replace('#', '').trim();
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
+        return `rgba(255, 255, 255, ${alpha})`;
+    }
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 export interface CourseRecruitContent {
     title: string;
     badgeText: string;
@@ -27,6 +49,8 @@ export interface CourseRecruitContent {
     footerContact: string; // Left Text (Contact/Notice)
     textVisible?: boolean;
     scheduleScale?: number; // Added for center box scaling
+    scheduleBoxStyle?: ScheduleBoxStyle;
+    scheduleTextStyle?: ScheduleTextStyle;
     // Granular Style configurations
     titleStyle?: TextStyle;
     subTextStyle?: TextStyle;
@@ -67,6 +91,22 @@ export default function CourseRecruitPopup({ content, onClose, link }: Props) {
     });
 
     const scale = content.scheduleScale || 1;
+    const boxOpacity = content.scheduleBoxStyle?.opacity ?? 10;
+    const boxColor = content.scheduleBoxStyle?.backgroundColor || '#ffffff';
+    const isTransparentBox = boxOpacity === 0;
+    const boxBackgroundStyle: React.CSSProperties = {
+        backgroundColor: isTransparentBox ? 'transparent' : hexToRgba(boxColor, boxOpacity / 100),
+        borderColor: isTransparentBox ? 'transparent' : 'rgba(255, 255, 255, 0.2)',
+        backdropFilter: isTransparentBox ? 'none' : 'blur(12px)',
+        boxShadow: isTransparentBox ? 'none' : undefined,
+        transform: `scale(${scale})`,
+        transformOrigin: 'top center',
+        marginBottom: `${(scale - 1) * 50 + 4}px`
+    };
+    const labelColorFallbackA = content.scheduleTextStyle?.labelColor || '#eff6ff';
+    const labelColorFallbackB = content.scheduleTextStyle?.labelColor || '#faf5ff';
+    const periodColorFallback = content.scheduleTextStyle?.periodColor || 'white';
+    const timeColorFallback = content.scheduleTextStyle?.timeColor || '#fde047';
 
     return (
         <div
@@ -124,31 +164,27 @@ export default function CourseRecruitPopup({ content, onClose, link }: Props) {
 
                         {/* Unified Schedule Banner - Compact & Centered */}
                         <div 
-                            className="bg-white/10 backdrop-blur-md rounded-lg border border-white/20 py-2 px-1 mb-1 mx-auto w-full max-w-[360px]"
-                            style={{ 
-                                transform: `scale(${scale})`, 
-                                transformOrigin: 'top center',
-                                marginBottom: `${(scale - 1) * 50 + 4}px` // Add some bottom margin dynamically based on scale to prevent overlap
-                            }}
+                            className="rounded-lg border py-2 px-1 mb-1 mx-auto w-full max-w-[360px]"
+                            style={boxBackgroundStyle}
                         >
                             <div className="flex divide-x divide-white/20">
                                 {/* Schedule A */}
                                 <div className="flex-1 px-1 flex flex-col justify-center items-center">
                                     <span
                                         className="bg-blue-500/80 px-1.5 py-0.5 rounded-full mb-0.5"
-                                        style={getStyle(content.scheduleALabelStyle, '#eff6ff', 10, '700', 'sans-serif')}
+                                        style={getStyle(content.scheduleALabelStyle, labelColorFallbackA, 10, '700', 'sans-serif')}
                                     >
                                         {content.scheduleA.label}
                                     </span>
                                     <div
                                         className="leading-tight mb-0.5"
-                                        style={getStyle(content.scheduleAPeriodStyle, 'white', 15, '700')}
+                                        style={getStyle(content.scheduleAPeriodStyle, periodColorFallback, 15, '700')}
                                     >
                                         {content.scheduleA.period}
                                     </div>
                                     <div
                                         className="tracking-wide drop-shadow-sm whitespace-nowrap"
-                                        style={getStyle(content.scheduleATimeStyle, '#fde047', 12, '800', 'sans-serif')}
+                                        style={getStyle(content.scheduleATimeStyle, timeColorFallback, 12, '800', 'sans-serif')}
                                     >
                                         {content.scheduleA.time}
                                     </div>
@@ -158,19 +194,19 @@ export default function CourseRecruitPopup({ content, onClose, link }: Props) {
                                 <div className="flex-1 px-1 flex flex-col justify-center items-center">
                                     <span
                                         className="bg-purple-500/80 px-1.5 py-0.5 rounded-full mb-0.5"
-                                        style={getStyle(content.scheduleBLabelStyle, '#faf5ff', 10, '700', 'sans-serif')}
+                                        style={getStyle(content.scheduleBLabelStyle, labelColorFallbackB, 10, '700', 'sans-serif')}
                                     >
                                         {content.scheduleB.label}
                                     </span>
                                     <div
                                         className="leading-tight mb-0.5"
-                                        style={getStyle(content.scheduleBPeriodStyle, 'white', 15, '700')}
+                                        style={getStyle(content.scheduleBPeriodStyle, periodColorFallback, 15, '700')}
                                     >
                                         {content.scheduleB.period}
                                     </div>
                                     <div
                                         className="tracking-wide drop-shadow-sm whitespace-nowrap"
-                                        style={getStyle(content.scheduleBTimeStyle, '#fde047', 12, '800', 'sans-serif')}
+                                        style={getStyle(content.scheduleBTimeStyle, timeColorFallback, 12, '800', 'sans-serif')}
                                     >
                                         {content.scheduleB.time}
                                     </div>

@@ -3,35 +3,26 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import SuccessModal from '@/components/SuccessModal';
-// import ConfirmModal from '@/components/ConfirmModal'; // Reserved for future delete features
+import { CourseRecruitContent, hexToRgba } from '@/components/templates/CourseRecruitPopup';
 
-// Reuse types or define locally
-interface Schedule {
-    label: string;
-    period: string;
-    time: string;
-}
+const TEXT_COLOR_PRESETS = [
+    { name: '흰색', color: '#ffffff' },
+    { name: '노란색', color: '#fde047' },
+    { name: '검정', color: '#111827' },
+    { name: '파랑', color: '#0369a1' },
+    { name: '주황', color: '#ea580c' },
+    { name: '빨강', color: '#dc2626' },
+];
 
-interface TextStyle {
-    color?: string;
-    fontSize?: number;
-    fontWeight?: string;
-}
-
-interface CourseRecruitContent {
-    title: string;
-    badgeText: string;
-    subText: string;
-    scheduleA: Schedule;
-    scheduleB: Schedule;
-    mainImage: string;
-    subImage?: string;
-    footerContact: string;
-    textVisible?: boolean;
-    // Style configurations
-    titleStyle?: TextStyle;
-    subTextStyle?: TextStyle;
-}
+const BOX_BG_PRESETS = [
+    { name: '투명 (0%)', backgroundColor: '#ffffff', opacity: 0 },
+    { name: '반투명 흰색', backgroundColor: '#ffffff', opacity: 40 },
+    { name: '흰색', backgroundColor: '#ffffff', opacity: 95 },
+    { name: '노란색', backgroundColor: '#fef08a', opacity: 85 },
+    { name: '반투명 노랑', backgroundColor: '#fef08a', opacity: 45 },
+    { name: '반투명 검정', backgroundColor: '#000000', opacity: 55 },
+    { name: '하늘색', backgroundColor: '#e0f2fe', opacity: 85 },
+];
 
 interface Popup {
     id: number;
@@ -205,6 +196,8 @@ export default function AdminPopupsPage() {
         if (form.content) {
             if (!form.content.titleStyle) form.content.titleStyle = {};
             if (!form.content.subTextStyle) form.content.subTextStyle = {};
+            if (!form.content.scheduleBoxStyle) form.content.scheduleBoxStyle = {};
+            if (!form.content.scheduleTextStyle) form.content.scheduleTextStyle = {};
         }
         setEditForm(form);
     };
@@ -664,6 +657,250 @@ export default function AdminPopupsPage() {
                                                     * 중앙의 오전반/저녁반 박스 크기를 숫자와 함께 전체적으로 확대 또는 축소합니다.
                                                 </p>
                                             </div>
+
+                                            {/* Schedule Box Background & Text Color Controls */}
+                                            {(() => {
+                                                const defaultOpacity = editForm.templateId === 'course_recruit_v2' ? 40 : 10;
+                                                const boxOpacity = editForm.content.scheduleBoxStyle?.opacity ?? defaultOpacity;
+                                                const boxBgColor = editForm.content.scheduleBoxStyle?.backgroundColor || '#ffffff';
+                                                const defaultLabelColor = editForm.templateId === 'course_recruit_v2' ? '#0369a1' : '#eff6ff';
+                                                const defaultPeriodColor = editForm.templateId === 'course_recruit_v2' ? '#111827' : '#ffffff';
+                                                const defaultTimeColor = editForm.templateId === 'course_recruit_v2' ? '#374151' : '#fde047';
+                                                const labelColor = editForm.content.scheduleTextStyle?.labelColor || defaultLabelColor;
+                                                const periodColor = editForm.content.scheduleTextStyle?.periodColor || defaultPeriodColor;
+                                                const timeColor = editForm.content.scheduleTextStyle?.timeColor || defaultTimeColor;
+
+                                                const applyBoxPreset = (backgroundColor: string, opacity: number) => {
+                                                    handleEditChange('content.scheduleBoxStyle', { backgroundColor, opacity });
+                                                };
+
+                                                const applyTextColor = (key: 'labelColor' | 'periodColor' | 'timeColor', color: string) => {
+                                                    handleEditChange(`content.scheduleTextStyle.${key}`, color);
+                                                };
+
+                                                return (
+                                                    <div className="bg-white p-5 rounded-lg border border-gray-200 mb-6 shadow-sm space-y-5">
+                                                        <div className="flex items-center justify-between border-b pb-2">
+                                                            <h5 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                                                                🎨 일정 박스 배경(투명/색상) &amp; 내용 글자 색상
+                                                            </h5>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    handleEditChange('content.scheduleBoxStyle', {});
+                                                                    handleEditChange('content.scheduleTextStyle', {});
+                                                                }}
+                                                                className="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded font-bold"
+                                                            >
+                                                                기본값 복원
+                                                            </button>
+                                                        </div>
+
+                                                        {/* Box Background Presets + Opacity */}
+                                                        <div className="space-y-3">
+                                                            <label className="text-xs font-bold text-slate-700 block">1. 일정 박스 바탕색 &amp; 투명도</label>
+                                                            <div className="flex flex-wrap gap-2">
+                                                                {BOX_BG_PRESETS.map((preset) => {
+                                                                    const isSelected = boxBgColor.toLowerCase() === preset.backgroundColor.toLowerCase() && boxOpacity === preset.opacity;
+                                                                    return (
+                                                                        <button
+                                                                            key={preset.name}
+                                                                            type="button"
+                                                                            onClick={() => applyBoxPreset(preset.backgroundColor, preset.opacity)}
+                                                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all flex items-center gap-1.5 ${isSelected ? 'border-blue-600 ring-2 ring-blue-200 bg-blue-50 text-blue-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700'}`}
+                                                                        >
+                                                                            <span
+                                                                                className="w-3.5 h-3.5 rounded-full border border-gray-300 inline-block"
+                                                                                style={{
+                                                                                    backgroundColor: preset.opacity === 0 ? 'transparent' : hexToRgba(preset.backgroundColor, preset.opacity / 100),
+                                                                                    backgroundImage: preset.opacity === 0 ? 'linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%)' : undefined,
+                                                                                    backgroundSize: '6px 6px'
+                                                                                }}
+                                                                            />
+                                                                            {preset.name}
+                                                                        </button>
+                                                                    );
+                                                                })}
+                                                            </div>
+
+                                                            <div className="grid md:grid-cols-2 gap-4 pt-1">
+                                                                <div>
+                                                                    <label className="text-[11px] text-gray-500 block mb-1">박스 배경 색상 직접 선택</label>
+                                                                    <div className="flex items-center gap-2">
+                                                                        <input
+                                                                            type="color"
+                                                                            value={boxBgColor}
+                                                                            onChange={(e) => handleEditChange('content.scheduleBoxStyle.backgroundColor', e.target.value)}
+                                                                            className="w-9 h-9 rounded border p-0.5 cursor-pointer"
+                                                                        />
+                                                                        <input
+                                                                            type="text"
+                                                                            value={boxBgColor}
+                                                                            onChange={(e) => handleEditChange('content.scheduleBoxStyle.backgroundColor', e.target.value)}
+                                                                            className="w-full text-xs border p-2 rounded uppercase font-mono"
+                                                                        />
+                                                                    </div>
+                                                                </div>
+                                                                <div>
+                                                                    <div className="flex justify-between text-[11px] text-gray-600 mb-1 font-bold">
+                                                                        <span>투명도 조절 (0% 완전투명 ~ 100% 불투명)</span>
+                                                                        <span className="text-blue-600">{boxOpacity}%</span>
+                                                                    </div>
+                                                                    <input
+                                                                        type="range"
+                                                                        min="0"
+                                                                        max="100"
+                                                                        step="5"
+                                                                        value={boxOpacity}
+                                                                        onChange={(e) => handleEditChange('content.scheduleBoxStyle.opacity', Number(e.target.value))}
+                                                                        className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600 mt-2"
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Schedule Text Colors */}
+                                                        <div className="space-y-3 pt-2 border-t">
+                                                            <label className="text-xs font-bold text-slate-700 block">2. 일정 내용 글자 색상 (흰색 · 노란색 · 여러색 선택)</label>
+                                                            <div className="grid md:grid-cols-3 gap-4">
+                                                                {/* Label Color */}
+                                                                <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 space-y-2">
+                                                                    <label className="text-[11px] font-bold text-gray-700 block">과목 라벨 색 (예: 제과기능사)</label>
+                                                                    <div className="flex flex-wrap gap-1.5">
+                                                                        {TEXT_COLOR_PRESETS.map((c) => (
+                                                                            <button
+                                                                                key={`lbl-${c.name}`}
+                                                                                type="button"
+                                                                                onClick={() => applyTextColor('labelColor', c.color)}
+                                                                                title={c.name}
+                                                                                className={`px-2 py-0.5 rounded text-[10px] font-bold border ${labelColor.toLowerCase() === c.color.toLowerCase() ? 'border-blue-600 ring-1 ring-blue-300' : 'border-gray-300'}`}
+                                                                                style={{ backgroundColor: c.color, color: ['#ffffff', '#fde047'].includes(c.color) ? '#111827' : '#ffffff' }}
+                                                                            >
+                                                                                {c.name}
+                                                                            </button>
+                                                                        ))}
+                                                                    </div>
+                                                                    <div className="flex items-center gap-2 pt-1">
+                                                                        <input
+                                                                            type="color"
+                                                                            value={labelColor}
+                                                                            onChange={(e) => applyTextColor('labelColor', e.target.value)}
+                                                                            className="w-7 h-7 rounded border p-0.5 cursor-pointer"
+                                                                        />
+                                                                        <input
+                                                                            type="text"
+                                                                            value={labelColor}
+                                                                            onChange={(e) => applyTextColor('labelColor', e.target.value)}
+                                                                            className="w-full text-xs border p-1 rounded uppercase font-mono bg-white"
+                                                                        />
+                                                                    </div>
+                                                                </div>
+
+                                                                {/* Period / Heading Color */}
+                                                                <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 space-y-2">
+                                                                    <label className="text-[11px] font-bold text-gray-700 block">주요 내용 색 (예: 수업기간/10주)</label>
+                                                                    <div className="flex flex-wrap gap-1.5">
+                                                                        {TEXT_COLOR_PRESETS.map((c) => (
+                                                                            <button
+                                                                                key={`prd-${c.name}`}
+                                                                                type="button"
+                                                                                onClick={() => applyTextColor('periodColor', c.color)}
+                                                                                title={c.name}
+                                                                                className={`px-2 py-0.5 rounded text-[10px] font-bold border ${periodColor.toLowerCase() === c.color.toLowerCase() ? 'border-blue-600 ring-1 ring-blue-300' : 'border-gray-300'}`}
+                                                                                style={{ backgroundColor: c.color, color: ['#ffffff', '#fde047'].includes(c.color) ? '#111827' : '#ffffff' }}
+                                                                            >
+                                                                                {c.name}
+                                                                            </button>
+                                                                        ))}
+                                                                    </div>
+                                                                    <div className="flex items-center gap-2 pt-1">
+                                                                        <input
+                                                                            type="color"
+                                                                            value={periodColor}
+                                                                            onChange={(e) => applyTextColor('periodColor', e.target.value)}
+                                                                            className="w-7 h-7 rounded border p-0.5 cursor-pointer"
+                                                                        />
+                                                                        <input
+                                                                            type="text"
+                                                                            value={periodColor}
+                                                                            onChange={(e) => applyTextColor('periodColor', e.target.value)}
+                                                                            className="w-full text-xs border p-1 rounded uppercase font-mono bg-white"
+                                                                        />
+                                                                    </div>
+                                                                </div>
+
+                                                                {/* Time / Sub-content Color */}
+                                                                <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 space-y-2">
+                                                                    <label className="text-[11px] font-bold text-gray-700 block">세부 시간 색 (예: 주 2회 10시~)</label>
+                                                                    <div className="flex flex-wrap gap-1.5">
+                                                                        {TEXT_COLOR_PRESETS.map((c) => (
+                                                                            <button
+                                                                                key={`tm-${c.name}`}
+                                                                                type="button"
+                                                                                onClick={() => applyTextColor('timeColor', c.color)}
+                                                                                title={c.name}
+                                                                                className={`px-2 py-0.5 rounded text-[10px] font-bold border ${timeColor.toLowerCase() === c.color.toLowerCase() ? 'border-blue-600 ring-1 ring-blue-300' : 'border-gray-300'}`}
+                                                                                style={{ backgroundColor: c.color, color: ['#ffffff', '#fde047'].includes(c.color) ? '#111827' : '#ffffff' }}
+                                                                            >
+                                                                                {c.name}
+                                                                            </button>
+                                                                        ))}
+                                                                    </div>
+                                                                    <div className="flex items-center gap-2 pt-1">
+                                                                        <input
+                                                                            type="color"
+                                                                            value={timeColor}
+                                                                            onChange={(e) => applyTextColor('timeColor', e.target.value)}
+                                                                            className="w-7 h-7 rounded border p-0.5 cursor-pointer"
+                                                                        />
+                                                                        <input
+                                                                            type="text"
+                                                                            value={timeColor}
+                                                                            onChange={(e) => applyTextColor('timeColor', e.target.value)}
+                                                                            className="w-full text-xs border p-1 rounded uppercase font-mono bg-white"
+                                                                        />
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Live Preview of Schedule Box */}
+                                                        <div className="pt-2 border-t">
+                                                            <label className="text-[11px] font-bold text-gray-500 block mb-2">👀 색상/투명도 실시간 미리보기</label>
+                                                            <div
+                                                                className="relative rounded-lg overflow-hidden p-5 flex items-center justify-center border border-gray-200"
+                                                                style={{
+                                                                    backgroundImage: editForm.content.mainImage ? `url(${editForm.content.mainImage})` : 'linear-gradient(135deg, #64748b, #334155)',
+                                                                    backgroundSize: 'cover',
+                                                                    backgroundPosition: 'center',
+                                                                    minHeight: '150px'
+                                                                }}
+                                                            >
+                                                                <div
+                                                                    className="w-full max-w-md rounded-xl p-4 border transition-all"
+                                                                    style={{
+                                                                        backgroundColor: boxOpacity === 0 ? 'transparent' : hexToRgba(boxBgColor, boxOpacity / 100),
+                                                                        borderColor: boxOpacity === 0 ? 'transparent' : 'rgba(255,255,255,0.45)',
+                                                                        backdropFilter: boxOpacity === 0 ? 'none' : 'blur(4px)',
+                                                                    }}
+                                                                >
+                                                                    <div className="flex items-start gap-3 text-sm">
+                                                                        <span className="font-extrabold shrink-0" style={{ color: labelColor }}>
+                                                                            {editForm.content.scheduleA.label || '라벨'}
+                                                                        </span>
+                                                                        <div className="flex-1">
+                                                                            <div className="font-extrabold" style={{ color: periodColor }} dangerouslySetInnerHTML={{ __html: editForm.content.scheduleA.period || '주요 내용' }} />
+                                                                            {editForm.content.scheduleA.time && (
+                                                                                <div className="text-xs font-semibold mt-0.5" style={{ color: timeColor }} dangerouslySetInnerHTML={{ __html: editForm.content.scheduleA.time }} />
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })()}
 
                                             {/* Schedule Editors */}
                                             <div className="grid md:grid-cols-2 gap-6">
