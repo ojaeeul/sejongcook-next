@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import SuccessModal from '@/components/SuccessModal';
-import { CourseRecruitContent, hexToRgba } from '@/components/templates/CourseRecruitPopup';
+import CourseRecruitPopup, { CourseRecruitContent, hexToRgba } from '@/components/templates/CourseRecruitPopup';
+import CourseRecruitPopupV2 from '@/components/templates/CourseRecruitPopupV2';
+import { exportPopupToPdf, PosterPaperSize } from '@/utils/posterPdfExporter';
 
 const TEXT_COLOR_PRESETS = [
     { name: '흰색', color: '#ffffff' },
@@ -46,6 +48,27 @@ export default function AdminPopupsPage() {
     const [editingId, setEditingId] = useState<number | null>(null);
     const [editForm, setEditForm] = useState<Popup | null>(null);
     const [resetText, setResetText] = useState('🔄 내 브라우저 24시간 안보기 해제');
+    const [posterPopup, setPosterPopup] = useState<Popup | null>(null);
+    const [posterPaperSize, setPosterPaperSize] = useState<PosterPaperSize>('A4');
+    const [posterFit, setPosterFit] = useState<'cover' | 'contain'>('cover');
+    const [isExportingPdf, setIsExportingPdf] = useState(false);
+
+    const handleDownloadPosterPdf = async (targetPopup: Popup, paperSize: PosterPaperSize) => {
+        if (isExportingPdf) return;
+        setIsExportingPdf(true);
+        try {
+            await exportPopupToPdf(targetPopup, paperSize, posterFit);
+        } catch (err) {
+            console.error('Poster PDF export error:', err);
+            alert('고화질 PDF 생성 중 오류가 발생했습니다: ' + (err instanceof Error ? err.message : '알 수 없는 오류'));
+        } finally {
+            setIsExportingPdf(false);
+        }
+    };
+
+    const handlePrintPoster = () => {
+        window.print();
+    };
 
     useEffect(() => {
         fetchPopups();
@@ -324,6 +347,17 @@ export default function AdminPopupsPage() {
                                 </button>
                                 {editingId !== popup.id && (
                                     <>
+                                        <button
+                                            onClick={() => {
+                                                setPosterPopup(popup);
+                                                setPosterPaperSize('A4');
+                                                setPosterFit(popup.type === 'template' ? 'cover' : 'contain');
+                                            }}
+                                            className="bg-emerald-600 text-white border border-emerald-600 px-3.5 py-1.5 rounded text-xs hover:bg-emerald-700 font-bold shadow-sm transition-colors flex items-center gap-1"
+                                            title="A4/A3 고화질 실사 PDF 저장 및 인쇄"
+                                        >
+                                            🖨️ 포스터 인쇄/PDF
+                                        </button>
                                         <button onClick={() => startEdit(popup)} className="bg-blue-600 text-white border border-blue-600 px-4 py-1.5 rounded text-xs hover:bg-blue-700 font-bold shadow-sm transition-colors">
                                             수정하기
                                         </button>
@@ -1010,13 +1044,26 @@ export default function AdminPopupsPage() {
                                         </div>
                                     )}
 
-                                    <div className="flex justify-end gap-3 pt-6 border-t">
-                                        <button onClick={saveEdit} className="bg-blue-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-700 shadow-lg transform active:scale-95 transition-all">
-                                            저장 및 적용
+                                    <div className="flex justify-between items-center pt-6 border-t">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setPosterPopup(editForm);
+                                                setPosterPaperSize('A4');
+                                                setPosterFit(editForm.type === 'template' ? 'cover' : 'contain');
+                                            }}
+                                            className="bg-emerald-600 text-white px-5 py-3 rounded-lg font-bold hover:bg-emerald-700 shadow transition-all flex items-center gap-2 text-sm"
+                                        >
+                                            🖨️ 현재 포스터 실사 인쇄 / A4·A3 PDF 저장
                                         </button>
-                                        <button onClick={cancelEdit} className="bg-white border border-gray-300 text-gray-700 px-6 py-3 rounded-lg font-bold hover:bg-gray-50 transition-all">
-                                            취소
-                                        </button>
+                                        <div className="flex gap-3">
+                                            <button onClick={saveEdit} className="bg-blue-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-700 shadow-lg transform active:scale-95 transition-all">
+                                                저장 및 적용
+                                            </button>
+                                            <button onClick={cancelEdit} className="bg-white border border-gray-300 text-gray-700 px-6 py-3 rounded-lg font-bold hover:bg-gray-50 transition-all">
+                                                취소
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             ) : (
@@ -1087,6 +1134,183 @@ export default function AdminPopupsPage() {
                 <p className="mb-1">• <strong>&quot;텍스트 표시하기&quot;</strong> 체크박스를 끄면, 글자 없이 이미지만 보여줄 수 있습니다.</p>
                 <p>• 위치 조절 시 슬라이더를 사용하여 마우스로 쉽게 이동하세요.</p>
             </div>
+
+            {/* Poster Print & High-Res A4/A3 PDF Modal */}
+            {posterPopup && (
+                <div className="fixed inset-0 z-[9999] bg-black/70 flex items-center justify-center p-4 overflow-y-auto">
+                    <style dangerouslySetInnerHTML={{__html: `
+                        @media print {
+                            @page {
+                                size: ${posterPaperSize} portrait;
+                                margin: 0;
+                            }
+                            html, body {
+                                margin: 0 !important;
+                                padding: 0 !important;
+                                background: #ffffff !important;
+                            }
+                            body * {
+                                visibility: hidden !important;
+                            }
+                            #poster-print-area, #poster-print-area * {
+                                visibility: visible !important;
+                            }
+                            #poster-print-area {
+                                position: fixed !important;
+                                inset: 0 !important;
+                                width: 100vw !important;
+                                height: 100vh !important;
+                                max-width: none !important;
+                                max-height: none !important;
+                                margin: 0 !important;
+                                padding: 0 !important;
+                                border-radius: 0 !important;
+                                box-shadow: none !important;
+                                z-index: 999999 !important;
+                            }
+                        }
+                    `}} />
+                    <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full overflow-hidden flex flex-col md:flex-row max-h-[92vh]">
+                        {/* Left: Clean Poster Preview (Without 하루 안보기 / 닫기 X) */}
+                        <div className="flex-1 bg-slate-100 p-6 flex items-center justify-center overflow-auto">
+                            <div
+                                id="poster-print-area"
+                                style={{
+                                    width: '100%',
+                                    maxWidth: '460px',
+                                    aspectRatio: '210 / 297',
+                                    boxShadow: '0 10px 30px rgba(0,0,0,0.18)',
+                                    backgroundColor: '#ffffff',
+                                    overflow: 'hidden',
+                                    position: 'relative',
+                                }}
+                            >
+                                {posterPopup.type === 'template' && posterPopup.content ? (
+                                    posterPopup.templateId === 'course_recruit_v2' ? (
+                                        <CourseRecruitPopupV2
+                                            content={posterPopup.content}
+                                            onClose={() => {}}
+                                            link={posterPopup.link}
+                                            hideControls
+                                        />
+                                    ) : (
+                                        <CourseRecruitPopup
+                                            content={posterPopup.content}
+                                            onClose={() => {}}
+                                            link={posterPopup.link}
+                                            hideControls
+                                        />
+                                    )
+                                ) : posterPopup.imageUrl ? (
+                                    <div className="w-full h-full relative bg-white">
+                                        <img
+                                            src={posterPopup.imageUrl}
+                                            alt={posterPopup.title}
+                                            className={`w-full h-full ${posterFit === 'cover' ? 'object-cover' : 'object-contain'}`}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-gray-400 font-bold">
+                                        이미지가 없습니다
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Right: Print & High-Res PDF Export Controls */}
+                        <div className="w-full md:w-80 p-6 bg-white border-t md:border-t-0 md:border-l border-gray-200 flex flex-col justify-between gap-6 print:hidden">
+                            <div className="space-y-5">
+                                <div className="flex items-start justify-between gap-2">
+                                    <div>
+                                        <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">실사 포스터 출력</span>
+                                        <h3 className="text-lg font-extrabold text-gray-900 mt-1">{posterPopup.title}</h3>
+                                    </div>
+                                    <button
+                                        onClick={() => setPosterPopup(null)}
+                                        className="text-gray-400 hover:text-gray-700 font-bold text-lg px-2 py-0.5 rounded hover:bg-gray-100"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+
+                                <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg p-3 text-xs text-emerald-900 leading-relaxed">
+                                    <strong>✓ 인쇄·PDF 전용 clean 모드</strong><br />
+                                    &quot;하루 안보기&quot;와 &quot;닫기 [X]&quot; 버튼은 자동으로 숨겨지며, <b>300 DPI 초고화질</b>로 저장됩니다.
+                                </div>
+
+                                {/* Paper Size Selection */}
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-700 mb-2">용지 규격 선택 (실사 비율 1:√2)</label>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {(['A4', 'A3'] as PosterPaperSize[]).map((sz) => (
+                                            <button
+                                                key={sz}
+                                                type="button"
+                                                onClick={() => setPosterPaperSize(sz)}
+                                                className={`p-3 rounded-lg border text-left transition-all ${posterPaperSize === sz ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-200' : 'border-gray-200 hover:bg-gray-50'}`}
+                                            >
+                                                <div className="font-extrabold text-sm text-gray-900">{sz}</div>
+                                                <div className="text-[10px] text-gray-500 mt-0.5">
+                                                    {sz === 'A4' ? '210×297mm (2480×3508px)' : '297×420mm (3508×4961px)'}
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Fit Mode for Image Popups */}
+                                {posterPopup.type !== 'template' && (
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-700 mb-2">이미지 맞춤 방식</label>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => setPosterFit('contain')}
+                                                className={`py-2 px-3 rounded-lg border text-xs font-bold ${posterFit === 'contain' ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-gray-200 text-gray-600'}`}
+                                            >
+                                                비율 유지 (잘림 없음)
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setPosterFit('cover')}
+                                                className={`py-2 px-3 rounded-lg border text-xs font-bold ${posterFit === 'cover' ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-gray-200 text-gray-600'}`}
+                                            >
+                                                여백 없이 꽉 채우기
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="space-y-2.5 pt-4 border-t">
+                                <button
+                                    type="button"
+                                    disabled={isExportingPdf}
+                                    onClick={() => handleDownloadPosterPdf(posterPopup, 'A4')}
+                                    className={`w-full py-3 px-4 rounded-lg font-bold text-sm text-white shadow transition-all flex items-center justify-center gap-2 ${isExportingPdf ? 'bg-blue-300 cursor-wait' : 'bg-blue-600 hover:bg-blue-700'}`}
+                                >
+                                    {isExportingPdf ? '⏳ 고화질 PDF 생성 중...' : '📄 A4 고화질 실사 PDF 저장 (300DPI)'}
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={isExportingPdf}
+                                    onClick={() => handleDownloadPosterPdf(posterPopup, 'A3')}
+                                    className={`w-full py-3 px-4 rounded-lg font-bold text-sm text-white shadow transition-all flex items-center justify-center gap-2 ${isExportingPdf ? 'bg-indigo-300 cursor-wait' : 'bg-indigo-600 hover:bg-indigo-700'}`}
+                                >
+                                    {isExportingPdf ? '⏳ 고화질 PDF 생성 중...' : '📄 A3 고화질 실사 PDF 저장 (300DPI)'}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handlePrintPoster}
+                                    className="w-full py-2.5 px-4 rounded-lg font-bold text-sm bg-gray-800 hover:bg-gray-900 text-white transition-all flex items-center justify-center gap-2"
+                                >
+                                    🖨️ 프린터로 바로 인쇄 ({posterPaperSize})
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <SuccessModal
                 isOpen={showSuccess}

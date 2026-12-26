@@ -207,7 +207,7 @@ export default function MainPopup() {
                                         )}
                                     </div>
                             </div>
-                            <div className="bg-gray-800 text-white text-xs p-2 flex justify-between items-center">
+                            <div className="bg-gray-800 text-white text-xs p-2 flex justify-between items-center print:hidden">
                                 <label className="flex items-center gap-2 cursor-pointer hover:text-gray-200">
                                     <input
                                         type="checkbox"

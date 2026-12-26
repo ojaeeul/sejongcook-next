@@ -71,9 +71,10 @@ interface Props {
     content: CourseRecruitContent;
     onClose: (dontShowToday: boolean) => void;
     link?: string;
+    hideControls?: boolean;
 }
 
-export default function CourseRecruitPopup({ content, onClose, link }: Props) {
+export default function CourseRecruitPopup({ content, onClose, link, hideControls = false }: Props) {
     const handleBackgroundClick = () => {
         onClose(false);
     };
@@ -218,43 +219,49 @@ export default function CourseRecruitPopup({ content, onClose, link }: Props) {
             )}
 
             {/* Footer Control Bar (Distinct Bottom Bar) */}
-            <div className="absolute bottom-0 w-full z-50 h-10 px-3 flex justify-between items-center bg-black/60 backdrop-blur-sm border-t border-white/10">
-                <label className="flex items-center gap-2 cursor-pointer hover:text-white transition-colors group/check">
-                    <input
-                        type="checkbox"
-                        onClick={(e) => {
-                            e.stopPropagation(); // Click checkbox only
-                        }}
-                        onChange={(e) => {
-                            if (e.target.checked) {
-                                onClose(true);
-                            }
-                        }}
-                        className="rounded bg-white/20 border-white/40 text-yellow-500 focus:ring-0 focus:ring-offset-0 w-3.5 h-3.5 cursor-pointer"
-                    />
-                    <span className="text-[11px] text-gray-300 font-medium group-hover/check:text-white pt-0.5">오늘 하루 안보기</span>
-                </label>
+            {(!hideControls || (showText && content.footerContact)) && (
+                <div className="absolute bottom-0 w-full z-50 h-10 px-3 flex justify-between items-center bg-black/60 backdrop-blur-sm border-t border-white/10">
+                    {!hideControls ? (
+                        <label className="flex items-center gap-2 cursor-pointer hover:text-white transition-colors group/check print:hidden">
+                            <input
+                                type="checkbox"
+                                onClick={(e) => {
+                                    e.stopPropagation(); // Click checkbox only
+                                }}
+                                onChange={(e) => {
+                                    if (e.target.checked) {
+                                        onClose(true);
+                                    }
+                                }}
+                                className="rounded bg-white/20 border-white/40 text-yellow-500 focus:ring-0 focus:ring-offset-0 w-3.5 h-3.5 cursor-pointer"
+                            />
+                            <span className="text-[11px] text-gray-300 font-medium group-hover/check:text-white pt-0.5">오늘 하루 안보기</span>
+                        </label>
+                    ) : <div className="print:hidden" />}
 
-                {/* Footer Contact Text - Hidden if showText is false or empty */}
-                {showText && content.footerContact && (
-                    <div
-                        className="mx-auto text-center truncate px-2"
-                        style={getStyle(content.footerStyle, '#d1d5db', 11, '400', 'sans-serif')}
-                    >
-                        {content.footerContact}
-                    </div>
-                )}
+                    {/* Footer Contact Text - Hidden if showText is false or empty */}
+                    {showText && content.footerContact && (
+                        <div
+                            className="mx-auto text-center truncate px-2"
+                            style={getStyle(content.footerStyle, '#d1d5db', 11, '400', 'sans-serif')}
+                        >
+                            {content.footerContact}
+                        </div>
+                    )}
 
-                <button
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onClose(false);
-                    }}
-                    className="text-[11px] text-gray-300 hover:text-white font-bold px-2 py-1 transition-all hover:bg-white/10 rounded"
-                >
-                    CLOSE X
-                </button>
-            </div>
+                    {!hideControls ? (
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onClose(false);
+                            }}
+                            className="text-[11px] text-gray-300 hover:text-white font-bold px-2 py-1 transition-all hover:bg-white/10 rounded print:hidden"
+                        >
+                            CLOSE X
+                        </button>
+                    ) : <div className="print:hidden" />}
+                </div>
+            )}
         </div>
     );
 }

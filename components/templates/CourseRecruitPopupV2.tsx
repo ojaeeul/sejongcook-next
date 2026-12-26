@@ -6,9 +6,10 @@ interface Props {
     content: CourseRecruitContent;
     onClose: (dontShowToday: boolean) => void;
     link?: string;
+    hideControls?: boolean;
 }
 
-export default function CourseRecruitPopupV2({ content, onClose, link }: Props) {
+export default function CourseRecruitPopupV2({ content, onClose, link, hideControls = false }: Props) {
     const handleBackgroundClick = () => {
         onClose(false);
     };
@@ -182,32 +183,34 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
 
             {/* Footer Control Bar */}
             <div className="absolute bottom-0 w-full z-50 h-[48px] sm:h-[52px] flex justify-between items-center bg-[#25282f] text-white pointer-events-auto">
-                <div className="flex items-center h-full px-3 z-10 bg-[#25282f]">
-                    <label className="flex items-center gap-1.5 sm:gap-2 cursor-pointer hover:text-gray-300 transition-colors group/check shrink-0">
-                        <input
-                            type="checkbox"
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => {
-                                if (e.target.checked) onClose(true);
+                {!hideControls && (
+                    <div className="flex items-center h-full px-3 z-10 bg-[#25282f] print:hidden">
+                        <label className="flex items-center gap-1.5 sm:gap-2 cursor-pointer hover:text-gray-300 transition-colors group/check shrink-0">
+                            <input
+                                type="checkbox"
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={(e) => {
+                                    if (e.target.checked) onClose(true);
+                                }}
+                                className="rounded bg-white/10 border-white/30 text-white focus:ring-0 focus:ring-offset-0 w-3.5 h-3.5 sm:w-4 sm:h-4 cursor-pointer"
+                            />
+                            <span className="text-[11px] sm:text-xs text-gray-300 font-medium group-hover/check:text-white pt-0.5">하루 안보기</span>
+                        </label>
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onClose(false);
                             }}
-                            className="rounded bg-white/10 border-white/30 text-white focus:ring-0 focus:ring-offset-0 w-3.5 h-3.5 sm:w-4 sm:h-4 cursor-pointer"
-                        />
-                        <span className="text-[11px] sm:text-xs text-gray-300 font-medium group-hover/check:text-white pt-0.5">하루 안보기</span>
-                    </label>
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onClose(false);
-                        }}
-                        className="text-[11px] sm:text-xs text-gray-300 hover:text-white font-bold px-2 py-1 ml-1 sm:ml-2 transition-all hover:bg-white/10 rounded shrink-0"
-                    >
-                        [X] 닫기
-                    </button>
-                </div>
+                            className="text-[11px] sm:text-xs text-gray-300 hover:text-white font-bold px-2 py-1 ml-1 sm:ml-2 transition-all hover:bg-white/10 rounded shrink-0"
+                        >
+                            [X] 닫기
+                        </button>
+                    </div>
+                )}
 
                 {/* Footer Branding - Hidden on mobile to prevent overlap */}
                 {showText && (
-                    <div className="hidden sm:flex flex-1 flex-col items-end justify-center pr-4 h-full bg-[#1b1e24] skew-x-[-15deg] origin-bottom-right w-full">
+                    <div className={`hidden sm:flex flex-1 flex-col items-end justify-center pr-4 h-full bg-[#1b1e24] skew-x-[-15deg] origin-bottom-right w-full ${hideControls ? 'ml-auto max-w-[48%]' : ''}`}>
                         <div className="skew-x-[15deg] flex flex-col items-end leading-tight text-right pt-0.5">
                             <div className="flex items-center gap-1.5 font-bold text-sm tracking-wide">
                                 <span>031-986-1933</span>
@@ -222,9 +225,9 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
             
             {/* Logo in footer overlay */}
             {showText && (
-                <div className="absolute bottom-0 left-0 w-full z-50 h-[48px] sm:h-[52px] pointer-events-none flex justify-end sm:justify-center items-center pr-3 sm:pr-0 overflow-hidden">
-                    {/* Centered logo area (Right-aligned on mobile, centered on desktop) */}
-                    <div className="flex items-center gap-1.5 sm:gap-2 sm:-ml-8 opacity-70 sm:opacity-100">
+                <div className={`absolute bottom-0 left-0 w-full z-50 h-[48px] sm:h-[52px] pointer-events-none flex items-center overflow-hidden ${hideControls ? 'justify-start pl-5' : 'justify-end sm:justify-center pr-3 sm:pr-0'}`}>
+                    {/* Centered logo area (Left-aligned in poster print mode, centered otherwise) */}
+                    <div className={`flex items-center gap-1.5 sm:gap-2 ${hideControls ? '' : 'sm:-ml-8 opacity-70 sm:opacity-100'}`}>
                         <div className="w-4 h-4 sm:w-6 sm:h-6 rounded-full bg-white text-[#25282f] flex items-center justify-center font-black text-[8px] sm:text-[10px]">
                             세종
                         </div>
