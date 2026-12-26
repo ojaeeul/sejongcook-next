@@ -5,7 +5,7 @@ import Image from 'next/image';
 import SuccessModal from '@/components/SuccessModal';
 import CourseRecruitPopup, { CourseRecruitContent, hexToRgba } from '@/components/templates/CourseRecruitPopup';
 import CourseRecruitPopupV2 from '@/components/templates/CourseRecruitPopupV2';
-import { exportPopupToPdf, PosterPaperSize } from '@/utils/posterPdfExporter';
+import { exportPopupToPdf, printPosterFullBleed, PosterPaperSize, PosterDpi } from '@/utils/posterPdfExporter';
 
 const TEXT_COLOR_PRESETS = [
     { name: '흰색', color: '#ffffff' },
@@ -50,6 +50,7 @@ export default function AdminPopupsPage() {
     const [resetText, setResetText] = useState('🔄 내 브라우저 24시간 안보기 해제');
     const [posterPopup, setPosterPopup] = useState<Popup | null>(null);
     const [posterPaperSize, setPosterPaperSize] = useState<PosterPaperSize>('A4');
+    const [posterDpi, setPosterDpi] = useState<PosterDpi>(600);
     const [posterFit, setPosterFit] = useState<'cover' | 'contain'>('cover');
     const [isExportingPdf, setIsExportingPdf] = useState(false);
 
@@ -57,7 +58,7 @@ export default function AdminPopupsPage() {
         if (isExportingPdf) return;
         setIsExportingPdf(true);
         try {
-            await exportPopupToPdf(targetPopup, paperSize, posterFit);
+            await exportPopupToPdf(targetPopup, paperSize, posterFit, posterDpi);
         } catch (err) {
             console.error('Poster PDF export error:', err);
             alert('고화질 PDF 생성 중 오류가 발생했습니다: ' + (err instanceof Error ? err.message : '알 수 없는 오류'));
@@ -66,8 +67,17 @@ export default function AdminPopupsPage() {
         }
     };
 
-    const handlePrintPoster = () => {
-        window.print();
+    const handlePrintPoster = async () => {
+        if (!posterPopup || isExportingPdf) return;
+        setIsExportingPdf(true);
+        try {
+            await printPosterFullBleed(posterPopup, posterPaperSize, posterFit, posterDpi);
+        } catch (err) {
+            console.error('Poster print error:', err);
+            alert('인쇄 준비 중 오류가 발생했습니다.');
+        } finally {
+            setIsExportingPdf(false);
+        }
     };
 
     useEffect(() => {
@@ -351,10 +361,10 @@ export default function AdminPopupsPage() {
                                             onClick={() => {
                                                 setPosterPopup(popup);
                                                 setPosterPaperSize('A4');
-                                                setPosterFit(popup.type === 'template' ? 'cover' : 'contain');
+                                                setPosterFit('cover');
                                             }}
                                             className="bg-emerald-600 text-white border border-emerald-600 px-3.5 py-1.5 rounded text-xs hover:bg-emerald-700 font-bold shadow-sm transition-colors flex items-center gap-1"
-                                            title="A4/A3 고화질 실사 PDF 저장 및 인쇄"
+                                            title="A4/A3 초고화질 실사 PDF 저장 및 여백 없는 인쇄"
                                         >
                                             🖨️ 포스터 인쇄/PDF
                                         </button>
@@ -1050,7 +1060,7 @@ export default function AdminPopupsPage() {
                                             onClick={() => {
                                                 setPosterPopup(editForm);
                                                 setPosterPaperSize('A4');
-                                                setPosterFit(editForm.type === 'template' ? 'cover' : 'contain');
+                                                setPosterFit('cover');
                                             }}
                                             className="bg-emerald-600 text-white px-5 py-3 rounded-lg font-bold hover:bg-emerald-700 shadow transition-all flex items-center gap-2 text-sm"
                                         >
@@ -1234,13 +1244,36 @@ export default function AdminPopupsPage() {
                                 </div>
 
                                 <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg p-3 text-xs text-emerald-900 leading-relaxed">
-                                    <strong>✓ 인쇄·PDF 전용 clean 모드</strong><br />
-                                    &quot;하루 안보기&quot;와 &quot;닫기 [X]&quot; 버튼은 자동으로 숨겨지며, <b>300 DPI 초고화질</b>로 저장됩니다.
+                                    <strong>✓ 여백 0mm · 모서리 끝까지 꽉 차는 실사 모드</strong><br />
+                                    &quot;하루 안보기&quot;·&quot;닫기 [X]&quot;는 제거되고 <b>{posterDpi} DPI 무손실 화질</b>로 종이 네 모서리 끝까지 채워집니다.
+                                </div>
+
+                                {/* DPI Quality Selection */}
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-700 mb-2">해상도(화질) 선택</label>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setPosterDpi(600)}
+                                            className={`p-2.5 rounded-lg border text-left transition-all ${posterDpi === 600 ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200' : 'border-gray-200 hover:bg-gray-50'}`}
+                                        >
+                                            <div className="font-extrabold text-xs text-gray-900">600 DPI (초고화질)</div>
+                                            <div className="text-[10px] text-gray-500 mt-0.5">무손실 PNG · 최고 선명도</div>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setPosterDpi(300)}
+                                            className={`p-2.5 rounded-lg border text-left transition-all ${posterDpi === 300 ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200' : 'border-gray-200 hover:bg-gray-50'}`}
+                                        >
+                                            <div className="font-extrabold text-xs text-gray-900">300 DPI (표준 실사)</div>
+                                            <div className="text-[10px] text-gray-500 mt-0.5">인쇄소 표준 · 빠른 저장</div>
+                                        </button>
+                                    </div>
                                 </div>
 
                                 {/* Paper Size Selection */}
                                 <div>
-                                    <label className="block text-xs font-bold text-gray-700 mb-2">용지 규격 선택 (실사 비율 1:√2)</label>
+                                    <label className="block text-xs font-bold text-gray-700 mb-2">용지 규격 선택 (모서리 여백 0mm)</label>
                                     <div className="grid grid-cols-2 gap-2">
                                         {(['A4', 'A3'] as PosterPaperSize[]).map((sz) => (
                                             <button
@@ -1251,7 +1284,9 @@ export default function AdminPopupsPage() {
                                             >
                                                 <div className="font-extrabold text-sm text-gray-900">{sz}</div>
                                                 <div className="text-[10px] text-gray-500 mt-0.5">
-                                                    {sz === 'A4' ? '210×297mm (2480×3508px)' : '297×420mm (3508×4961px)'}
+                                                    {sz === 'A4'
+                                                        ? (posterDpi === 600 ? '210×297mm (4961×7016px)' : '210×297mm (2480×3508px)')
+                                                        : (posterDpi === 600 ? '297×420mm (7016×9921px)' : '297×420mm (3508×4961px)')}
                                                 </div>
                                             </button>
                                         ))}
@@ -1265,17 +1300,17 @@ export default function AdminPopupsPage() {
                                         <div className="grid grid-cols-2 gap-2">
                                             <button
                                                 type="button"
+                                                onClick={() => setPosterFit('cover')}
+                                                className={`py-2 px-3 rounded-lg border text-xs font-bold ${posterFit === 'cover' ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-gray-200 text-gray-600'}`}
+                                            >
+                                                모서리까지 꽉 채우기
+                                            </button>
+                                            <button
+                                                type="button"
                                                 onClick={() => setPosterFit('contain')}
                                                 className={`py-2 px-3 rounded-lg border text-xs font-bold ${posterFit === 'contain' ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-gray-200 text-gray-600'}`}
                                             >
                                                 비율 유지 (잘림 없음)
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setPosterFit('cover')}
-                                                className={`py-2 px-3 rounded-lg border text-xs font-bold ${posterFit === 'cover' ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-gray-200 text-gray-600'}`}
-                                            >
-                                                여백 없이 꽉 채우기
                                             </button>
                                         </div>
                                     </div>
@@ -1289,7 +1324,7 @@ export default function AdminPopupsPage() {
                                     onClick={() => handleDownloadPosterPdf(posterPopup, 'A4')}
                                     className={`w-full py-3 px-4 rounded-lg font-bold text-sm text-white shadow transition-all flex items-center justify-center gap-2 ${isExportingPdf ? 'bg-blue-300 cursor-wait' : 'bg-blue-600 hover:bg-blue-700'}`}
                                 >
-                                    {isExportingPdf ? '⏳ 고화질 PDF 생성 중...' : '📄 A4 고화질 실사 PDF 저장 (300DPI)'}
+                                    {isExportingPdf ? '⏳ 초고화질 PDF 생성 중...' : `📄 A4 실사 PDF 저장 (${posterDpi}DPI)`}
                                 </button>
                                 <button
                                     type="button"
@@ -1297,15 +1332,19 @@ export default function AdminPopupsPage() {
                                     onClick={() => handleDownloadPosterPdf(posterPopup, 'A3')}
                                     className={`w-full py-3 px-4 rounded-lg font-bold text-sm text-white shadow transition-all flex items-center justify-center gap-2 ${isExportingPdf ? 'bg-indigo-300 cursor-wait' : 'bg-indigo-600 hover:bg-indigo-700'}`}
                                 >
-                                    {isExportingPdf ? '⏳ 고화질 PDF 생성 중...' : '📄 A3 고화질 실사 PDF 저장 (300DPI)'}
+                                    {isExportingPdf ? '⏳ 초고화질 PDF 생성 중...' : `📄 A3 실사 PDF 저장 (${posterDpi}DPI)`}
                                 </button>
                                 <button
                                     type="button"
+                                    disabled={isExportingPdf}
                                     onClick={handlePrintPoster}
                                     className="w-full py-2.5 px-4 rounded-lg font-bold text-sm bg-gray-800 hover:bg-gray-900 text-white transition-all flex items-center justify-center gap-2"
                                 >
-                                    🖨️ 프린터로 바로 인쇄 ({posterPaperSize})
+                                    🖨️ 프린터로 여백 없이 바로 인쇄 ({posterPaperSize})
                                 </button>
+                                <p className="text-[10px] text-gray-500 leading-snug">
+                                    ※ 프린터 인쇄 창에서 여백을 <b>&quot;없음&quot;</b>(또는 경계선 없는 인쇄)으로 선택하면 모서리 끝까지 여백 없이 출력됩니다.
+                                </p>
                             </div>
                         </div>
                     </div>

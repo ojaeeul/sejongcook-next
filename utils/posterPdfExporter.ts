@@ -1,6 +1,7 @@
 import { CourseRecruitContent, hexToRgba } from '@/components/templates/CourseRecruitPopup';
 
 export type PosterPaperSize = 'A4' | 'A3';
+export type PosterDpi = 300 | 600;
 
 export interface ExportablePopup {
     id: number;
@@ -18,10 +19,18 @@ interface TextSegment {
     fontSize?: number;
 }
 
-const PAPER_SPECS: Record<PosterPaperSize, { mmW: number; mmH: number; pxW: number; pxH: number }> = {
-    A4: { mmW: 210, mmH: 297, pxW: 2480, pxH: 3508 }, // 300 DPI
-    A3: { mmW: 297, mmH: 420, pxW: 3508, pxH: 4961 }, // 300 DPI
+const PAPER_MM: Record<PosterPaperSize, { mmW: number; mmH: number }> = {
+    A4: { mmW: 210, mmH: 297 },
+    A3: { mmW: 297, mmH: 420 },
 };
+
+function getPixelDimensions(paperSize: PosterPaperSize, dpi: number): { pxW: number; pxH: number } {
+    const { mmW, mmH } = PAPER_MM[paperSize];
+    return {
+        pxW: Math.round((mmW / 25.4) * dpi),
+        pxH: Math.round((mmH / 25.4) * dpi),
+    };
+}
 
 function ensureJsPdfLoaded(): Promise<void> {
     if (typeof window === 'undefined') return Promise.reject(new Error('Browser only'));
@@ -213,42 +222,64 @@ function wrapSegments(
     return outLines;
 }
 
-export async function exportPopupToPdf(
+export async function renderPosterCanvas(
     popup: ExportablePopup,
     paperSize: PosterPaperSize = 'A4',
-    imageFit: 'cover' | 'contain' = 'cover'
-): Promise<void> {
-    await ensureJsPdfLoaded();
+    imageFit: 'cover' | 'contain' = 'cover',
+    dpi: PosterDpi = 600
+): Promise<{ canvas: HTMLCanvasElement; actualDpi: number }> {
     if (document.fonts?.ready) {
         await document.fonts.ready;
     }
 
-    const spec = PAPER_SPECS[paperSize];
-    const canvas = document.createElement('canvas');
-    canvas.width = spec.pxW;
-    canvas.height = spec.pxH;
+    const candidateDpis = dpi === 600 ? [600, 450, 300] : [300];
+    let canvas: HTMLCanvasElement | null = null;
+    let ctx: CanvasRenderingContext2D | null = null;
+    let actualDpi: number = dpi;
+    let pxW = 0;
+    let pxH = 0;
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas 2D context 생성 실패');
+    for (const d of candidateDpis) {
+        const dims = getPixelDimensions(paperSize, d);
+        const testCanvas = document.createElement('canvas');
+        testCanvas.width = dims.pxW;
+        testCanvas.height = dims.pxH;
+        const testCtx = testCanvas.getContext('2d');
+        if (testCtx) {
+            canvas = testCanvas;
+            ctx = testCtx;
+            actualDpi = d;
+            pxW = dims.pxW;
+            pxH = dims.pxH;
+            break;
+        }
+    }
 
-    // Fill crisp white page background
+    if (!canvas || !ctx) {
+        throw new Error('고해상도 Canvas 생성에 실패했습니다.');
+    }
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    // Fill crisp white page background edge-to-edge (0mm bleed)
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, spec.pxW, spec.pxH);
+    ctx.fillRect(0, 0, pxW, pxH);
 
     if (popup.type !== 'template' || !popup.content) {
         if (!popup.imageUrl) throw new Error('저장할 팝업 이미지가 없습니다.');
         const img = await loadImageForCanvas(popup.imageUrl);
         if (imageFit === 'cover') {
-            drawImageCover(ctx, img, 0, 0, spec.pxW, spec.pxH);
+            drawImageCover(ctx, img, 0, 0, pxW, pxH);
         } else {
-            drawImageContain(ctx, img, 0, 0, spec.pxW, spec.pxH);
+            drawImageContain(ctx, img, 0, 0, pxW, pxH);
         }
     } else {
         const content = popup.content;
         const baseW = popup.size?.width || 500;
         const baseH = popup.size?.height || 707;
-        const scaleX = spec.pxW / baseW;
-        const scaleY = spec.pxH / baseH;
+        const scaleX = pxW / baseW;
+        const scaleY = pxH / baseH;
 
         ctx.save();
         ctx.scale(scaleX, scaleY);
@@ -342,11 +373,11 @@ export async function exportPopupToPdf(
                     const measuredRows = schedules.map((s) => {
                         const periodRawLines = parseRichLines(s.item!.period || '');
                         const periodWrapped = periodRawLines.flatMap((segs) =>
-                            wrapSegments(ctx, segs, contentMaxW, 17, s.periodStyle?.fontWeight || '800', sansFont)
+                            wrapSegments(ctx!, segs, contentMaxW, 17, s.periodStyle?.fontWeight || '800', sansFont)
                         );
                         const timeRawLines = s.item!.time ? parseRichLines(s.item!.time) : [];
                         const timeWrapped = timeRawLines.flatMap((segs) =>
-                            wrapSegments(ctx, segs, contentMaxW, 15, s.timeStyle?.fontWeight || '600', sansFont)
+                            wrapSegments(ctx!, segs, contentMaxW, 15, s.timeStyle?.fontWeight || '600', sansFont)
                         );
                         const textHeight =
                             periodWrapped.reduce((acc, l) => acc + l.lineHeight, 0) +
@@ -411,7 +442,6 @@ export async function exportPopupToPdf(
                         ctx.textBaseline = 'top';
                         ctx.fillText(row.item!.label || '', boxX + boxPadX + labelColW, rowY + 2);
 
-                        // Vertical divider
                         ctx.save();
                         ctx.fillStyle = pColor;
                         ctx.globalAlpha = 0.25;
@@ -466,7 +496,6 @@ export async function exportPopupToPdf(
             ctx.fillRect(0, footerY, baseW, footerH);
 
             if (showText) {
-                // Right angled dark strip
                 ctx.save();
                 ctx.beginPath();
                 ctx.moveTo(baseW * 0.56, footerY);
@@ -478,7 +507,6 @@ export async function exportPopupToPdf(
                 ctx.fill();
                 ctx.restore();
 
-                // Left Academy Logo
                 const logoX = 24;
                 const logoY = footerY + footerH / 2;
                 ctx.beginPath();
@@ -498,7 +526,6 @@ export async function exportPopupToPdf(
                 ctx.textBaseline = 'middle';
                 ctx.fillText('세종요리제과기술학원', logoX + 32, logoY + 0.5);
 
-                // Right Contact Info
                 ctx.font = `700 14px ${sansFont}`;
                 ctx.fillStyle = '#ffffff';
                 ctx.textAlign = 'right';
@@ -616,7 +643,6 @@ export async function exportPopupToPdf(
                 ctx.restore();
             }
 
-            // Clean V1 footer contact only (NO 오늘 하루 안보기 / CLOSE X)
             if (showText && content.footerContact) {
                 const fh = 40;
                 ctx.fillStyle = 'rgba(0,0,0,0.6)';
@@ -632,7 +658,19 @@ export async function exportPopupToPdf(
         ctx.restore();
     }
 
-    // Build A4 or A3 PDF via jsPDF
+    return { canvas, actualDpi };
+}
+
+export async function exportPopupToPdf(
+    popup: ExportablePopup,
+    paperSize: PosterPaperSize = 'A4',
+    imageFit: 'cover' | 'contain' = 'cover',
+    dpi: PosterDpi = 600
+): Promise<number> {
+    await ensureJsPdfLoaded();
+    const { canvas, actualDpi } = await renderPosterCanvas(popup, paperSize, imageFit, dpi);
+    const { mmW, mmH } = PAPER_MM[paperSize];
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const JsPDF = (window as any).jspdf.jsPDF;
     const pdf = new JsPDF({
@@ -642,9 +680,106 @@ export async function exportPopupToPdf(
         compress: true,
     });
 
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.96);
-    pdf.addImage(dataUrl, 'JPEG', 0, 0, spec.mmW, spec.mmH, undefined, 'FAST');
+    // Lossless PNG for 600 DPI razor-sharp text & zero compression artifacts
+    const usePng = actualDpi >= 450;
+    const dataUrl = usePng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.98);
+    pdf.addImage(dataUrl, usePng ? 'PNG' : 'JPEG', 0, 0, mmW, mmH, undefined, 'NONE');
 
     const safeTitle = (popup.title || '세종요리제과기술학원_포스터').replace(/[\\/:*?"<>|]/g, '_');
-    pdf.save(`${safeTitle}_${paperSize}_실사포스터.pdf`);
+    pdf.save(`${safeTitle}_${paperSize}_${actualDpi}DPI_실사포스터.pdf`);
+    return actualDpi;
+}
+
+export async function printPosterFullBleed(
+    popup: ExportablePopup,
+    paperSize: PosterPaperSize = 'A4',
+    imageFit: 'cover' | 'contain' = 'cover',
+    dpi: PosterDpi = 600
+): Promise<void> {
+    const { canvas } = await renderPosterCanvas(popup, paperSize, imageFit, dpi);
+    const { mmW, mmH } = PAPER_MM[paperSize];
+    const dataUrl = canvas.toDataURL('image/png');
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+        document.body.removeChild(iframe);
+        throw new Error('인쇄 프레임 생성 실패');
+    }
+
+    doc.open();
+    doc.write(`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>${popup.title || '포스터 인쇄'}</title>
+<style>
+  @page {
+    size: ${paperSize} portrait;
+    margin: 0mm !important;
+  }
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  html, body {
+    width: ${mmW}mm;
+    height: ${mmH}mm;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #ffffff;
+  }
+  img {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    object-fit: fill;
+  }
+  @media print {
+    html, body {
+      width: 100%;
+      height: 100%;
+    }
+    img {
+      width: 100%;
+      height: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+  <img src="${dataUrl}" alt="Poster" />
+</body>
+</html>`);
+    doc.close();
+
+    const imgEl = doc.querySelector('img');
+    await new Promise<void>((resolve) => {
+        if (imgEl && !imgEl.complete) {
+            imgEl.onload = () => resolve();
+            imgEl.onerror = () => resolve();
+        } else {
+            resolve();
+        }
+    });
+
+    setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        setTimeout(() => {
+            if (iframe.parentNode) document.body.removeChild(iframe);
+        }, 1500);
+    }, 150);
 }
