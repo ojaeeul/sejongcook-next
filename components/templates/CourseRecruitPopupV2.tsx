@@ -78,7 +78,7 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
                         {content.scheduleA && (content.scheduleA.label || content.scheduleA.period) && (
                             <div className="flex items-start gap-3 sm:gap-4">
                                 <div 
-                                    className="w-[60px] sm:w-[72px] shrink-0 text-[#0369a1] pt-0.5 whitespace-nowrap text-right text-[clamp(13px,3.5vw,16px)]"
+                                    className="w-[72px] sm:w-[84px] shrink-0 text-[#0369a1] pt-0.5 whitespace-nowrap text-right text-[clamp(13px,3.5vw,16px)]"
                                     style={getStyle({...content.scheduleALabelStyle, fontSize: undefined}, '#0369a1', undefined, '800')}
                                 >
                                     {content.scheduleA.label}
@@ -105,7 +105,7 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
                         {content.scheduleB && (content.scheduleB.label || content.scheduleB.period) && (
                             <div className="flex items-start gap-3 sm:gap-4">
                                 <div 
-                                    className="w-[60px] sm:w-[72px] shrink-0 text-[#0369a1] pt-0.5 whitespace-nowrap text-right text-[clamp(13px,3.5vw,16px)]"
+                                    className="w-[72px] sm:w-[84px] shrink-0 text-[#0369a1] pt-0.5 whitespace-nowrap text-right text-[clamp(13px,3.5vw,16px)]"
                                     style={getStyle({...content.scheduleBLabelStyle, fontSize: undefined}, '#0369a1', undefined, '800')}
                                 >
                                     {content.scheduleB.label}
@@ -132,7 +132,7 @@ export default function CourseRecruitPopupV2({ content, onClose, link }: Props) 
                         {content.scheduleC && (content.scheduleC.label || content.scheduleC.period) && (
                             <div className="flex items-start gap-3 sm:gap-4">
                                 <div 
-                                    className="w-[60px] sm:w-[72px] shrink-0 text-[#0369a1] pt-0.5 whitespace-nowrap text-right text-[clamp(13px,3.5vw,16px)]"
+                                    className="w-[72px] sm:w-[84px] shrink-0 text-[#0369a1] pt-0.5 whitespace-nowrap text-right text-[clamp(13px,3.5vw,16px)]"
                                     style={getStyle({...content.scheduleCLabelStyle, fontSize: undefined}, '#0369a1', undefined, '800')}
                                 >
                                     {content.scheduleC.label}
