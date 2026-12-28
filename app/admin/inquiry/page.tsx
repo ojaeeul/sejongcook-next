@@ -240,14 +240,15 @@ export default function AdminInquiryPage() {
                         <table className="w-full text-sm text-left text-gray-500">
                             <thead className="text-xs text-gray-700 uppercase bg-gray-50">
                                 <tr>
-                                    <th scope="col" className="px-6 py-3">신청일시</th>
-                                    <th scope="col" className="px-6 py-3">이름</th>
-                                    <th scope="col" className="px-6 py-3">연락처</th>
-                                    <th scope="col" className="px-6 py-3">관심과정</th>
-                                    <th scope="col" className="px-6 py-3">방문예약</th>
-                                    <th scope="col" className="px-6 py-3">상담내용</th>
-                                    <th scope="col" className="px-6 py-3 text-center">마케팅</th>
-                                    <th scope="col" className="px-6 py-3 text-center">관리</th>
+                                    <th scope="col" className="px-4 py-3">신청일시</th>
+                                    <th scope="col" className="px-3 py-3 text-center">완료</th>
+                                    <th scope="col" className="px-4 py-3">이름</th>
+                                    <th scope="col" className="px-4 py-3">연락처</th>
+                                    <th scope="col" className="px-4 py-3">관심과정</th>
+                                    <th scope="col" className="px-4 py-3">방문예약</th>
+                                    <th scope="col" className="px-4 py-3">상담내용</th>
+                                    <th scope="col" className="px-4 py-3 text-center">마케팅</th>
+                                    <th scope="col" className="px-4 py-3 text-center">관리</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -259,40 +260,40 @@ export default function AdminInquiryPage() {
                                                 item.isRead ? 'bg-emerald-50/30' : 'bg-white'
                                             }`}
                                         >
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-4 py-4 whitespace-nowrap">
                                                 {new Date(item.date).toLocaleString()}
                                             </td>
-                                            <td className="px-6 py-4 font-bold text-gray-900 whitespace-nowrap">
-                                                <div className="inline-flex items-center gap-2">
-                                                    <span>{item.name}</span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleToggleComplete(item)}
-                                                        disabled={updatingId === item.id}
-                                                        title={item.isRead ? '상담 완료됨 (클릭 시 해제)' : '클릭하여 상담 완료 처리'}
-                                                        className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded border transition-colors cursor-pointer ${
+                                            <td className="px-3 py-4 text-center whitespace-nowrap">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleToggleComplete(item)}
+                                                    disabled={updatingId === item.id}
+                                                    title={item.isRead ? '상담 완료됨 (클릭 시 해제)' : '클릭하여 상담 완료 처리'}
+                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded border transition-colors cursor-pointer ${
+                                                        item.isRead
+                                                            ? 'bg-emerald-50 border-emerald-500 text-emerald-700 hover:bg-emerald-100'
+                                                            : 'bg-white border-gray-300 text-gray-500 hover:border-emerald-400 hover:text-emerald-600'
+                                                    }`}
+                                                >
+                                                    <span
+                                                        className={`inline-flex items-center justify-center w-3.5 h-3.5 border rounded-[2px] text-[10px] leading-none ${
                                                             item.isRead
-                                                                ? 'bg-emerald-50 border-emerald-500 text-emerald-700 hover:bg-emerald-100'
-                                                                : 'bg-white border-gray-300 text-gray-500 hover:border-emerald-400 hover:text-emerald-600'
+                                                                ? 'bg-emerald-500 border-emerald-500 text-white'
+                                                                : 'bg-white border-gray-400 text-transparent'
                                                         }`}
                                                     >
-                                                        <span
-                                                            className={`inline-flex items-center justify-center w-3.5 h-3.5 border rounded-[2px] text-[10px] leading-none ${
-                                                                item.isRead
-                                                                    ? 'bg-emerald-500 border-emerald-500 text-white'
-                                                                    : 'bg-white border-gray-400 text-transparent'
-                                                            }`}
-                                                        >
-                                                            ✓
-                                                        </span>
-                                                        <span>완료</span>
-                                                    </button>
-                                                </div>
+                                                        ✓
+                                                    </span>
+                                                    <span>완료</span>
+                                                </button>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-4 py-4 font-bold text-gray-900 whitespace-nowrap">
+                                                {item.name}
+                                            </td>
+                                            <td className="px-4 py-4 whitespace-nowrap">
                                                 {item.phone}
                                             </td>
-                                            <td className="px-6 py-4">
+                                            <td className="px-4 py-4">
                                                 <div className="flex flex-wrap gap-1">
                                                     {item.courses.map((course) => (
                                                         <span key={course} className="bg-orange-100 text-orange-800 text-xs font-medium px-2.5 py-0.5 rounded">
@@ -301,7 +302,7 @@ export default function AdminInquiryPage() {
                                                     ))}
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+                                            <td className="px-4 py-4 whitespace-nowrap">
                                                 {item.visitDate || item.visitTime ? (
                                                     <span className="bg-blue-50 text-blue-700 text-xs font-medium px-2.5 py-1 rounded border border-blue-200">
                                                         {[item.visitDate, item.visitTime].filter(Boolean).join(' ')}
@@ -310,10 +311,10 @@ export default function AdminInquiryPage() {
                                                     <span className="text-gray-400">미지정</span>
                                                 )}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-pre-wrap break-words min-w-[220px] max-w-md text-gray-800">
+                                            <td className="px-4 py-4 whitespace-pre-wrap break-words min-w-[200px] max-w-md text-gray-800">
                                                 {item.content?.trim() ? item.content : <span className="text-gray-400">-</span>}
                                             </td>
-                                            <td className="px-6 py-4 text-center whitespace-nowrap">
+                                            <td className="px-4 py-4 text-center whitespace-nowrap">
                                                 {item.marketingAgree ? (
                                                     <button 
                                                         onClick={() => handleDownloadConsent(item)}
@@ -328,7 +329,7 @@ export default function AdminInquiryPage() {
                                                     </span>
                                                 )}
                                             </td>
-                                            <td className="px-6 py-4 text-center whitespace-nowrap">
+                                            <td className="px-4 py-4 text-center whitespace-nowrap">
                                                 <button
                                                     onClick={() => handleDelete(item.id)}
                                                     className="font-medium text-red-600 hover:underline"
@@ -340,7 +341,7 @@ export default function AdminInquiryPage() {
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan={8} className="px-6 py-10 text-center text-gray-500">
+                                        <td colSpan={9} className="px-6 py-10 text-center text-gray-500">
                                             아직 접수된 상담 내역이 없습니다.
                                         </td>
                                     </tr>
