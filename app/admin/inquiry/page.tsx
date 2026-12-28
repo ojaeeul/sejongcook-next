@@ -24,6 +24,9 @@ interface Inquiry {
 
 export default function AdminInquiryPage() {
     const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+    const [pageSize, setPageSize] = useState<number>(20);
+    const [currentPage, setCurrentPage] = useState<number>(1);
+    const [updatingId, setUpdatingId] = useState<string | null>(null);
 
     const fetchData = async () => {
         try {
@@ -59,6 +62,41 @@ export default function AdminInquiryPage() {
         fetchData();
     }, []);
 
+    const handleToggleComplete = async (item: Inquiry) => {
+        const nextIsRead = !item.isRead;
+        setUpdatingId(item.id);
+        setInquiries((prev) =>
+            prev.map((row) => (String(row.id) === String(item.id) ? { ...row, isRead: nextIsRead } : row))
+        );
+
+        try {
+            const res = await fetch('/api/admin/data/inquiries?_t=' + Date.now(), {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: item.id, isRead: nextIsRead }),
+            });
+            if (!res.ok) throw new Error('Update failed');
+        } catch {
+            // Revert optimistic update on failure
+            setInquiries((prev) =>
+                prev.map((row) => (String(row.id) === String(item.id) ? { ...row, isRead: item.isRead } : row))
+            );
+            alert('상담 완료 상태 저장에 실패했습니다.');
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const handlePageSizeChange = (size: number) => {
+        setPageSize(size);
+        setCurrentPage(1);
+    };
+
+    const totalPages = Math.max(1, Math.ceil(inquiries.length / pageSize));
+    const safePage = Math.min(currentPage, totalPages);
+    const paginatedInquiries = inquiries.slice((safePage - 1) * pageSize, safePage * pageSize);
+    const completedCount = inquiries.filter((item) => item.isRead).length;
+
     const handleDelete = async (id: string) => {
         if (confirm('정말 삭제하시겠습니까?')) {
             try {
@@ -68,6 +106,10 @@ export default function AdminInquiryPage() {
                     method: 'DELETE',
                 });
                 setInquiries(newData);
+                const nextTotalPages = Math.max(1, Math.ceil(newData.length / pageSize));
+                if (currentPage > nextTotalPages) {
+                    setCurrentPage(nextTotalPages);
+                }
             } catch {
                 alert('삭제 실패');
             }
@@ -165,6 +207,35 @@ export default function AdminInquiryPage() {
                 </div>
 
                 <div className="bg-white rounded-lg shadow-md overflow-hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 bg-gray-50 border-b border-gray-200">
+                        <div className="text-sm text-gray-600">
+                            총 <strong className="text-gray-900">{inquiries.length}</strong>건
+                            <span className="mx-2 text-gray-300">|</span>
+                            상담 완료 <strong className="text-emerald-600">{completedCount}</strong>건
+                        </div>
+                        <div className="flex items-center gap-3 text-sm text-gray-700">
+                            <span className="text-xs font-medium text-gray-500">페이지당 보기:</span>
+                            {[20, 30, 40].map((size) => (
+                                <label
+                                    key={size}
+                                    className={`inline-flex items-center gap-1.5 cursor-pointer select-none px-2.5 py-1 rounded border text-xs font-medium transition-colors ${
+                                        pageSize === size
+                                            ? 'bg-indigo-50 border-indigo-500 text-indigo-700'
+                                            : 'bg-white border-gray-300 text-gray-600 hover:border-gray-400'
+                                    }`}
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={pageSize === size}
+                                        onChange={() => handlePageSizeChange(size)}
+                                        className="w-3.5 h-3.5 accent-indigo-600 cursor-pointer"
+                                    />
+                                    <span>{size}개</span>
+                                </label>
+                            ))}
+                        </div>
+                    </div>
+
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm text-left text-gray-500">
                             <thead className="text-xs text-gray-700 uppercase bg-gray-50">
@@ -180,14 +251,43 @@ export default function AdminInquiryPage() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {inquiries.length > 0 ? (
-                                    inquiries.map((item) => (
-                                        <tr key={item.id} className="bg-white border-b hover:bg-gray-50">
+                                {paginatedInquiries.length > 0 ? (
+                                    paginatedInquiries.map((item) => (
+                                        <tr
+                                            key={item.id}
+                                            className={`border-b hover:bg-gray-50 ${
+                                                item.isRead ? 'bg-emerald-50/30' : 'bg-white'
+                                            }`}
+                                        >
                                             <td className="px-6 py-4 whitespace-nowrap">
                                                 {new Date(item.date).toLocaleString()}
                                             </td>
                                             <td className="px-6 py-4 font-bold text-gray-900 whitespace-nowrap">
-                                                {item.name}
+                                                <div className="inline-flex items-center gap-2">
+                                                    <span>{item.name}</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleToggleComplete(item)}
+                                                        disabled={updatingId === item.id}
+                                                        title={item.isRead ? '상담 완료됨 (클릭 시 해제)' : '클릭하여 상담 완료 처리'}
+                                                        className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded border transition-colors cursor-pointer ${
+                                                            item.isRead
+                                                                ? 'bg-emerald-50 border-emerald-500 text-emerald-700 hover:bg-emerald-100'
+                                                                : 'bg-white border-gray-300 text-gray-500 hover:border-emerald-400 hover:text-emerald-600'
+                                                        }`}
+                                                    >
+                                                        <span
+                                                            className={`inline-flex items-center justify-center w-3.5 h-3.5 border rounded-[2px] text-[10px] leading-none ${
+                                                                item.isRead
+                                                                    ? 'bg-emerald-500 border-emerald-500 text-white'
+                                                                    : 'bg-white border-gray-400 text-transparent'
+                                                            }`}
+                                                        >
+                                                            ✓
+                                                        </span>
+                                                        <span>완료</span>
+                                                    </button>
+                                                </div>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap">
                                                 {item.phone}
@@ -248,6 +348,46 @@ export default function AdminInquiryPage() {
                             </tbody>
                         </table>
                     </div>
+
+                    {inquiries.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 bg-gray-50 border-t border-gray-200 text-sm text-gray-600">
+                            <div>
+                                {safePage} / {totalPages} 페이지 (총 {inquiries.length}건 중 {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, inquiries.length)}건 표시)
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                    disabled={safePage <= 1}
+                                    className="px-3 py-1.5 rounded border border-gray-300 bg-white text-gray-700 text-xs font-medium hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                >
+                                    이전
+                                </button>
+                                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                                    <button
+                                        key={pageNum}
+                                        type="button"
+                                        onClick={() => setCurrentPage(pageNum)}
+                                        className={`px-3 py-1.5 rounded border text-xs font-semibold cursor-pointer transition-colors ${
+                                            safePage === pageNum
+                                                ? 'bg-indigo-600 border-indigo-600 text-white'
+                                                : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'
+                                        }`}
+                                    >
+                                        {pageNum}
+                                    </button>
+                                ))}
+                                <button
+                                    type="button"
+                                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                    disabled={safePage >= totalPages}
+                                    className="px-3 py-1.5 rounded border border-gray-300 bg-white text-gray-700 text-xs font-medium hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                >
+                                    다음
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
