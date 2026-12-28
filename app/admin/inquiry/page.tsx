@@ -240,15 +240,15 @@ export default function AdminInquiryPage() {
                         <table className="w-full text-sm text-left text-gray-500">
                             <thead className="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-200">
                                 <tr>
-                                    <th scope="col" className="text-center whitespace-nowrap" style={{ padding: '12px 10px' }}>완료</th>
-                                    <th scope="col" className="whitespace-nowrap" style={{ padding: '12px 10px' }}>신청일시</th>
-                                    <th scope="col" className="whitespace-nowrap" style={{ padding: '12px 10px' }}>이름</th>
-                                    <th scope="col" className="whitespace-nowrap" style={{ padding: '12px 10px' }}>연락처</th>
-                                    <th scope="col" className="whitespace-nowrap" style={{ padding: '12px 10px' }}>관심과정</th>
-                                    <th scope="col" className="whitespace-nowrap" style={{ padding: '12px 10px' }}>방문예약</th>
-                                    <th scope="col" className="whitespace-nowrap" style={{ padding: '12px 10px' }}>상담내용</th>
-                                    <th scope="col" className="text-center whitespace-nowrap" style={{ padding: '12px 10px' }}>마케팅</th>
-                                    <th scope="col" className="text-center whitespace-nowrap" style={{ padding: '12px 10px' }}>관리</th>
+                                    <th scope="col" className="text-center whitespace-nowrap" style={{ padding: '6px 4px' }}>완료</th>
+                                    <th scope="col" className="whitespace-nowrap" style={{ padding: '6px 4px' }}>신청일시</th>
+                                    <th scope="col" className="whitespace-nowrap" style={{ padding: '6px 4px' }}>이름</th>
+                                    <th scope="col" className="whitespace-nowrap" style={{ padding: '6px 4px' }}>연락처</th>
+                                    <th scope="col" className="whitespace-nowrap" style={{ padding: '6px 4px' }}>관심과정</th>
+                                    <th scope="col" className="whitespace-nowrap" style={{ padding: '6px 4px' }}>방문예약</th>
+                                    <th scope="col" className="whitespace-nowrap" style={{ padding: '6px 4px' }}>상담내용</th>
+                                    <th scope="col" className="text-center whitespace-nowrap" style={{ padding: '6px 4px' }}>마케팅</th>
+                                    <th scope="col" className="text-center whitespace-nowrap" style={{ padding: '6px 4px' }}>관리</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -260,13 +260,13 @@ export default function AdminInquiryPage() {
                                                 item.isRead ? 'bg-emerald-50/30' : 'bg-white'
                                             }`}
                                         >
-                                            <td className="text-center whitespace-nowrap" style={{ padding: '12px 10px' }}>
+                                            <td className="text-center whitespace-nowrap" style={{ padding: '3px 4px' }}>
                                                 <button
                                                     type="button"
                                                     onClick={() => handleToggleComplete(item)}
                                                     disabled={updatingId === item.id}
                                                     title={item.isRead ? '상담 완료됨 (클릭 시 해제)' : '클릭하여 상담 완료 처리'}
-                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded border transition-colors cursor-pointer ${
+                                                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-semibold rounded border transition-colors cursor-pointer ${
                                                         item.isRead
                                                             ? 'bg-emerald-50 border-emerald-500 text-emerald-700 hover:bg-emerald-100'
                                                             : 'bg-white border-gray-300 text-gray-500 hover:border-emerald-400 hover:text-emerald-600'
@@ -284,52 +284,52 @@ export default function AdminInquiryPage() {
                                                     <span>완료</span>
                                                 </button>
                                             </td>
-                                            <td className="whitespace-nowrap" style={{ padding: '12px 10px' }}>
+                                            <td className="whitespace-nowrap" style={{ padding: '3px 4px' }}>
                                                 {new Date(item.date).toLocaleString()}
                                             </td>
-                                            <td className="font-bold text-gray-900 whitespace-nowrap" style={{ padding: '12px 10px' }}>
+                                            <td className="font-bold text-gray-900 whitespace-nowrap" style={{ padding: '3px 4px' }}>
                                                 {item.name}
                                             </td>
-                                            <td className="whitespace-nowrap" style={{ padding: '12px 10px' }}>
+                                            <td className="whitespace-nowrap" style={{ padding: '3px 4px' }}>
                                                 {item.phone}
                                             </td>
-                                            <td style={{ padding: '12px 10px' }}>
+                                            <td style={{ padding: '3px 4px' }}>
                                                 <div className="flex flex-wrap gap-1">
                                                     {item.courses.map((course) => (
-                                                        <span key={course} className="bg-orange-100 text-orange-800 text-xs font-medium px-2.5 py-0.5 rounded whitespace-nowrap">
+                                                        <span key={course} className="bg-orange-100 text-orange-800 text-xs font-medium px-2 py-0.5 rounded whitespace-nowrap">
                                                             {course}
                                                         </span>
                                                     ))}
                                                 </div>
                                             </td>
-                                            <td className="whitespace-nowrap" style={{ padding: '12px 10px' }}>
+                                            <td className="whitespace-nowrap" style={{ padding: '3px 4px' }}>
                                                 {item.visitDate || item.visitTime ? (
-                                                    <span className="bg-blue-50 text-blue-700 text-xs font-medium px-2.5 py-1 rounded border border-blue-200">
+                                                    <span className="bg-blue-50 text-blue-700 text-xs font-medium px-2 py-0.5 rounded border border-blue-200">
                                                         {[item.visitDate, item.visitTime].filter(Boolean).join(' ')}
                                                     </span>
                                                 ) : (
                                                     <span className="text-gray-400">미지정</span>
                                                 )}
                                             </td>
-                                            <td className="whitespace-pre-wrap break-words min-w-[180px] max-w-sm text-gray-800" style={{ padding: '12px 10px' }}>
+                                            <td className="whitespace-pre-wrap break-words min-w-[240px] text-gray-800" style={{ padding: '3px 4px' }}>
                                                 {item.content?.trim() ? item.content : <span className="text-gray-400">-</span>}
                                             </td>
-                                            <td className="text-center whitespace-nowrap" style={{ padding: '12px 10px' }}>
+                                            <td className="text-center whitespace-nowrap" style={{ padding: '3px 4px' }}>
                                                 {item.marketingAgree ? (
                                                     <button 
                                                         onClick={() => handleDownloadConsent(item)}
-                                                        className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded border border-blue-400 hover:bg-blue-200 transition-colors"
+                                                        className="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-0.5 rounded border border-blue-400 hover:bg-blue-200 transition-colors"
                                                         title="클릭하여 동의서 다운로드"
                                                     >
                                                         동의 (다운로드)
                                                     </button>
                                                 ) : (
-                                                    <span className="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded border border-gray-500">
+                                                    <span className="bg-gray-100 text-gray-800 text-xs font-medium px-2 py-0.5 rounded border border-gray-500">
                                                         미동의
                                                     </span>
                                                 )}
                                             </td>
-                                            <td className="text-center whitespace-nowrap" style={{ padding: '12px 10px' }}>
+                                            <td className="text-center whitespace-nowrap" style={{ padding: '3px 4px' }}>
                                                 <button
                                                     onClick={() => handleDelete(item.id)}
                                                     className="font-medium text-red-600 hover:underline"
