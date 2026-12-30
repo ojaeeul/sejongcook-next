@@ -343,8 +343,26 @@ export default function InquiryPage() {
                                     </div>
 
                                     <div className="pt-4 space-y-3">
+                                        {/* All Agree Toggle */}
+                                        <div className="flex items-center gap-2.5 p-3 bg-orange-50 border border-orange-200 rounded-lg">
+                                            <input
+                                                type="checkbox"
+                                                id="allAgree"
+                                                checked={agreed && marketingAgreed}
+                                                onChange={(e) => {
+                                                    const checked = e.target.checked;
+                                                    setAgreed(checked);
+                                                    setMarketingAgreed(checked);
+                                                }}
+                                                className="w-5 h-5 accent-orange-500 cursor-pointer"
+                                            />
+                                            <label htmlFor="allAgree" className="cursor-pointer text-sm font-bold text-orange-900">
+                                                아래 이용안내 및 마케팅 활용·광고 수신에 모두 동의합니다. (전체 동의)
+                                            </label>
+                                        </div>
+
                                         {/* Marketing Consent */}
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex items-center gap-2 pl-1">
                                             <input
                                                 type="checkbox"
                                                 id="marketingAgree"
@@ -359,7 +377,7 @@ export default function InquiryPage() {
                                         </div>
 
                                         {/* Privacy Consent (Required) */}
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex items-center gap-2 pl-1">
                                             <input
                                                 type="checkbox"
                                                 id="privacyAgree"
