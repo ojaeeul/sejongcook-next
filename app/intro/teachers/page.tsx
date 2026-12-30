@@ -12,6 +12,7 @@ interface Teacher {
     description: string;
     image: string;
     order: number;
+    isHidden?: boolean;
 }
 
 function TeachersContent() {
@@ -27,8 +28,10 @@ function TeachersContent() {
             })
             .then(data => {
                 if (Array.isArray(data)) {
-                    const sorted = [...data].sort((a, b) => (a.order || 0) - (b.order || 0));
-                    setTeachers(sorted);
+                    const visible = data
+                        .filter((t) => !t.isHidden)
+                        .sort((a, b) => (a.order || 0) - (b.order || 0));
+                    setTeachers(visible);
                 }
                 setLoading(false);
             })

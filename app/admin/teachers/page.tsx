@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Save, Plus, Trash2, ArrowUp, ArrowDown, Edit2, X, Image as ImageIcon } from 'lucide-react';
+import { Save, Plus, Trash2, ArrowUp, ArrowDown, Edit2, X, Image as ImageIcon, Eye, EyeOff } from 'lucide-react';
 
 interface Teacher {
     id: number;
@@ -11,6 +11,7 @@ interface Teacher {
     description: string;
     image: string;
     order: number;
+    isHidden?: boolean;
 }
 
 export default function AdminTeachersPage() {
@@ -59,7 +60,8 @@ export default function AdminTeachersPage() {
                 role: editForm.role || '',
                 description: editForm.description || '',
                 image: editForm.image || '',
-                order: newOrder
+                order: newOrder,
+                isHidden: !!editForm.isHidden
             });
         } else {
             // Update existing
@@ -112,6 +114,13 @@ export default function AdminTeachersPage() {
         // Update order property
         newTeachers.forEach((t, i) => t.order = i + 1);
 
+        await saveTeachers(newTeachers);
+    };
+
+    const handleToggleHidden = async (id: number) => {
+        const newTeachers = teachers.map(t =>
+            t.id === id ? { ...t, isHidden: !t.isHidden } : t
+        );
         await saveTeachers(newTeachers);
     };
 
@@ -285,6 +294,15 @@ export default function AdminTeachersPage() {
                                     placeholder="강사 소개글을 입력하세요."
                                 />
                             </div>
+                            <label className="inline-flex items-center gap-2 cursor-pointer select-none pt-1">
+                                <input
+                                    type="checkbox"
+                                    checked={!!editForm.isHidden}
+                                    onChange={e => setEditForm({ ...editForm, isHidden: e.target.checked })}
+                                    className="w-4 h-4 accent-gray-700 cursor-pointer"
+                                />
+                                <span className="text-sm font-semibold text-gray-700">강사소개 페이지에서 숨기기</span>
+                            </label>
                             <div className="flex justify-end gap-2 pt-4">
                                 <button
                                     onClick={() => setIsEditing(null)}
@@ -317,7 +335,11 @@ export default function AdminTeachersPage() {
                     teachers.map((teacher, index) => (
                         <div
                             key={teacher.id}
-                            className={`bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center gap-6 transition-opacity ${isEditing !== null && isEditing !== teacher.id ? 'opacity-50 pointer-events-none' : ''}`}
+                            className={`p-4 rounded-xl shadow-sm border flex items-center gap-6 transition-opacity ${
+                                teacher.isHidden
+                                    ? 'bg-gray-50 border-dashed border-gray-300 opacity-70'
+                                    : 'bg-white border-gray-200'
+                            } ${isEditing !== null && isEditing !== teacher.id ? 'opacity-50 pointer-events-none' : ''}`}
                         >
                             <div className="relative bg-gray-100 rounded-lg overflow-hidden flex-shrink-0 border border-gray-200" style={{ width: '80px', height: '100px' }}>
                                 {teacher.image ? (
@@ -330,7 +352,14 @@ export default function AdminTeachersPage() {
                             </div>
 
                             <div className="flex-1 min-w-0">
-                                <h3 className="font-bold text-lg text-gray-800">{teacher.name}</h3>
+                                <div className="flex items-center gap-2">
+                                    <h3 className="font-bold text-lg text-gray-800">{teacher.name}</h3>
+                                    {teacher.isHidden && (
+                                        <span className="px-2 py-0.5 text-xs font-semibold rounded bg-gray-200 text-gray-600">
+                                            숨김됨
+                                        </span>
+                                    )}
+                                </div>
                                 <p className="text-blue-600 font-medium text-sm mb-1">{teacher.role}</p>
                                 <p className="text-gray-500 text-sm line-clamp-2">{teacher.description}</p>
                             </div>
@@ -353,6 +382,18 @@ export default function AdminTeachersPage() {
                                     </button>
                                 </div>
 
+                                <button
+                                    onClick={() => handleToggleHidden(teacher.id)}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-colors border cursor-pointer ${
+                                        teacher.isHidden
+                                            ? 'bg-gray-700 text-white border-gray-700 hover:bg-gray-800'
+                                            : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-100'
+                                    }`}
+                                    title={teacher.isHidden ? '클릭하여 강사소개에 다시 표시' : '클릭하여 강사소개에서 숨기기'}
+                                >
+                                    {teacher.isHidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                    <span>{teacher.isHidden ? '숨김' : '표시중'}</span>
+                                </button>
                                 <button
                                     onClick={() => startEdit(teacher)}
                                     className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors border border-gray-200"

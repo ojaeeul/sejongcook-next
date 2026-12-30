@@ -6,13 +6,19 @@ import { supabase } from '@/lib/sejongDataHandler';
 
 export async function GET() {
     try {
-        const { data, error } = await supabase
-            .from('teachers')
-            .select('*')
-            .order('order', { ascending: true });
+        const [{ data, error }, { data: hiddenSetting }] = await Promise.all([
+            supabase.from('teachers').select('*').order('order', { ascending: true }),
+            supabase.from('settings').select('value').eq('key', 'hidden_teachers').maybeSingle()
+        ]);
 
         if (!error && Array.isArray(data)) {
-            return NextResponse.json(data, {
+            const hiddenIds = new Set<number>(
+                Array.isArray(hiddenSetting?.value)
+                    ? hiddenSetting.value.map((id: any) => Number(id))
+                    : []
+            );
+            const visibleTeachers = data.filter((teacher: any) => !hiddenIds.has(Number(teacher.id)));
+            return NextResponse.json(visibleTeachers, {
                 headers: { 'Cache-Control': 'no-store' }
             });
         }

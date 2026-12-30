@@ -8,9 +8,26 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 
 export async function GET() {
     try {
-        const { data, error } = await supabase.from('teachers').select('*').order('order', { ascending: true });
+        const [{ data, error }, { data: hiddenSetting }] = await Promise.all([
+            supabase.from('teachers').select('*').order('order', { ascending: true }),
+            supabase.from('settings').select('value').eq('key', 'hidden_teachers').maybeSingle()
+        ]);
         if (error) throw error;
-        return NextResponse.json(data || []);
+
+        const hiddenIds = new Set<number>(
+            Array.isArray(hiddenSetting?.value)
+                ? hiddenSetting.value.map((id: any) => Number(id))
+                : []
+        );
+
+        const enriched = (data || []).map((teacher: any) => ({
+            ...teacher,
+            isHidden: hiddenIds.has(Number(teacher.id))
+        }));
+
+        return NextResponse.json(enriched, {
+            headers: { 'Cache-Control': 'no-store' }
+        });
     } catch (error) {
         console.error('Error reading teachers data:', error);
         return NextResponse.json({ error: 'Failed to fetch data' }, { status: 500 });
@@ -20,23 +37,35 @@ export async function GET() {
 export async function POST(request: Request) {
     try {
         const data = await request.json(); // Array of teachers
+        const list = Array.isArray(data) ? data : [];
 
-        // To support full array replacement like the old JSON method:
-        // We delete all and re-insert, or upsert.
-        // Since we upsert by ID, let's just upsert all of them.
-        const { error } = await supabase.from('teachers').upsert(data);
-        if (error) throw error;
+        const hiddenIds = list
+            .filter((t: any) => !!t.isHidden)
+            .map((t: any) => Number(t.id));
 
-        // Optionally, if a teacher was deleted from the UI, we should delete it here too.
-        // For simplicity, we can fetch existing IDs and delete those not in `data`.
+        // Strip isHidden before upserting into teachers table so schema stays compatible
+        const cleanRows = list.map(({ isHidden: _isHidden, ...rest }: any) => rest);
+
+        if (cleanRows.length > 0) {
+            const { error } = await supabase.from('teachers').upsert(cleanRows);
+            if (error) throw error;
+        }
+
+        // Delete removed teachers
         const { data: existing } = await supabase.from('teachers').select('id');
         if (existing) {
-            const incomingIds = data.map((t: any) => t.id);
+            const incomingIds = cleanRows.map((t: any) => t.id);
             const toDelete = existing.filter((t: any) => !incomingIds.includes(t.id)).map(t => t.id);
             if (toDelete.length > 0) {
                 await supabase.from('teachers').delete().in('id', toDelete);
             }
         }
+
+        // Save hidden teacher IDs in settings table
+        const { error: settingsError } = await supabase
+            .from('settings')
+            .upsert({ key: 'hidden_teachers', value: hiddenIds }, { onConflict: 'key' });
+        if (settingsError) throw settingsError;
 
         return NextResponse.json({ success: true, message: 'Teachers updated successfully' });
     } catch (error) {
