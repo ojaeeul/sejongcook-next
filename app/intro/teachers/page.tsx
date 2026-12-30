@@ -19,16 +19,28 @@ function TeachersContent() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const url = '/data/teachers.json?_t=' + Date.now();
-        fetch(url)
-            .then(res => res.json())
+        const url = '/api/teachers?_t=' + Date.now();
+        fetch(url, { cache: 'no-store' })
+            .then(res => {
+                if (!res.ok) throw new Error('Failed to load teachers API');
+                return res.json();
+            })
             .then(data => {
-                setTeachers(data);
+                if (Array.isArray(data)) {
+                    const sorted = [...data].sort((a, b) => (a.order || 0) - (b.order || 0));
+                    setTeachers(sorted);
+                }
                 setLoading(false);
             })
             .catch(err => {
                 console.error("Failed to fetch teachers:", err);
-                setLoading(false);
+                fetch('/data/teachers.json?_t=' + Date.now(), { cache: 'no-store' })
+                    .then(r => r.json())
+                    .then(fallback => {
+                        setTeachers(Array.isArray(fallback) ? fallback : []);
+                        setLoading(false);
+                    })
+                    .catch(() => setLoading(false));
             });
     }, []);
 
