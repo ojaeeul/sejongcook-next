@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import InfoSidebar from "@/components/InfoSidebar";
 import { useRouter } from 'next/navigation';
+import { detectAndStoreLeadSource } from '@/lib/leadSource';
 
 interface Category {
   category: string;
@@ -29,9 +30,12 @@ export default function InquiryPage() {
     const [modalMessage, setModalMessage] = useState('');
     const [isSuccess, setIsSuccess] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [leadSource, setLeadSource] = useState<string | null>(null);
     const router = useRouter();
 
     useEffect(() => {
+        setLeadSource(detectAndStoreLeadSource());
+
         // Fetch courses dynamically
         const fetchCourses = async () => {
             try {
@@ -71,6 +75,13 @@ export default function InquiryPage() {
 
         // Submit to Server API
         try {
+            const trimmedContent = content.trim();
+            const activeSource = leadSource || detectAndStoreLeadSource();
+            const finalContent =
+                activeSource === 'insta'
+                    ? (trimmedContent ? `[인스타] ${trimmedContent}` : '[인스타] 인스타그램 유입 상담 신청')
+                    : content;
+
             // 1. Create new item
             const newItem = {
                 name,
@@ -78,7 +89,7 @@ export default function InquiryPage() {
                 courses: selectedCourses,
                 visitDate,
                 visitTime,
-                content,
+                content: finalContent,
                 date: new Date().toISOString(),
                 marketingAgree: marketingAgreed,
                 isRead: false

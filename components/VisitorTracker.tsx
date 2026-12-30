@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { detectAndStoreLeadSource } from '@/lib/leadSource';
 
 export default function VisitorTracker() {
     const hasTracked = useRef(false);
 
     useEffect(() => {
+        detectAndStoreLeadSource();
+
         // Run only once per session/mount
         if (hasTracked.current) return;
 

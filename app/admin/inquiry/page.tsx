@@ -312,7 +312,24 @@ export default function AdminInquiryPage() {
                                                 )}
                                             </td>
                                             <td className="whitespace-pre-wrap break-words min-w-[240px] text-gray-800" style={{ padding: '3px 4px' }}>
-                                                {item.content?.trim() ? item.content : <span className="text-gray-400">-</span>}
+                                                {(() => {
+                                                    const raw = item.content?.trim() || '';
+                                                    const isInsta = raw.startsWith('[인스타]');
+                                                    const bodyText = isInsta ? raw.replace(/^\[인스타\]\s*/, '') : raw;
+                                                    if (!isInsta && !bodyText) {
+                                                        return <span className="text-gray-400">-</span>;
+                                                    }
+                                                    return (
+                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                            {isInsta && (
+                                                                <span className="bg-pink-100 text-pink-700 border border-pink-300 text-[11px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap">
+                                                                    인스타
+                                                                </span>
+                                                            )}
+                                                            {bodyText && <span>{bodyText}</span>}
+                                                        </div>
+                                                    );
+                                                })()}
                                             </td>
                                             <td className="text-center whitespace-nowrap" style={{ padding: '3px 4px' }}>
                                                 {item.marketingAgree ? (
