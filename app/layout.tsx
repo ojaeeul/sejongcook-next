@@ -152,7 +152,7 @@ export default async function RootLayout({
               },
               "sameAs": [
                 "https://blog.naver.com/oje2332",
-                "https://www.instagram.com/sejongcook"
+                "https://www.instagram.com/sejongcook_/"
               ]
             })
           }}

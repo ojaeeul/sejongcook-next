@@ -43,7 +43,16 @@ export default function Footer() {
                         <span style={{ fontWeight: 'bold' }}>{data.academyName}</span> &nbsp; 대표자 : {data.ceo} &nbsp;
                         주소 : {data.address}
                         <br />
-                        TEL. {data.tel} &nbsp; FAX. {data.fax} &nbsp; 이메일 : {data.email} &nbsp; 사업자 등록번호 : {data.bizNum}
+                        TEL. {data.tel} &nbsp; FAX. {data.fax} &nbsp; 이메일 : {data.email} &nbsp; 사업자 등록번호 : {data.bizNum} &nbsp;
+                        <a
+                            href="https://www.instagram.com/sejongcook_/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-pink-600 hover:underline font-medium"
+                            title="세종요리제과기술학원 공식 인스타그램"
+                        >
+                            인스타그램 (@sejongcook_)
+                        </a>
                     </p>
                     <p style={{ fontSize: '12px', color: '#888', marginTop: '10px', marginBottom: '10px', lineHeight: '1.6' }}>
                         <strong>세종요리제과기술학원</strong>은 경기 김포 지역을 대표하는 <strong>김포요리학원</strong>이자 <strong>김포제과제빵학원</strong>으로서, 실무 중심의 맞춤형 교육을 제공합니다. 
