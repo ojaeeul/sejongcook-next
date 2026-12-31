@@ -7,6 +7,7 @@ import Editor from "./Editor";
 import { useAuth } from "@/context/AuthContext";
 import ShinyLaurelBanner from "./ShinyLaurelBanner";
 import AlertModal from "./AlertModal";
+import { isJobOrCommunityBoard, fetchBoardMetaVisibility } from "@/lib/boardVisibility";
 
 // Reusing Post interface (should ideally be shared)
 export interface Post {
@@ -45,6 +46,15 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
     };
 
     const [post, setPost] = useState<Post>(initialPost);
+    const [hideDateAndHitsForPublic, setHideDateAndHitsForPublic] = useState(true);
+    const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
+    const showDateAndHits = !managedVisibilityBoard || isAdmin || !hideDateAndHitsForPublic;
+
+    useEffect(() => {
+        if (managedVisibilityBoard) {
+            fetchBoardMetaVisibility().then(setHideDateAndHitsForPublic);
+        }
+    }, [managedVisibilityBoard]);
     const [isEdit, setIsEdit] = useState(false);
     const [editValues, setEditValues] = useState({
         title: initialPost.title,
@@ -377,10 +387,14 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                             {/* Mobile Minimal Meta */}
                             <div className="lg:hidden flex items-center gap-3 text-xs text-gray-400 mt-2">
                                 <span>{isAdmin ? post.author : maskName(post.author)}</span>
-                                <span className="w-[1px] h-3 bg-gray-300"></span>
-                                <span className="font-sans">{post.date}</span>
-                                <span className="w-[1px] h-3 bg-gray-300"></span>
-                                <span className="font-sans">조회 {Number(post.hit) + dynamicHit}</span>
+                                {showDateAndHits && (
+                                    <>
+                                        <span className="w-[1px] h-3 bg-gray-300"></span>
+                                        <span className="font-sans">{post.date}</span>
+                                        <span className="w-[1px] h-3 bg-gray-300"></span>
+                                        <span className="font-sans">조회 {Number(post.hit) + dynamicHit}</span>
+                                    </>
+                                )}
                             </div>
                         </div>
                     )}
@@ -393,14 +407,18 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                     <span className="font-bold text-gray-700">작성자</span>
                     <span>{isAdmin ? post.author : (post.author && post.author.length > 1 ? post.author[0] + '**' : post.author)}</span>
                 </div>
-                <div className="flex gap-2">
-                    <span className="font-bold text-gray-700">등록일</span>
-                    <span className="font-sans">{post.date}</span>
-                </div>
-                <div className="flex gap-2">
-                    <span className="font-bold text-gray-700">조회수</span>
-                    <span className="font-sans">{Number(post.hit) + dynamicHit}</span>
-                </div>
+                {showDateAndHits && (
+                    <>
+                        <div className="flex gap-2">
+                            <span className="font-bold text-gray-700">등록일</span>
+                            <span className="font-sans">{post.date}</span>
+                        </div>
+                        <div className="flex gap-2">
+                            <span className="font-bold text-gray-700">조회수</span>
+                            <span className="font-sans">{Number(post.hit) + dynamicHit}</span>
+                        </div>
+                    </>
+                )}
             </div>
 
             {/* Content Area */}

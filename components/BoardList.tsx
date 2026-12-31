@@ -18,6 +18,11 @@ export interface Post {
 }
 
 import { useAuth } from "@/context/AuthContext";
+import {
+    isJobOrCommunityBoard,
+    fetchBoardMetaVisibility,
+    saveBoardMetaVisibility,
+} from "@/lib/boardVisibility";
 
 export default function BoardList({ boardCode, boardName, posts, basePath = '/community', showWriteButton = true }: { boardCode: string, boardName: string, posts: Post[], basePath?: string, showWriteButton?: boolean }) {
     const router = useRouter();
@@ -26,6 +31,11 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const [myPosts, setMyPosts] = useState<string[]>([]);
     const [dynamicHits, setDynamicHits] = useState<Record<string, number>>({});
+    const [hideDateAndHitsForPublic, setHideDateAndHitsForPublic] = useState(true);
+    const [savingVisibility, setSavingVisibility] = useState(false);
+
+    const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
+    const showDateAndHits = !managedVisibilityBoard || isAdmin || !hideDateAndHitsForPublic;
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
@@ -35,7 +45,24 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
             .then(res => res.json())
             .then(data => setDynamicHits(data))
             .catch(e => console.error(e));
-    }, [boardCode]);
+        if (managedVisibilityBoard) {
+            fetchBoardMetaVisibility().then(setHideDateAndHitsForPublic);
+        }
+    }, [boardCode, managedVisibilityBoard]);
+
+    const handleToggleVisibility = async () => {
+        if (savingVisibility) return;
+        const nextVal = !hideDateAndHitsForPublic;
+        setSavingVisibility(true);
+        try {
+            const saved = await saveBoardMetaVisibility(nextVal);
+            setHideDateAndHitsForPublic(saved);
+        } catch {
+            alert('설정 저장에 실패했습니다.');
+        } finally {
+            setSavingVisibility(false);
+        }
+    };
 
     // Calculate pagination logic
     const totalPages = Math.ceil(posts.length / itemsPerPage);
@@ -133,7 +160,22 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                     <h1 className="text-2xl md:text-3xl font-bold text-black whitespace-nowrap"><Link href={`${basePath}/${boardCode}`}>{boardName}</Link></h1>
                 </div>
                 {/* Search, Write, and Limit Selector */}
-                <div className="flex gap-4 text-gray-400 items-center">
+                <div className="flex gap-3 md:gap-4 text-gray-400 items-center flex-wrap justify-end">
+                    {isAdmin && managedVisibilityBoard && (
+                        <button
+                            type="button"
+                            onClick={handleToggleVisibility}
+                            disabled={savingVisibility}
+                            title="취업정보·커뮤니티 모든 게시판의 날짜/조회수 공개 여부 전환"
+                            className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
+                                hideDateAndHitsForPublic
+                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100'
+                                    : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
+                            }`}
+                        >
+                            {hideDateAndHitsForPublic ? '🔒 날짜·조회수 관리자만 보기' : '👁 날짜·조회수 전체 공개중'}
+                        </button>
+                    )}
                     <select
                         value={itemsPerPage}
                         onChange={handleItemsPerPageChange}
@@ -169,14 +211,14 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                             <th className="py-3 w-[80px] hidden md:table-cell">번호</th>
                             <th className="py-3 px-2">제목</th>
                             <th className="py-3 w-[100px] hidden md:table-cell">이름</th>
-                            <th className="py-3 w-[120px] hidden md:table-cell">날짜</th>
-                            <th className="py-3 w-[80px] hidden md:table-cell">조회수</th>
+                            {showDateAndHits && <th className="py-3 w-[120px] hidden md:table-cell">날짜</th>}
+                            {showDateAndHits && <th className="py-3 w-[80px] hidden md:table-cell">조회수</th>}
                             {isAdmin && <th className="py-3 w-[60px]">관리</th>}
                         </tr>
                     </thead>
                     <tbody>
                         {currentPosts.length === 0 ? (
-                            <tr><td colSpan={isAdmin ? 6 : 5} className="py-10 text-gray-500">게시물이 없습니다.</td></tr>
+                            <tr><td colSpan={3 + (showDateAndHits ? 2 : 0) + (isAdmin ? 1 : 0)} className="py-10 text-gray-500">게시물이 없습니다.</td></tr>
                         ) : (
                             currentPosts.map((post, index) => (
                                 <tr
@@ -220,17 +262,21 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                                                 {/* Mobile-only Meta Info */}
                                                 <div className="md:hidden text-xs text-gray-400 mt-1 flex gap-2 flex-wrap">
                                                     <span>{isAdmin ? post.author : (post.author && post.author.length > 1 ? post.author[0] + '**' : post.author)}</span>
-                                                    <span>|</span>
-                                                    <span>{post.date}</span>
-                                                    <span>|</span>
-                                                    <span>조회 {Number(post.hit) + (dynamicHits[post.id] || 0)}</span>
+                                                    {showDateAndHits && (
+                                                        <>
+                                                            <span>|</span>
+                                                            <span>{post.date}</span>
+                                                            <span>|</span>
+                                                            <span>조회 {Number(post.hit) + (dynamicHits[post.id] || 0)}</span>
+                                                        </>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>
                                     </td>
                                     <td className="py-4 text-gray-500 hidden md:table-cell">{isAdmin ? post.author : (post.author && post.author.length > 1 ? post.author[0] + '**' : post.author)}</td>
-                                    <td className="py-4 text-gray-500 font-sans hidden md:table-cell">{post.date}</td>
-                                    <td className="py-4 text-gray-500 font-sans hidden md:table-cell">{Number(post.hit) + (dynamicHits[post.id] || 0)}</td>
+                                    {showDateAndHits && <td className="py-4 text-gray-500 font-sans hidden md:table-cell">{post.date}</td>}
+                                    {showDateAndHits && <td className="py-4 text-gray-500 font-sans hidden md:table-cell">{Number(post.hit) + (dynamicHits[post.id] || 0)}</td>}
                                     {isAdmin && (
                                         <td className="py-4 text-gray-500">
                                             <div className="flex justify-center gap-2">

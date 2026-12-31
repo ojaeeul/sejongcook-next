@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from 'react';
 import ShinyLaurelBanner from "@/components/ShinyLaurelBanner";
 import { useAuth } from '@/context/AuthContext';
+import { fetchBoardMetaVisibility } from '@/lib/boardVisibility';
 import initialHonorData from '../../../public/data/honor_data.json';
 
 interface Post {
@@ -27,6 +28,12 @@ export default function HonorPage() {
     const [itemsPerPage, setItemsPerPage] = useState(20);
 
     const [sortOption, setSortOption] = useState<'date' | 'stars'>('date');
+    const [hideDateAndHitsForPublic, setHideDateAndHitsForPublic] = useState(true);
+    const showDateAndHits = isAdmin || !hideDateAndHitsForPublic;
+
+    useEffect(() => {
+        fetchBoardMetaVisibility().then(setHideDateAndHitsForPublic);
+    }, []);
 
     const maskName = (name: string) => {
         if (!name) return '게스트';
@@ -158,7 +165,7 @@ export default function HonorPage() {
                                     <h3 className="font-bold text-lg text-gray-800 mb-1 line-clamp-2 min-h-[3.5rem] group-hover:text-blue-600 transition-colors">{post.title}</h3>
                                     <div className="flex justify-between text-xs text-gray-500 mt-2">
                                         <span>{isAdmin ? post.author : maskName(post.author)}</span>
-                                        <span>{post.date}</span>
+                                        {showDateAndHits && <span>{post.date}</span>}
                                     </div>
                                 </div>
                             </Link>

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { Settings, Save } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Settings, Save, EyeOff } from 'lucide-react';
+import { fetchBoardMetaVisibility, saveBoardMetaVisibility } from '@/lib/boardVisibility';
 
 export default function SettingsPage() {
     const [url, setUrl] = useState(() => {
@@ -16,6 +17,25 @@ export default function SettingsPage() {
         }
         return '';
     });
+
+    const [hideBoardMeta, setHideBoardMeta] = useState(true);
+    const [savingBoardMeta, setSavingBoardMeta] = useState(false);
+
+    useEffect(() => {
+        fetchBoardMetaVisibility().then(setHideBoardMeta);
+    }, []);
+
+    const handleToggleBoardMeta = async (checked: boolean) => {
+        setSavingBoardMeta(true);
+        try {
+            const saved = await saveBoardMetaVisibility(checked);
+            setHideBoardMeta(saved);
+        } catch {
+            alert('게시판 공개 설정 저장에 실패했습니다.');
+        } finally {
+            setSavingBoardMeta(false);
+        }
+    };
 
     const handleSave = (e: React.FormEvent) => {
         e.preventDefault();
@@ -48,6 +68,33 @@ export default function SettingsPage() {
                 <div>
                     <h1 className="text-2xl font-bold text-gray-800">환경 설정</h1>
                     <p className="text-gray-500">Supabase 연결 설정을 관리합니다.</p>
+                </div>
+            </div>
+
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 mb-6">
+                <div className="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 className="text-lg font-semibold text-gray-800 border-l-4 border-amber-500 pl-3 flex items-center gap-2">
+                            <EyeOff size={18} className="text-amber-600" />
+                            취업정보 · 커뮤니티 게시판 표시 설정
+                        </h2>
+                        <p className="text-sm text-gray-500 mt-2">
+                            취업정보(구인·구직) 및 커뮤니티(공지사항·수강후기·질문오토봇·관련사이트·명예의 전당) 게시판에서
+                            <strong> 날짜와 조회수</strong>를 로그인한 관리자에게만 표시할지 설정합니다.
+                        </p>
+                    </div>
+                    <label className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg border border-gray-200 bg-gray-50 cursor-pointer select-none flex-shrink-0">
+                        <input
+                            type="checkbox"
+                            checked={hideBoardMeta}
+                            disabled={savingBoardMeta}
+                            onChange={(e) => handleToggleBoardMeta(e.target.checked)}
+                            className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                        />
+                        <span className="text-sm font-bold text-gray-800">
+                            {hideBoardMeta ? '관리자만 보기 (숨김 중)' : '전체 공개'}
+                        </span>
+                    </label>
                 </div>
             </div>
 
