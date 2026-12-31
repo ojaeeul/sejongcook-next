@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import InfoSidebar from "@/components/InfoSidebar";
+import InfoPageShell, { InfoPageContainer } from "@/components/InfoPageShell";
 import { useRouter } from 'next/navigation';
 import { detectAndStoreLeadSource } from '@/lib/leadSource';
 
@@ -157,20 +157,10 @@ export default function InquiryPage() {
     };
 
     return (
-        <div className="modern-container py-10">
-            <div className="flex flex-col xl:flex-row gap-10">
-                <div className="w-full xl:w-[250px] flex-shrink-0">
-                    <InfoSidebar />
-                </div>
-
-                <div className="flex-grow">
-                    <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6 min-h-[600px]">
-                        <div className="mb-6">
-                            <h1 className="text-3xl font-bold mb-4 text-black">상담/수강신청</h1>
-                        </div>
-                        <div className="border-b-2 border-black mb-8 pb-2"></div>
-
-                        <div className="inquiry-form-container max-w-3xl">
+        <>
+            <InfoPageContainer>
+                <InfoPageShell title="상담/수강신청">
+                    <div className="inquiry-form-container max-w-3xl">
 
                             {/* Step 1 & 2 Combined Course Selection */}
                             <div className="mb-8">
@@ -414,9 +404,8 @@ export default function InquiryPage() {
                             </div>
 
                         </div>
-                    </div>
-                </div>
-            </div>
+                </InfoPageShell>
+            </InfoPageContainer>
 
             {/* Generic Modal (Success or Error) */}
             {showModal && (
@@ -469,6 +458,6 @@ export default function InquiryPage() {
                     </div>
                 </div>
             )}
-        </div>
+        </>
     );
 }
