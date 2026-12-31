@@ -33,7 +33,7 @@ export default function CookingCourseShell({
                 <span className="solid_line_381231_"></span>
             </div>
 
-            <div className={`font-sans lg:min-h-[1044px] flex flex-col ${contentClassName}`}>
+            <div className={`font-sans lg:min-h-[1060px] flex flex-col ${contentClassName}`}>
                 {children}
             </div>
 
