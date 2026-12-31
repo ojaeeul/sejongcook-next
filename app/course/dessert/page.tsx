@@ -1,8 +1,8 @@
 'use client';
 
 import BoardList from "@/components/BoardList";
-import BakingSubNav from "@/components/BakingSubNav";
-import { Suspense, useEffect, useState } from 'react';
+import BakingCourseShell from "@/components/BakingCourseShell";
+import { useEffect, useState } from 'react';
 
 interface Post {
     id: string;
@@ -48,15 +48,7 @@ export default function DessertBoardPage() {
 
     return (
         <div className="modern-container" style={{ padding: '40px 0' }}>
-            <div style={{ flexGrow: 1, minWidth: 0 }}>
-                <div className="mb-6">
-                    <h2 className="text-2xl font-bold text-gray-800 border-b-2 border-[#3e2723] pb-2 inline-block">디저트</h2>
-                </div>
-
-                <Suspense fallback={null}>
-                    <BakingSubNav />
-                </Suspense>
-
+            <BakingCourseShell title="디저트">
                 <p className="text-gray-500 mb-6 text-sm italic">달콤한 디저트의 세계! 최신 트렌드 디저트와 레시피 정보를 확인하세요.</p>
 
                 <BoardList
@@ -65,7 +57,7 @@ export default function DessertBoardPage() {
                     posts={posts}
                     basePath=""
                 />
-            </div>
+            </BakingCourseShell>
         </div>
     );
 }

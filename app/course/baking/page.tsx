@@ -9,7 +9,7 @@ import { useState, Suspense, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 
-import BakingSubNav from "@/components/BakingSubNav";
+import BakingCourseShell from "@/components/BakingCourseShell";
 
 const INITIAL_SECTIONS = {
     overview: `
@@ -127,23 +127,24 @@ function BakingContent() {
     const [showSuccessModal, setShowSuccessModal] = useState(false);
 
     return (
-        <div className="container_2" style={{ flexGrow: 1 }}>
-            <div className="sub_title_381227_">
-                <h1 className="text-2xl font-bold mb-4">
+        <BakingCourseShell
+            title={
+                <>
                     제과제빵과정
                     {isEdit && <span className="text-sm text-red-500 font-normal ml-2">- 수정 모드 ({activeTab})</span>}
-                </h1>
-            </div>
-
-            {/* Sub Navigation */}
-            <BakingSubNav />
-
-            <div style={{ marginBottom: '20px' }}>
-                <span className="solid_line_381231_"></span>
-            </div>
-
-            {/* Content Area */}
-            <div className="font-sans">
+                </>
+            }
+            contentClassName="baking-page-scope justify-between"
+            extraFooter={
+                <SuccessModal
+                    isOpen={showSuccessModal}
+                    onClose={handleConfirmSuccess}
+                    title="저장이 완료되었습니다"
+                    message="내용이 성공적으로 수정되었습니다."
+                />
+            }
+        >
+            <div>
                 {isEdit ? (
                     <div className="editor-wrapper min-h-[400px]">
                         <div className="mb-4 bg-yellow-50 p-4 rounded border border-yellow-200 text-sm text-yellow-800">
@@ -158,21 +159,22 @@ function BakingContent() {
                 ) : (
                     <>
                         <style jsx global>{`
-                            .menu-section {
+                            .baking-page-scope .menu-section {
+                                margin-bottom: 0;
                                 animation: fadeIn 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
                             }
 
-                            .menu-title {
-                                font-size: 1.75rem;
+                            .baking-page-scope .menu-title {
+                                font-size: 1.5rem;
                                 font-weight: 800;
                                 color: #1a1a1a;
-                                margin-bottom: 2.5rem;
+                                margin-bottom: 1.5rem;
                                 border-left: 6px solid #ff8c00; /* Orange for Baking */
                                 padding-left: 1.25rem;
                                 letter-spacing: -0.025em;
                             }
 
-                            .main-image-wrap {
+                            .baking-page-scope .main-image-wrap {
                                 width: 100%;
                                 max-height: 450px;
                                 border-radius: 16px;
@@ -183,9 +185,7 @@ function BakingContent() {
                                 transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
                             }
 
-                            /* Hover effect removed */
-
-                            .full-img {
+                            .baking-page-scope .full-img {
                                 width: 100%;
                                 height: 100%;
                                 object-fit: cover;
@@ -194,20 +194,43 @@ function BakingContent() {
                                 z-index: 1;
                             }
 
-                            .text-content {
+                            .baking-page-scope .text-content {
                                 background: #fff;
                                 border-radius: 16px;
                                 border: 1px solid #f3f4f6;
-                                padding: 2.5rem;
+                                padding: 2.25rem;
                                 line-height: 1.8;
                             }
 
-                            .board-link-wrap {
+                            @media (min-width: 768px) {
+                                .baking-page-scope .menu-content-box {
+                                    display: flex;
+                                    gap: 2rem;
+                                    align-items: stretch;
+                                }
+
+                                .baking-page-scope .main-image-wrap {
+                                    width: 460px;
+                                    height: 460px;
+                                    max-height: none;
+                                    flex-shrink: 0;
+                                }
+
+                                .baking-page-scope .text-content {
+                                    flex: 1;
+                                    margin-top: 0 !important;
+                                    display: flex;
+                                    flex-direction: column;
+                                    justify-content: center;
+                                }
+                            }
+
+                            .baking-page-scope .board-link-wrap {
                                 display: flex;
                                 justify-content: flex-end;
                             }
 
-                            .board-btn {
+                            .baking-page-scope .board-btn {
                                 display: inline-flex;
                                 align-items: center;
                                 background: #ff8c00; /* Orange for Baking */
@@ -220,7 +243,7 @@ function BakingContent() {
                                 box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
                             }
 
-                            .board-btn:hover {
+                            .baking-page-scope .board-btn:hover {
                                 background: #e67e00;
                                 transform: scale(1.05) translateY(-5px);
                                 box-shadow: 0 15px 20px -3px rgba(0, 0, 0, 0.15);
@@ -234,12 +257,11 @@ function BakingContent() {
                                 from { transform: scale(0.9); opacity: 0; }
                                 to { transform: scale(1); opacity: 1; }
                             }
-                            
-                            .content-wrapper img {
+
+                            .baking-page-scope .content-wrapper img {
                                 cursor: pointer;
                                 transition: transform 0.2s;
                             }
-                            /* Hover scale removed */
                         `}</style>
                         <div
                             className="content-wrapper menu-section"
@@ -247,13 +269,11 @@ function BakingContent() {
                             onClick={(e) => {
                                 const target = e.target as HTMLElement;
                                 if (target.tagName === 'IMG') {
-                                    console.log('Image clicked:', (target as HTMLImageElement).src);
                                     setLightboxImage((target as HTMLImageElement).src);
                                 }
                             }}
                         />
 
-                        {/* Lightbox Modal */}
                         {/* Lightbox Modal */}
                         {lightboxImage && mounted && createPortal(
                             <div
@@ -273,26 +293,18 @@ function BakingContent() {
                             </div>,
                             document.body
                         )}
-
-                        {/* Action Buttons */}
-                        <ActionButtons
-                            listLink="/course/baking#overview"
-                            editLink={`/course/baking?mode=edit#${activeTab === 'overview' ? '' : activeTab}`}
-                            onDelete={() => alert('기본 페이지는 삭제할 수 없습니다.')}
-                        />
                     </>
                 )}
-
             </div>
 
-            {/* Success Modal */}
-            <SuccessModal
-                isOpen={showSuccessModal}
-                onClose={handleConfirmSuccess}
-                title="저장이 완료되었습니다"
-                message="내용이 성공적으로 수정되었습니다."
-            />
-        </div>
+            {!isEdit && (
+                <ActionButtons
+                    listLink="/course/baking#overview"
+                    editLink={`/course/baking?mode=edit#${activeTab === 'overview' ? '' : activeTab}`}
+                    onDelete={() => alert('기본 페이지는 삭제할 수 없습니다.')}
+                />
+            )}
+        </BakingCourseShell>
     );
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import ActionButtons from "@/components/ActionButtons";
-import BakingSubNav from "@/components/BakingSubNav";
+import BakingCourseShell from "@/components/BakingCourseShell";
 import Link from 'next/link';
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, Suspense } from "react";
@@ -68,15 +68,19 @@ function BakingPostDetailContent() {
 
     return (
         <div className="modern-container" style={{ padding: '40px 0' }}>
-            <div style={{ flexGrow: 1, minWidth: 0 }}>
-                {/* Header Section */}
-                <div className="mb-6">
-                    <h2 className="text-2xl font-bold text-gray-800 border-b-2 border-[#3e2723] pb-2 inline-block">수업뉴스</h2>
-                </div>
-
-                <BakingSubNav />
-
-                <div className="bg-white border border-gray-200 shadow-sm rounded-lg overflow-hidden mt-6">
+            <BakingCourseShell
+                title="수업뉴스"
+                extraFooter={
+                    <AlertModal
+                        isOpen={showAlert}
+                        onClose={() => setShowAlert(false)}
+                        title={alertConfig.title}
+                        message={alertConfig.message}
+                        type={alertConfig.type}
+                    />
+                }
+            >
+                <div className="bg-white border border-gray-200 shadow-sm rounded-lg overflow-hidden">
                     {/* Post Header */}
                     <div className="p-6 md:p-10 border-b border-gray-100 bg-gray-50/50">
                         <div className="flex items-center gap-2 mb-4">
@@ -148,15 +152,7 @@ function BakingPostDetailContent() {
                         </div>
                     </div>
                 </div>
-            </div>
-
-            <AlertModal
-                isOpen={showAlert}
-                onClose={() => setShowAlert(false)}
-                title={alertConfig.title}
-                message={alertConfig.message}
-                type={alertConfig.type}
-            />
+            </BakingCourseShell>
         </div>
     );
 }

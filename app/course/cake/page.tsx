@@ -7,7 +7,7 @@ import SuccessModal from "@/components/SuccessModal";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState, Suspense } from "react";
 
-import BakingSubNav from "@/components/BakingSubNav";
+import BakingCourseShell from "@/components/BakingCourseShell";
 
 function CakeContent() {
   const searchParams = useSearchParams();
@@ -153,49 +153,42 @@ function CakeContent() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   return (
-    <div className="container_2" style={{ flexGrow: 1 }}>
-      <div className="sub_title_381227_">
-        <h1 className="text-2xl font-bold mb-4">케익디자인(데코레이션) {isEdit && <span className="text-sm text-red-500 font-normal ml-2">- 수정 모드</span>}</h1>
-      </div>
-
-      {/* Sub Navigation */}
-      <BakingSubNav />
-      <div style={{ marginBottom: '20px' }}>
-        <span className="solid_line_381231_"></span>
-      </div>
-
-      {/* Content Area */}
-      <div className="font-sans">
-        {isEdit ? (
-          <div className="editor-wrapper min-h-[400px]">
-            <Editor content={content} onChange={setContent} />
-            <div className="flex justify-end gap-2 mt-4">
-              <button onClick={handleSave} className="bg-blue-600 text-white px-6 py-2 rounded font-bold hover:bg-blue-700">저장하기</button>
-              <button onClick={() => router.push('/course/cake')} className="bg-gray-500 text-white px-6 py-2 rounded font-bold hover:bg-gray-600">취소</button>
-            </div>
+    <BakingCourseShell
+      title={
+        <>
+          케익디자인(데코레이션) {isEdit && <span className="text-sm text-red-500 font-normal ml-2">- 수정 모드</span>}
+        </>
+      }
+      extraFooter={
+        <SuccessModal
+          isOpen={showSuccessModal}
+          onClose={handleConfirmSuccess}
+          title="저장이 완료되었습니다"
+          message="내용이 성공적으로 수정되었습니다."
+        />
+      }
+    >
+      {isEdit ? (
+        <div className="editor-wrapper min-h-[400px]">
+          <Editor content={content} onChange={setContent} />
+          <div className="flex justify-end gap-2 mt-4">
+            <button onClick={handleSave} className="bg-blue-600 text-white px-6 py-2 rounded font-bold hover:bg-blue-700">저장하기</button>
+            <button onClick={() => router.push('/course/cake')} className="bg-gray-500 text-white px-6 py-2 rounded font-bold hover:bg-gray-600">취소</button>
           </div>
-        ) : (
-          <>
-            <div dangerouslySetInnerHTML={{ __html: content }} />
+        </div>
+      ) : (
+        <>
+          <div dangerouslySetInnerHTML={{ __html: content }} />
 
-            {/* Action Buttons */}
-            <ActionButtons
-              listLink="/course/baking#overview"
-              editLink="/course/cake?mode=edit"
-              onDelete={() => alert('기본 페이지는 삭제할 수 없습니다.')}
-            />
-          </>
-        )}
-      </div>
-
-      {/* Success Modal */}
-      <SuccessModal
-        isOpen={showSuccessModal}
-        onClose={handleConfirmSuccess}
-        title="저장이 완료되었습니다"
-        message="내용이 성공적으로 수정되었습니다."
-      />
-    </div>
+          {/* Action Buttons */}
+          <ActionButtons
+            listLink="/course/baking#overview"
+            editLink="/course/cake?mode=edit"
+            onDelete={() => alert('기본 페이지는 삭제할 수 없습니다.')}
+          />
+        </>
+      )}
+    </BakingCourseShell>
   );
 }
 
