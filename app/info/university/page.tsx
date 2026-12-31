@@ -516,10 +516,18 @@ const INITIAL_CONTENT = `
                         </p>
                         <ul class="list-disc pl-5 space-y-2">
                             <li>
-                                <strong>학력 및 경력:</strong> 관련 학과(2년제·4년제) 졸업 후 실무 경력을 쌓거나, 비전공자라도 일정 기간 이상의 조리 실무 경력을 갖추면 강사 활동이 가능합니다.
+                                <strong>직업능력개발훈련교사 3급(국비지원 훈련기관) 경력 기준:</strong> 교직훈련과정 이수와 함께 아래 경력이 필요합니다.
+                                <ul class="list-circle pl-5 mt-1.5 space-y-1 text-gray-600">
+                                    <li><strong>기사 자격증 소지자:</strong> 해당 직종 실무·교육훈련 경력 <strong>1년 이상</strong></li>
+                                    <li><strong>관련 학사 학위 / 산업기사·기능사 자격증 소지자:</strong> 해당 직종 실무·교육훈련 경력 <strong>2년 이상</strong></li>
+                                    <li><strong>비전공자·무자격자(학위·자격증 미소지):</strong> 해당 직종 실무·교육훈련 경력 <strong>5년 이상</strong></li>
+                                </ul>
                             </li>
                             <li>
-                                <strong>필수 자격:</strong> 국비지원(내일배움카드 등) 과정을 가르치려면 고용노동부에서 발급하는 <strong>직업능력개발훈련교사(조리 직종)</strong> 자격증을 취득해야 하며, <strong>조리기능장</strong> 자격을 보유하면 강의 경력과 우대 조건에서 큰 강점을 가집니다.
+                                <strong>일반 요리·제과제빵학원 강사(학원법 기준):</strong> 전문대학 졸업 이상 학력(비전공자 포함)이면 별도 경력 없이 등록 가능하며, 기능사 자격증으로 등록할 경우 취득 후 <strong>3년 이상</strong> 실무 경력이 필요합니다.
+                            </li>
+                            <li>
+                                <strong>필수·우대 자격:</strong> 국비지원(내일배움카드 등) 과정을 가르치려면 고용노동부 발급 <strong>직업능력개발훈련교사(조리 직종)</strong> 자격증을 취득해야 하며, <strong>조리기능장</strong> 자격을 보유하면 강의 경력과 우대 조건에서 큰 강점을 가집니다.
                             </li>
                         </ul>
                     </div>
