@@ -25,7 +25,7 @@ export default function HonorPage() {
     const [posts, setPosts] = useState<Post[]>(initialHonorData as Post[]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(20);
+    const [itemsPerPage, setItemsPerPage] = useState(8);
 
     const [sortOption, setSortOption] = useState<'date' | 'stars'>('date');
     const [hideDateAndHitsForPublic, setHideDateAndHitsForPublic] = useState(true);
@@ -98,41 +98,40 @@ export default function HonorPage() {
             {/* Header Area */}
             <div className="flex flex-col md:flex-row justify-between items-end mb-2 border-b-2 border-black pb-2 gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-black">명예의 전당</h1>
+                    <h1 className="text-2xl font-bold text-black">명예의 전당</h1>
                 </div>
             </div>
 
-            <p className="text-gray-500 mb-6 text-sm italic">세종요리제과기술학원을 빛낸 영광의 얼굴들입니다.</p>
-
-            <div className="flex justify-end mb-6">
-                <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+            <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <p className="text-gray-500 text-sm italic">세종요리제과기술학원을 빛낸 영광의 얼굴들입니다.</p>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-gray-600">
                     {/* Sorting Controls */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                         <button
                             onClick={() => setSortOption('date')}
-                            className={`px-3 py-1 rounded transition-colors ${sortOption === 'date' ? 'bg-black text-white font-bold' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                            className={`px-2.5 py-1 rounded transition-colors ${sortOption === 'date' ? 'bg-black text-white font-bold' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
                         >
                             최신순
                         </button>
                         <button
                             onClick={() => setSortOption('stars')}
-                            className={`px-3 py-1 rounded transition-colors ${sortOption === 'stars' ? 'bg-amber-500 text-white font-bold' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                            className={`px-2.5 py-1 rounded transition-colors ${sortOption === 'stars' ? 'bg-amber-500 text-white font-bold' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
                         >
                             별점순
                         </button>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <span>게시물 보기:</span>
+                    <div className="flex items-center gap-1.5">
+                        <span>보기:</span>
                         <select
                             value={itemsPerPage}
                             onChange={handleItemsPerPageChange}
                             className="border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-amber-500"
                         >
+                            <option value={8}>8개</option>
+                            <option value={12}>12개</option>
                             <option value={20}>20개</option>
-                            <option value={30}>30개</option>
-                            <option value={50}>50개</option>
-                            <option value={100}>100개</option>
+                            <option value={40}>40개</option>
                         </select>
                     </div>
                 </div>
@@ -145,10 +144,10 @@ export default function HonorPage() {
                 </div>
             ) : (
                 <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 mb-8">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
                         {currentPosts.map((post) => (
                             <Link href={`/community/honor/view?id=${post.id}`} key={post.id} className="group block bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
-                                <div className="aspect-[4/3] bg-black relative overflow-hidden flex items-center justify-center">
+                                <div className="aspect-[5/4] bg-black relative overflow-hidden flex items-center justify-center">
                                     <div className="w-full h-full flex items-center justify-center bg-black">
                                         <ShinyLaurelBanner
                                             stars={post.stars}
@@ -156,14 +155,14 @@ export default function HonorPage() {
                                         />
                                     </div>
                                     {post.category && (
-                                        <span className="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded">
+                                        <span className="absolute top-1.5 left-1.5 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded">
                                             {post.category}
                                         </span>
                                     )}
                                 </div>
-                                <div className="p-4">
-                                    <h3 className="font-bold text-lg text-gray-800 mb-1 line-clamp-2 min-h-[3.5rem] group-hover:text-blue-600 transition-colors">{post.title}</h3>
-                                    <div className="flex justify-between text-xs text-gray-500 mt-2">
+                                <div className="px-2.5 py-2">
+                                    <h3 className="font-bold text-sm text-gray-800 truncate group-hover:text-blue-600 transition-colors">{post.title}</h3>
+                                    <div className="flex justify-between text-[11px] text-gray-500 mt-1">
                                         <span>{isAdmin ? post.author : maskName(post.author)}</span>
                                         {showDateAndHits && <span>{post.date}</span>}
                                     </div>
@@ -174,11 +173,11 @@ export default function HonorPage() {
 
                     {/* Pagination Controls */}
                     {totalPages > 1 && (
-                        <div className="flex justify-center gap-2 mt-8 mb-12">
+                        <div className="flex justify-center gap-1.5 mt-3">
                             <button
                                 onClick={() => handlePageChange(currentPage - 1)}
                                 disabled={currentPage === 1}
-                                className={`px-3 py-1 rounded border ${currentPage === 1 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white hover:bg-gray-50 text-gray-700'}`}
+                                className={`px-2.5 py-1 text-xs rounded border ${currentPage === 1 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white hover:bg-gray-50 text-gray-700'}`}
                             >
                                 이전
                             </button>
@@ -186,7 +185,7 @@ export default function HonorPage() {
                                 <button
                                     key={i + 1}
                                     onClick={() => handlePageChange(i + 1)}
-                                    className={`px-3 py-1 rounded border ${currentPage === i + 1 ? 'bg-amber-500 text-white border-amber-500' : 'bg-white hover:bg-gray-50 text-gray-700'}`}
+                                    className={`px-2.5 py-1 text-xs rounded border ${currentPage === i + 1 ? 'bg-amber-500 text-white border-amber-500' : 'bg-white hover:bg-gray-50 text-gray-700'}`}
                                 >
                                     {i + 1}
                                 </button>
@@ -194,7 +193,7 @@ export default function HonorPage() {
                             <button
                                 onClick={() => handlePageChange(currentPage + 1)}
                                 disabled={currentPage === totalPages}
-                                className={`px-3 py-1 rounded border ${currentPage === totalPages ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white hover:bg-gray-50 text-gray-700'}`}
+                                className={`px-2.5 py-1 text-xs rounded border ${currentPage === totalPages ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white hover:bg-gray-50 text-gray-700'}`}
                             >
                                 다음
                             </button>

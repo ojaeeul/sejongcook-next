@@ -1,6 +1,6 @@
 'use client';
 
-import Sidebar from "@/components/CourseSidebar";
+import CookingCourseShell from "@/components/CookingCourseShell";
 import ActionButtons from "@/components/ActionButtons";
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -50,12 +50,8 @@ function CookingPostDetailContent() {
 
     return (
         <div className="modern-container" style={{ padding: '40px 0' }}>
-            <div className="flex flex-col xl:flex-row gap-10">
-                <div className="w-full xl:w-[250px] flex-shrink-0">
-                    <Sidebar />
-                </div>
-
-                <div className="w-full bg-white border border-gray-200 shadow-sm rounded-lg overflow-hidden" style={{ flexGrow: 1 }}>
+            <CookingCourseShell title="조리교육 소식 & 갤러리">
+                <div className="w-full bg-white border border-gray-200 shadow-sm rounded-lg overflow-hidden">
                     {/* Post Header */}
                     <div className="p-6 md:p-10 border-b border-gray-100 bg-gray-50/50">
                         <div className="flex items-center gap-2 mb-4">
@@ -142,7 +138,7 @@ function CookingPostDetailContent() {
                         </div>
                     </div>
                 </div>
-            </div>
+            </CookingCourseShell>
         </div>
     );
 }

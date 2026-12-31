@@ -1,7 +1,7 @@
 'use client';
 
 import BoardList, { Post } from "@/components/BoardList";
-import JobSidebar from "@/components/JobSidebar";
+import JobPageShell from "@/components/JobPageShell";
 import { useEffect, useState } from "react";
 
 export default function JobSeekersPage() {
@@ -39,16 +39,11 @@ export default function JobSeekersPage() {
         fetchPosts();
     }, []);
 
-    if (loading) {
-        return <div className="p-10 text-center">Loading...</div>;
-    }
-
     return (
-        <div className="flex flex-col md:flex-row max-w-6xl mx-auto py-10 gap-10">
-            <div className="w-full xl:w-[250px] flex-shrink-0">
-                <JobSidebar />
-            </div>
-            <div className="flex-1">
+        <JobPageShell>
+            {loading ? (
+                <div className="p-10 text-center text-gray-500">Loading...</div>
+            ) : (
                 <BoardList
                     boardCode="seekers"
                     boardName="구직정보"
@@ -56,7 +51,7 @@ export default function JobSeekersPage() {
                     basePath="/job"
                     showWriteButton={true}
                 />
-            </div>
-        </div>
+            )}
+        </JobPageShell>
     );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import InfoSidebar from "@/components/InfoSidebar";
+import InfoPageShell, { InfoPageContainer } from "@/components/InfoPageShell";
 import ActionButtons from "@/components/ActionButtons";
 import Editor from "@/components/Editor";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -337,55 +337,44 @@ function Content() {
     const [showSuccessModal, setShowSuccessModal] = useState(false);
 
     return (
-        <div className="flex-grow">
-            <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6 min-h-[600px]">
-                <div className="mb-6">
-                    <h1 className="text-3xl font-bold mb-4 text-black">고등학교진학 {isEdit && <span className="text-sm text-red-500 font-normal ml-2">- 수정 모드</span>}</h1>
-                    <div className="border-b-2 border-black pb-2"></div>
-                </div>
-
-                <div className="font-sans">
-                    {isEdit ? (
-                        <div className="editor-wrapper min-h-[400px]">
-                            <Editor content={content} onChange={setContent} />
-                            <div className="flex justify-end gap-2 mt-4">
-                                <button onClick={handleSave} className="bg-blue-600 text-white px-6 py-2 rounded font-bold hover:bg-blue-700">저장하기</button>
-                                <button onClick={() => router.push('/info/highschool')} className="bg-gray-500 text-white px-6 py-2 rounded font-bold hover:bg-gray-600">취소</button>
-                            </div>
-                        </div>
-                    ) : (
-                        <>
-                            <div dangerouslySetInnerHTML={{ __html: content }} />
-                            <ActionButtons
-                                listLink="/info/schedule"
-                                editLink="/info/highschool?mode=edit"
-                                onDelete={() => alert("삭제 권한이 없습니다.")}
-                            />
-                        </>
-                    )}
-                </div>
-
-                {/* Success Modal */}
+        <InfoPageShell
+            title={<>고등학교진학 {isEdit && <span className="text-sm text-red-500 font-normal ml-2">- 수정 모드</span>}</>}
+            isEdit={isEdit}
+            footerAction={
+                <ActionButtons
+                    listLink="/info/schedule"
+                    editLink="/info/highschool?mode=edit"
+                    onDelete={() => alert("삭제 권한이 없습니다.")}
+                />
+            }
+            extraFooter={
                 <SuccessModal
                     isOpen={showSuccessModal}
                     onClose={handleConfirmSuccess}
                 />
-            </div>
-        </div>
+            }
+        >
+            {isEdit ? (
+                <div className="editor-wrapper min-h-[400px]">
+                    <Editor content={content} onChange={setContent} />
+                    <div className="flex justify-end gap-2 mt-4">
+                        <button onClick={handleSave} className="bg-blue-600 text-white px-6 py-2 rounded font-bold hover:bg-blue-700">저장하기</button>
+                        <button onClick={() => router.push('/info/highschool')} className="bg-gray-500 text-white px-6 py-2 rounded font-bold hover:bg-gray-600">취소</button>
+                    </div>
+                </div>
+            ) : (
+                <div dangerouslySetInnerHTML={{ __html: content }} />
+            )}
+        </InfoPageShell>
     );
 }
 
 export default function Page() {
     return (
-        <div className="modern-container" style={{ padding: '40px 0' }}>
-            <div className="layout_381226_ grid_left flex flex-col xl:flex-row gap-10">
-                <div className="w-full xl:w-[250px] flex-shrink-0">
-                    <InfoSidebar />
-                </div>
-                <Suspense fallback={<div>Loading...</div>}>
-                    <Content />
-                </Suspense>
-            </div>
-        </div>
+        <InfoPageContainer>
+            <Suspense fallback={<div>Loading...</div>}>
+                <Content />
+            </Suspense>
+        </InfoPageContainer>
     );
 }

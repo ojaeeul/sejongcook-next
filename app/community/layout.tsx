@@ -68,8 +68,8 @@ export default function CommunityLayout({
                 </aside>
 
                 {/* Main Content */}
-                <div className="flex-grow">
-                    <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6 min-h-[600px]">
+                <div className="flex-grow min-w-0">
+                    <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6 min-h-[650px]">
                         {children}
                     </div>
                 </div>

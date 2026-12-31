@@ -5,7 +5,7 @@ import Editor from "@/components/Editor";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState, Suspense, useEffect } from "react";
 import SuccessModal from "@/components/SuccessModal";
-import CookingSubNav from "@/components/CookingSubNav";
+import CookingCourseShell from "@/components/CookingCourseShell";
 
 const INITIAL_SECTIONS = {
     overview: `
@@ -246,22 +246,22 @@ function Content() {
 
 
     return (
-        <div className="container_2" style={{ flexGrow: 1 }}>
-            <div className="sub_title_381227_">
-                <h1 className="text-2xl font-bold mb-4">
+        <CookingCourseShell
+            title={
+                <>
                     조리교육과정
                     {isEdit && <span className="text-sm text-red-500 font-normal ml-2">- 수정 모드 ({activeTab})</span>}
-                </h1>
-            </div>
-
-            {/* In Edit mode, we still show navigation so users can switch between sections to edit */}
-            <CookingSubNav />
-
-            <div style={{ marginBottom: '20px' }}>
-                <span className="solid_line_381231_"></span>
-            </div>
-
-            <div className="font-sans">
+                </>
+            }
+            contentClassName="justify-between"
+            extraFooter={
+                <SuccessModal
+                    isOpen={showSuccessModal}
+                    onClose={handleConfirmSuccess}
+                />
+            }
+        >
+            <div>
                 {isEdit ? (
                     <div className="editor-wrapper min-h-[400px]">
                         <div className="mb-4 bg-yellow-50 p-4 rounded border border-yellow-200 text-sm text-yellow-800">
@@ -363,21 +363,18 @@ function Content() {
                             className="content-wrapper menu-section"
                             dangerouslySetInnerHTML={{ __html: sectionsContent[activeTab] }}
                         />
-                        <ActionButtons
-                            listLink="/course/cooking"
-                            editLink={`/course/cooking/license?mode=edit#${activeTab === 'overview' ? '' : activeTab}`}
-                            onDelete={() => alert('기본 페이지는 삭제할 수 없습니다.')}
-                        />
                     </>
                 )}
             </div>
 
-            {/* Success Modal */}
-            <SuccessModal
-                isOpen={showSuccessModal}
-                onClose={handleConfirmSuccess}
-            />
-        </div>
+            {!isEdit && (
+                <ActionButtons
+                    listLink="/course/cooking"
+                    editLink={`/course/cooking/license?mode=edit#${activeTab === 'overview' ? '' : activeTab}`}
+                    onDelete={() => alert('기본 페이지는 삭제할 수 없습니다.')}
+                />
+            )}
+        </CookingCourseShell>
     );
 }
 

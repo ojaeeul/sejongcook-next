@@ -1,7 +1,7 @@
 'use client';
 
 import BoardList, { Post } from "@/components/BoardList";
-import JobSidebar from "@/components/JobSidebar";
+import JobPageShell from "@/components/JobPageShell";
 import { useEffect, useState } from "react";
 
 
@@ -41,29 +41,19 @@ export default function JobOpeningsPage() {
         fetchPosts();
     }, []);
 
-    if (loading) {
-        return <div className="p-10 text-center">Loading...</div>;
-    }
-
     return (
-        <div className="modern-container py-10">
-            <div className="flex flex-col xl:flex-row gap-10">
-                {/* Sidebar */}
-                <div className="w-full xl:w-[250px] flex-shrink-0">
-                    <JobSidebar />
-                </div>
-                <div className="flex-grow">
-                    <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6 min-h-[600px]">
-                        <BoardList
-                            boardCode="openings"
-                            boardName="구인정보"
-                            posts={posts}
-                            basePath="/job"
-                            showWriteButton={true}
-                        />
-                    </div>
-                </div>
-            </div>
-        </div>
+        <JobPageShell>
+            {loading ? (
+                <div className="p-10 text-center text-gray-500">Loading...</div>
+            ) : (
+                <BoardList
+                    boardCode="openings"
+                    boardName="구인정보"
+                    posts={posts}
+                    basePath="/job"
+                    showWriteButton={true}
+                />
+            )}
+        </JobPageShell>
     );
 }
