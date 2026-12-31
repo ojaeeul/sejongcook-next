@@ -446,6 +446,86 @@ const INITIAL_CONTENT = `
                 </div>
             </div>
 
+            <!-- Career & Educator Path After University -->
+            <div style="margin-top: 40px; margin-bottom: 20px;">
+                <div class="text-lg font-bold border-l-4 border-emerald-600 pl-2 mb-2">대학 진학 후 조리 교육자(교사·교수·강사) 진로 가이드</div>
+            </div>
+
+            <p class="mb-6 text-gray-700">
+                조리·외식 분야 대학 진학 후 특성화고 교사, 대학 교수, 전문 훈련기관 강사 등 교육자로 진출하기 위한 단계별 준비 경로입니다.
+            </p>
+
+            <div class="space-y-6 mb-10">
+                <!-- 1. Middle/High School Teacher -->
+                <div class="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+                    <div class="bg-emerald-50 px-5 py-3 border-b border-emerald-100 font-bold text-lg text-emerald-900 flex flex-wrap justify-between items-center gap-2">
+                        <span>1. 중·고등학교 조리 교사 (특성화고·조리고 등)</span>
+                        <span class="text-xs font-semibold text-emerald-700 bg-white px-2.5 py-1 rounded border border-emerald-200">중등교원자격증 · 임용/사립 채용</span>
+                    </div>
+                    <div class="p-5 text-sm text-gray-700 space-y-3 leading-relaxed">
+                        <p>
+                            <strong>중등교원자격증(정교사 2급 또는 실기교사)</strong>을 취득하여 국·공립 임용고시 또는 사립학교 채용에 지원해야 합니다.
+                        </p>
+                        <ul class="list-disc pl-5 space-y-2">
+                            <li>
+                                <strong>학부 진학 (교직이수 가능 학과):</strong> 4년제 대학교의 호텔조리학과, 외식조리학과, 식품조리학과 중 교육부로부터 교직과정이 승인된 학과(예: 경희대, 세종대, 경기대, 우송대, 국민대, 청운대 등)에 진학하여 교직이수 선발을 거쳐야 합니다.
+                                <span class="text-gray-600">(2·3년제 전문대의 경우 일부 학과에서 ‘실기교사’ 자격 취득 가능)</span>
+                            </li>
+                            <li>
+                                <strong>교육대학원 진학:</strong> 학부에서 교직이수를 못 했으나 조리·식품 관련 전공 학사 학위가 있는 경우, 조리교육전공이 개설된 교육대학원(예: 남부대, 동국대 사찰음식조리교육 등)에 진학해 석사 학위와 교원자격증을 취득할 수 있습니다.
+                                <span class="text-amber-700 font-medium">(단, 입학 전 모집요강에서 교원자격증 무시험검정 발급 가능 여부를 반드시 확인해야 합니다.)</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 2. University Professor / Lecturer -->
+                <div class="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+                    <div class="bg-blue-50 px-5 py-3 border-b border-blue-100 font-bold text-lg text-blue-900 flex flex-wrap justify-between items-center gap-2">
+                        <span>2. 대학교 조리학과 교수 및 강사 (2·3년제 전문대 / 4년제 대학)</span>
+                        <span class="text-xs font-semibold text-blue-700 bg-white px-2.5 py-1 rounded border border-blue-200">석·박사 학위 + 현장 경력</span>
+                    </div>
+                    <div class="p-5 text-sm text-gray-700 space-y-3 leading-relaxed">
+                        <p>
+                            대학 강단에 서기 위해서는 <strong>최종 학위(석·박사)</strong>와 <strong>산업체 현장 실무 경력</strong> 두 가지가 핵심입니다.
+                        </p>
+                        <ul class="list-disc pl-5 space-y-2">
+                            <li>
+                                <strong>학부 진학:</strong> 조리학, 외식경영학, 식품영양학, 식품공학 등 관련 학과 졸업
+                            </li>
+                            <li>
+                                <strong>대학원 진학 (일반대학원·특수대학원):</strong>
+                                <ul class="list-circle pl-5 mt-1.5 space-y-1.5 text-gray-600">
+                                    <li><strong>전공:</strong> 조리학, 외식경영학, 식품조리과학, 호텔외식경영학 등이 개설된 대학원(경희대, 세종대, 경기대, 우송대, 영산대 등)에 진학합니다.</li>
+                                    <li><strong>학위 수준:</strong> 전문대학은 <strong>석사 이상 + 현장 경력(보통 3~5년 이상)</strong>이 주요 요건이며, 4년제 대학 전임교수는 <strong>박사 학위 + KCI/SCOPUS급 연구 실적(논문)</strong>이 필수적으로 요구됩니다.</li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 3. Vocational School / Culinary Academy / Gov Training Instructor -->
+                <div class="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+                    <div class="bg-orange-50 px-5 py-3 border-b border-orange-100 font-bold text-lg text-orange-900 flex flex-wrap justify-between items-center gap-2">
+                        <span>3. 직업전문학교·요리학원·국비지원 훈련기관 강사</span>
+                        <span class="text-xs font-semibold text-orange-700 bg-white px-2.5 py-1 rounded border border-orange-200">실무 경력 · 국가자격증 중심</span>
+                    </div>
+                    <div class="p-5 text-sm text-gray-700 space-y-3 leading-relaxed">
+                        <p>
+                            성인 및 직업훈련생을 가르치는 실무 중심 교육자 경로는 학위보다 <strong>현장 경력과 국가자격증 비중</strong>이 훨씬 높습니다.
+                        </p>
+                        <ul class="list-disc pl-5 space-y-2">
+                            <li>
+                                <strong>학력 및 경력:</strong> 관련 학과(2년제·4년제) 졸업 후 실무 경력을 쌓거나, 비전공자라도 일정 기간 이상의 조리 실무 경력을 갖추면 강사 활동이 가능합니다.
+                            </li>
+                            <li>
+                                <strong>필수 자격:</strong> 국비지원(내일배움카드 등) 과정을 가르치려면 고용노동부에서 발급하는 <strong>직업능력개발훈련교사(조리 직종)</strong> 자격증을 취득해야 하며, <strong>조리기능장</strong> 자격을 보유하면 강의 경력과 우대 조건에서 큰 강점을 가집니다.
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
             <div class="mt-8 p-4 bg-gray-100 rounded text-sm text-gray-600 text-center">
                 ※ 위 합격 정보는 세종요리제과기술학원 입시연구소에서 수집 분석한 자료입니다.<br>
                 매년 달라지는 입시 요강을 반드시 대학 홈페이지에서 재확인하시기 바랍니다.
