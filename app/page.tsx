@@ -544,14 +544,25 @@ export default function Home() {
                 <Link href="/preview" className="more-link" style={{ color: '#f5a623', fontSize: '0.9rem', fontWeight: 600 }}>전체보기</Link>
               </div>
               <ul className="latest-list space-y-3">
-                {previewData.slice(0, 6).map(item => (
-                  <li key={item.id} className="flex justify-between items-center group cursor-pointer" style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '10px' }}>
-                    <Link href={item.link || `/preview/view?id=${item.id}`} className="text-gray-700 hover:text-[#f5a623] transition-colors truncate flex-1 text-sm font-medium block">
-                      {item.title}
-                    </Link>
-                    <span className="text-xs text-gray-400 ml-2 whitespace-nowrap">{item.date}</span>
-                  </li>
-                ))}
+                {previewData.slice(0, 6).map(item => {
+                  const isEnded = item.date === '종료';
+                  return (
+                    <li key={item.id} className="flex justify-between items-center group cursor-pointer gap-2" style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '10px' }}>
+                      <span
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border flex-shrink-0 ${
+                          isEnded
+                            ? 'bg-gray-100 text-gray-500 border-gray-300'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                        }`}
+                      >
+                        {isEnded ? '종료' : '모집중'}
+                      </span>
+                      <Link href={item.link || `/preview/view?id=${item.id}`} className={`hover:text-[#f5a623] transition-colors truncate flex-1 text-sm font-medium block ${isEnded ? 'text-gray-400' : 'text-gray-700'}`}>
+                        {item.title}
+                      </Link>
+                    </li>
+                  );
+                })}
                 {previewData.length === 0 && (
                   <li className="text-gray-400 text-sm italic py-2">활성 팝업이 없습니다.</li>
                 )}

@@ -100,27 +100,29 @@ export default function PreviewBoardPage() {
                                         <div className="min-w-0">
                                             <Link
                                                 href={`/preview/view?id=${popup.id}`}
-                                                className="block text-lg font-extrabold text-gray-900 group-hover:text-[#d97706] transition-colors truncate"
+                                                className="flex items-center gap-2 text-lg font-extrabold text-gray-900 group-hover:text-[#d97706] transition-colors min-w-0"
                                             >
-                                                {popup.title}
-                                            </Link>
-                                            <div className="flex flex-wrap items-center gap-2 mt-1.5">
                                                 <span
-                                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                                                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border flex-shrink-0 ${
                                                         isEnded
-                                                            ? 'bg-gray-200 text-gray-600'
-                                                            : 'bg-emerald-100 text-emerald-700'
+                                                            ? 'bg-gray-100 text-gray-500 border-gray-300'
+                                                            : 'bg-emerald-50 text-emerald-700 border-emerald-300'
                                                     }`}
                                                 >
                                                     {statusLabel}
                                                 </span>
-                                                {periodLabel && (
+                                                <span className={`truncate ${isEnded ? 'text-gray-400' : ''}`}>
+                                                    {popup.title}
+                                                </span>
+                                            </Link>
+                                            {periodLabel && (
+                                                <div className="flex flex-wrap items-center gap-2 mt-1.5">
                                                     <span className="inline-flex items-center gap-1 text-xs text-gray-500">
                                                         <Calendar className="w-3.5 h-3.5" />
                                                         {periodLabel}
                                                     </span>
-                                                )}
-                                            </div>
+                                                </div>
+                                            )}
                                         </div>
                                         <Link
                                             href={`/preview/view?id=${popup.id}`}
