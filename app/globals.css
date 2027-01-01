@@ -397,76 +397,102 @@ html.sejong-protect-select .sejong-image-shield {
   margin: 0.5rem 0 1rem 0;
 }
 
-/* Homepage 4 Quick-Action Sequential Relay Animations (1 -> 2 -> 3 -> 4 -> 1 continuous, 4.8s cycle = 1.2s per item) */
-/* Icon Box: spins 2 full turns (720deg) with lift & elastic bounce */
-@keyframes quickBoxSpin2 {
+/* Homepage 4 Quick-Action Sequential Relay Animations (1 -> 2 -> 3 -> 4 -> 1 continuous, 5.6s cycle = 1.4s per item) */
+
+/* 1번 박스: 오른쪽(시계방향) 3바퀴(1080deg) 회전 */
+@keyframes quickBoxSpinRight3 {
   0%        { transform: translateY(0) scale(1) rotate(0deg); }
-  2%        { transform: translateY(-5px) scale(1.12) rotate(90deg); }
-  12%       { transform: translateY(-7px) scale(1.16) rotate(720deg); }
-  15%       { transform: translateY(2px) scale(0.95) rotate(720deg); }
-  19%       { transform: translateY(-3px) scale(1.07) rotate(720deg); }
-  24%, 100% { transform: translateY(0) scale(1) rotate(720deg); }
+  2%        { transform: translateY(-5px) scale(1.12) rotate(120deg); }
+  13%       { transform: translateY(-7px) scale(1.16) rotate(1080deg); }
+  16%       { transform: translateY(2px) scale(0.95) rotate(1080deg); }
+  20%       { transform: translateY(-3px) scale(1.06) rotate(1080deg); }
+  25%, 100% { transform: translateY(0) scale(1) rotate(1080deg); }
 }
 
-/* Inner Icon: bursts HUGE out of the box with lively double pop right after the 2 spins */
+/* 3번 박스: 좌·우·상·하 크게 이동 */
+@keyframes quickBoxMoveXY {
+  0%, 25%, 100% { transform: translate(0, 0) scale(1); }
+  4%  { transform: translate(-11px, 0) scale(1.08); }
+  9%  { transform: translate(11px, 0) scale(1.08); }
+  14% { transform: translate(0, -11px) scale(1.12); }
+  19% { transform: translate(0, 9px) scale(1.06); }
+  22% { transform: translate(-6px, -4px) scale(1.04); }
+}
+
+/* 4번 박스: 왼쪽(반시계방향) 3바퀴(-1080deg) 회전 */
+@keyframes quickBoxSpinLeft3 {
+  0%        { transform: translateY(0) scale(1) rotate(0deg); }
+  2%        { transform: translateY(-5px) scale(1.12) rotate(-120deg); }
+  13%       { transform: translateY(-7px) scale(1.16) rotate(-1080deg); }
+  16%       { transform: translateY(2px) scale(0.95) rotate(-1080deg); }
+  20%       { transform: translateY(-3px) scale(1.06) rotate(-1080deg); }
+  25%, 100% { transform: translateY(0) scale(1) rotate(-1080deg); }
+}
+
+/* 1번 아이콘: 오른쪽 3바퀴 회전 직후 크게 톡톡 튀어나옴 */
 @keyframes quickIconPopKakao {
-  0%, 11%, 25%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
-  14.5% { transform: translateY(-14px) scale(1.75) rotate(-18deg); }
-  17.5% { transform: translateY(2px) scale(0.92) rotate(14deg); }
-  20.5% { transform: translateY(-11px) scale(1.58) rotate(-12deg); }
-  23%   { transform: translateY(1px) scale(0.98) rotate(6deg); }
+  0%, 12%, 25%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+  15.5% { transform: translateY(-14px) scale(1.75) rotate(-18deg); }
+  18.5% { transform: translateY(2px) scale(0.92) rotate(14deg); }
+  21.5% { transform: translateY(-11px) scale(1.58) rotate(-12deg); }
+  23.5% { transform: translateY(1px) scale(0.98) rotate(6deg); }
 }
 
+/* 2번 아이콘: 박스는 정지, 속의 아이콘만 크게 톡톡 움직임 */
 @keyframes quickIconPopCalendar {
-  0%, 11%, 25%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
-  14.5% { transform: translateY(-14px) scale(1.72) rotate(-16deg); }
-  17.5% { transform: translateY(2px) scale(0.93) rotate(16deg); }
-  20.5% { transform: translateY(-11px) scale(1.55) rotate(-10deg); }
-  23%   { transform: translateY(1px) scale(0.98) rotate(5deg); }
+  0%, 25%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+  4%  { transform: translateY(-14px) scale(1.75) rotate(-18deg); }
+  8%  { transform: translateY(2px) scale(0.94) rotate(16deg); }
+  13% { transform: translateY(-15px) scale(1.78) rotate(-16deg); }
+  17% { transform: translateY(2px) scale(0.94) rotate(14deg); }
+  21% { transform: translateY(-10px) scale(1.52) rotate(-8deg); }
 }
 
+/* 3번 아이콘: 박스 좌우상하 이동과 함께 탄력있게 톡톡 점프 */
 @keyframes quickIconPopPin {
-  0%, 11%, 25%, 100% { transform: translateY(0) scale(1, 1); }
-  14.5% { transform: translateY(-16px) scale(1.78, 1.65); }
-  17.5% { transform: translateY(3px) scale(1.12, 0.85); }
-  20.5% { transform: translateY(-12px) scale(1.60, 1.52); }
-  23%   { transform: translateY(1px) scale(1.04, 0.96); }
+  0%, 25%, 100% { transform: translateY(0) scale(1, 1); }
+  5%  { transform: translateY(-10px) scale(1.55, 1.45); }
+  10% { transform: translateY(2px) scale(1.08, 0.88); }
+  15% { transform: translateY(-15px) scale(1.72, 1.62); }
+  20% { transform: translateY(2px) scale(1.10, 0.88); }
+  23% { transform: translateY(-6px) scale(1.30, 1.25); }
 }
 
-@keyframes quickIconPopEdit {
-  0%, 11%, 25%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
-  14.5% { transform: translate(4px, -14px) scale(1.75) rotate(-20deg); }
-  17.5% { transform: translate(-3px, 2px) scale(0.94) rotate(12deg); }
-  20.5% { transform: translate(3px, -11px) scale(1.58) rotate(-14deg); }
-  23%   { transform: translate(-1px, 1px) scale(0.98) rotate(5deg); }
+/* 4번 아이콘: 왼쪽 3바퀴 회전 직후 크게 확대되어 좌·우·상·하 이동 */
+@keyframes quickIconMoveEditXY {
+  0%, 12%, 25%, 100% { transform: translate(0, 0) scale(1); }
+  14.5% { transform: translate(-12px, 0) scale(1.72); }
+  17.2% { transform: translate(12px, 0) scale(1.72); }
+  20%   { transform: translate(0, -14px) scale(1.75); }
+  22.8% { transform: translate(0, 10px) scale(1.62); }
 }
 
-.quick-box-1 { animation: quickBoxSpin2 4.8s cubic-bezier(0.4, 0, 0.2, 1) 0s infinite; will-change: transform; }
-.quick-box-2 { animation: quickBoxSpin2 4.8s cubic-bezier(0.4, 0, 0.2, 1) 1.2s infinite; will-change: transform; }
-.quick-box-3 { animation: quickBoxSpin2 4.8s cubic-bezier(0.4, 0, 0.2, 1) 2.4s infinite; will-change: transform; }
-.quick-box-4 { animation: quickBoxSpin2 4.8s cubic-bezier(0.4, 0, 0.2, 1) 3.6s infinite; will-change: transform; }
+.quick-box-1 { animation: quickBoxSpinRight3 5.6s cubic-bezier(0.4, 0, 0.2, 1) 0s infinite; will-change: transform; }
+.quick-box-2 { animation: none; }
+.quick-box-3 { animation: quickBoxMoveXY 5.6s ease-in-out 2.8s infinite; will-change: transform; }
+.quick-box-4 { animation: quickBoxSpinLeft3 5.6s cubic-bezier(0.4, 0, 0.2, 1) 4.2s infinite; will-change: transform; }
 
 .quick-icon-kakao {
-  animation: quickIconPopKakao 4.8s ease-in-out 0s infinite;
+  animation: quickIconPopKakao 5.6s ease-in-out 0s infinite;
   transform-origin: center;
   will-change: transform;
 }
 
 .quick-icon-calendar {
-  animation: quickIconPopCalendar 4.8s ease-in-out 1.2s infinite;
+  animation: quickIconPopCalendar 5.6s ease-in-out 1.4s infinite;
   transform-origin: center;
   will-change: transform;
 }
 
 .quick-icon-pin {
-  animation: quickIconPopPin 4.8s ease-in-out 2.4s infinite;
+  animation: quickIconPopPin 5.6s ease-in-out 2.8s infinite;
   transform-origin: center bottom;
   will-change: transform;
 }
 
 .quick-icon-edit {
-  animation: quickIconPopEdit 4.8s ease-in-out 3.6s infinite;
-  transform-origin: center bottom;
+  animation: quickIconMoveEditXY 5.6s ease-in-out 4.2s infinite;
+  transform-origin: center;
   will-change: transform;
 }
 
