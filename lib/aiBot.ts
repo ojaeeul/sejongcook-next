@@ -86,6 +86,12 @@ export async function generateQnaResponse(
             }
         }
 
+        if (board !== 'review' && /제과|제빵/.test(allQuestionText)) {
+            prompt += `\n[제과·제빵 동시 수강(통합과정) 할인 강조 지침 - 필수 반영]\n` +
+                `- 제과·제빵(제과제빵) 관련 문의입니다.\n` +
+                `- 제과와 제빵을 **동시에(함께) 배우시면 35만원**이며, 각각 따로 수강하는 것보다 **할인폭이 매우 크다**는 점을 답변에서 꼭 분명하게 강조해 안내하세요!\n`;
+        }
+
         // 5. 큐넷 시험 일정 주입 (관리자 업로드 PDF/JPG/텍스트 자료 최우선, 미등록 시 목요일 자동 추정)
         const activeSchedules = settings.scheduleDocs.filter((d) => d.active && d.aiSummary.trim());
         if (activeSchedules.length > 0) {
