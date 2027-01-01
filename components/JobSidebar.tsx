@@ -22,10 +22,8 @@ export default function JobSidebar() {
 
     const showSeekersMenu = isAdmin || !hideJobSeekersForPublic;
     const menuItems = [
-        { name: '구인정보', path: '/job/openings', adminOnlyBadge: false },
-        ...(showSeekersMenu
-            ? [{ name: '구직정보', path: '/job/seekers', adminOnlyBadge: isAdmin && hideJobSeekersForPublic }]
-            : []),
+        { name: '구인정보', path: '/job/openings' },
+        ...(showSeekersMenu ? [{ name: '구직정보', path: '/job/seekers' }] : []),
     ];
 
     // Job: Trust Blue (Same as Info) - unified professional feel
@@ -76,14 +74,7 @@ export default function JobSidebar() {
                                         : 'text-gray-600 hover:text-gray-900'
                                         }`}
                                 >
-                                    <span className="flex items-center gap-1.5">
-                                        {item.name}
-                                        {item.adminOnlyBadge && (
-                                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200" title="관리자만 보기 상태">
-                                                🔒 관리자
-                                            </span>
-                                        )}
-                                    </span>
+                                    {item.name}
                                     {isActive && <span className={`${theme.accentColor} text-lg font-bold`}>›</span>}
                                 </Link>
                             </li>
