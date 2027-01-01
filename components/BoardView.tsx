@@ -561,8 +561,9 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                 )}
             </div>
 
-            {/* Reply Section (Visible only for Q&A/Job Openings or Admins) */}
+            {/* Reply Section (Visible only for Q&A/Job Openings/Review or Admins; hidden on openings when admin-only) */}
             {(() => {
+                if (isJobOpenings && visibility.jobOpeningsAdminOnlyReplies && !isAdmin) return null;
                 const isPublicReplyBoard = ['qna', 'openings', 'review'].includes(boardCode);
                 if (!isPublicReplyBoard && !isAdmin) return null;
                 const canWriteReply = !isJobOpenings || isAdmin || !visibility.jobOpeningsAdminOnlyReplies;
