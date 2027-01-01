@@ -25,9 +25,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/community/review',
     '/community/qna',
     '/community/honor',
-    '/community/gallery',
     '/job/openings',
-    '/job/seekers',
+    '/preview',
     '/inquiry',
   ];
 
@@ -35,6 +34,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
     changeFrequency: route === '' ? 'daily' : 'weekly',
-    priority: route === '' ? 1 : 0.8,
+    priority: route === '' ? 1 : route.startsWith('/course') ? 0.9 : 0.8,
   }));
 }

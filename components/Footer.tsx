@@ -55,8 +55,8 @@ export default function Footer() {
                         </a>
                     </p>
                     <p style={{ fontSize: '12px', color: '#888', marginTop: '10px', marginBottom: '10px', lineHeight: '1.6' }}>
-                        <strong>세종요리제과기술학원</strong>은 경기 김포 지역을 대표하는 <strong>김포요리학원</strong>이자 <strong>김포제과제빵학원</strong>으로서, 실무 중심의 맞춤형 교육을 제공합니다. 
-                        한식·양식·일식·중식·복어 조리기능사(복어기능사), 제과기능사 및 제빵기능사 자격증 취득은 물론, 원데이클래스(쿠킹클래스)와 바리스타 교육까지 최고의 강사진이 여러분의 성공적인 진학과 취업, 창업을 돕습니다.
+                        <strong>세종요리제과기술학원</strong>은 경기 김포 사우동을 대표하는 <strong>김포요리학원</strong> · <strong>김포제과학원</strong> · <strong>김포제빵학원</strong> · <strong>취미요리학원</strong>으로서 실무 중심의 맞춤형 교육을 제공합니다.
+                        전문 <strong>제과학원</strong>·<strong>제빵학원</strong> 과정(제과기능사·제빵기능사)과 한식·양식·일식·중식·복어 조리기능사(복어기능사) 자격증 취득은 물론, <strong>취미요리</strong>(가정·생활요리)와 <strong>김포원데이</strong> 원데이클래스(쿠킹·베이킹)까지 최고의 강사진이 여러분의 진학과 취업·창업을 돕습니다.
                     </p>
                     <p className="footer-copyright" id="footer-copyright" style={{ fontSize: '13px', color: '#666', marginTop: '5px' }}>
                         {data.copyright}

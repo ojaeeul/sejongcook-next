@@ -436,7 +436,7 @@ export default function Home() {
             <div className="card-content">
               <div className="card-icon">🥖</div>
               <h3 className="card-title">제과제빵과정</h3>
-              <p className="card-text">제과제빵부터 트렌디한 디저트까지 마스터하는 김포제과제빵학원의 특화 과정입니다.</p>
+              <p className="card-text">김포제과학원·김포제빵학원 대표 커리큘럼으로 제과기능사·제빵기능사부터 디저트·김포원데이 베이킹까지 마스터합니다.</p>
             </div>
           </Link>
 
@@ -451,7 +451,7 @@ export default function Home() {
             <div className="card-content">
               <div className="card-icon">🍳</div>
               <h3 className="card-title">조리교육과정</h3>
-              <p className="card-text">한식, 양식, 중식, 일식, 복어(복어기능사) 등 조리기능사 및 가정요리까지 김포요리학원만의 조리 테크닉을 전수합니다.</p>
+              <p className="card-text">한식·양식·중식·일식·복어기능사 조리자격증부터 취미요리·김포원데이 쿠킹클래스까지 체계적으로 전수합니다.</p>
             </div>
           </Link>
 
