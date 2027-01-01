@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { Lock } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 interface GalleryItem {
     id: string;
@@ -19,11 +22,54 @@ function resolveImageSrc(rawUrl: string): string {
 }
 
 export default function GalleryPage() {
+    const { isAdmin } = useAuth();
     const [images, setImages] = useState<GalleryItem[]>([]);
+    const [authChecked, setAuthChecked] = useState(false);
+    const [hasAdminAccess, setHasAdminAccess] = useState(false);
     const [loading, setLoading] = useState(true);
     const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
 
     useEffect(() => {
+        let mounted = true;
+        const verifyAdmin = async () => {
+            const localAdmin =
+                isAdmin ||
+                (typeof window !== 'undefined' &&
+                    localStorage.getItem('adminToken') === 'sejong_admin_token');
+
+            if (localAdmin) {
+                if (mounted) {
+                    setHasAdminAccess(true);
+                    setAuthChecked(true);
+                }
+                return;
+            }
+
+            try {
+                const { supabase } = await import('@/lib/supabase');
+                const { data: { session } } = await supabase.auth.getSession();
+                if (mounted) {
+                    setHasAdminAccess(Boolean(session));
+                    setAuthChecked(true);
+                    if (!session) setLoading(false);
+                }
+            } catch {
+                if (mounted) {
+                    setHasAdminAccess(false);
+                    setAuthChecked(true);
+                    setLoading(false);
+                }
+            }
+        };
+
+        verifyAdmin();
+        return () => {
+            mounted = false;
+        };
+    }, [isAdmin]);
+
+    useEffect(() => {
+        if (!authChecked || !hasAdminAccess) return;
         let mounted = true;
         const loadGallery = async () => {
             try {
@@ -59,12 +105,51 @@ export default function GalleryPage() {
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [authChecked, hasAdminAccess]);
+
+    if (!authChecked) {
+        return <div className="py-20 text-center text-gray-500">권한을 확인하는 중입니다...</div>;
+    }
+
+    if (!hasAdminAccess) {
+        return (
+            <div className="py-20 px-4 text-center">
+                <div className="max-w-md mx-auto rounded-2xl border border-gray-200 bg-gray-50/70 p-8">
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-slate-200 text-slate-700">
+                        <Lock className="h-6 w-6" />
+                    </div>
+                    <h1 className="text-xl font-bold text-slate-800">관리자 전용 페이지</h1>
+                    <p className="mt-2 text-sm text-gray-500">
+                        커뮤니티 갤러리는 관리자 로그인 후에만 열람할 수 있습니다.
+                    </p>
+                    <div className="mt-6 flex items-center justify-center gap-3">
+                        <Link
+                            href="/admin/login?from=/community/gallery"
+                            className="px-4 py-2.5 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 transition-colors"
+                        >
+                            관리자 로그인
+                        </Link>
+                        <Link
+                            href="/community/notice"
+                            className="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 text-sm font-bold hover:bg-white transition-colors"
+                        >
+                            공지사항으로
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div>
             <div className="border-b-2 border-slate-800 pb-4 mb-6 flex flex-wrap justify-between items-end gap-2">
-                <h1 className="text-2xl sm:text-3xl font-bold text-slate-800">갤러리</h1>
+                <div className="flex items-center gap-2.5">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-slate-800">갤러리</h1>
+                    <span className="px-2.5 py-0.5 rounded-full bg-slate-800 text-white text-xs font-bold">
+                        관리자 전용
+                    </span>
+                </div>
                 <span className="text-sm text-gray-500">학원의 다양한 모습을 만나보세요.</span>
             </div>
 

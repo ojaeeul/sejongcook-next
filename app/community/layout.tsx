@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
 
 export default function CommunityLayout({
     children,
@@ -10,13 +11,14 @@ export default function CommunityLayout({
     children: React.ReactNode;
 }) {
     const pathname = usePathname();
+    const { isAdmin } = useAuth();
     const [isOpen, setIsOpen] = useState(false);
 
     const menuItems = [
         { name: '공지사항', path: '/community/notice' },
         { name: '수강후기', path: '/community/review' },
         { name: '질문오토봇', path: '/community/qna' },
-        { name: '갤러리', path: '/community/gallery' },
+        ...(isAdmin ? [{ name: '갤러리', path: '/community/gallery' }] : []),
         { name: '관련사이트', path: '/community/sites' },
         { name: '명예의 전당', path: '/community/honor' },
     ];
