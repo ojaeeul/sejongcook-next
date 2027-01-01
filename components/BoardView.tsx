@@ -12,6 +12,7 @@ import {
     DEFAULT_BOARD_VISIBILITY,
     isJobOrCommunityBoard,
     fetchBoardVisibilitySettings,
+    saveBoardVisibilitySettings,
 } from "@/lib/boardVisibility";
 import { JobRecruitStatus, parseJobStatus, applyJobStatusToContent } from "@/lib/jobStatus";
 
@@ -57,10 +58,55 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
         parseJobStatus(initialPost.content)
     );
     const [savingStatus, setSavingStatus] = useState(false);
+    const [savingReplyPolicy, setSavingReplyPolicy] = useState(false);
+    const [movingBoard, setMovingBoard] = useState(false);
     const isJobOpenings = boardCode === 'openings';
+    const isJobSeekers = boardCode === 'seekers';
+    const isJobBoard = isJobOpenings || isJobSeekers;
     const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
     const showDateAndHits = !managedVisibilityBoard || isAdmin || !visibility.hideDateAndHitsForPublic;
     const showAuthor = !managedVisibilityBoard || isAdmin || !visibility.hideAuthorForPublic;
+
+    const handleToggleOpeningsReplyPolicy = async () => {
+        if (savingReplyPolicy) return;
+        setSavingReplyPolicy(true);
+        try {
+            const saved = await saveBoardVisibilitySettings({
+                jobOpeningsAdminOnlyReplies: !visibility.jobOpeningsAdminOnlyReplies,
+            });
+            setVisibility(saved);
+        } catch {
+            alert('답변/댓글 권한 설정 저장에 실패했습니다.');
+        } finally {
+            setSavingReplyPolicy(false);
+        }
+    };
+
+    const handleMoveJobBoard = async () => {
+        if (!isJobBoard || movingBoard) return;
+        const fromBoard = isJobOpenings ? 'job-openings' : 'job-seekers';
+        const toBoard = isJobOpenings ? 'job-seekers' : 'job-openings';
+        const toLabel = isJobOpenings ? '구직정보' : '구인정보';
+        const toPath = isJobOpenings ? '/job/seekers' : '/job/openings';
+        if (!confirm(`이 게시글을 '${toLabel}' 게시판으로 이동하시겠습니까?`)) return;
+
+        setMovingBoard(true);
+        try {
+            const res = await fetch('/api/admin/data/job-move', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: post.id, fromBoard, toBoard }),
+            });
+            const result = await res.json();
+            if (!res.ok) throw new Error(result?.error || '이동에 실패했습니다.');
+            alert(`'${toLabel}' 게시판으로 이동되었습니다.`);
+            router.push(`${toPath}/view?id=${result.movedId || post.id}`);
+        } catch (err) {
+            alert(err instanceof Error ? err.message : '게시판 이동 중 오류가 발생했습니다.');
+        } finally {
+            setMovingBoard(false);
+        }
+    };
 
     const handleJobStatusChange = async (nextStatus: JobRecruitStatus) => {
         setSavingStatus(true);
@@ -536,13 +582,30 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
             {(() => {
                 const isPublicReplyBoard = ['qna', 'openings', 'review'].includes(boardCode);
                 if (!isPublicReplyBoard && !isAdmin) return null;
+                const canWriteReply = !isJobOpenings || isAdmin || !visibility.jobOpeningsAdminOnlyReplies;
 
                 return (
                     <div className="mt-8 bg-gray-50 p-6 rounded-lg border border-gray-200">
-                        <h4 className="font-bold text-lg mb-4 text-gray-800 flex items-center gap-2">
-                            답변/댓글
-                            <span className="text-amber-600 text-sm font-normal">({replies.length})</span>
-                        </h4>
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h4 className="font-bold text-lg text-gray-800 flex items-center gap-2">
+                                답변/댓글
+                                <span className="text-amber-600 text-sm font-normal">({replies.length})</span>
+                            </h4>
+                            {isAdmin && isJobOpenings && (
+                                <button
+                                    type="button"
+                                    onClick={handleToggleOpeningsReplyPolicy}
+                                    disabled={savingReplyPolicy}
+                                    className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
+                                        visibility.jobOpeningsAdminOnlyReplies
+                                            ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                                            : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-100'
+                                    }`}
+                                >
+                                    {visibility.jobOpeningsAdminOnlyReplies ? '🔒 댓글 관리자만 작성 (클릭 시 전체 허용)' : '💬 댓글 전체 허용중 (클릭 시 관리자만)'}
+                                </button>
+                            )}
+                        </div>
 
                         {/* Reply List */}
                         <div className="space-y-4 mb-6">
@@ -620,23 +683,29 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                         </div>
 
                         {/* Reply Form */}
-                        <div className="bg-white p-4 rounded border border-gray-300 focus-within:border-amber-500 focus-within:ring-1 focus-within:ring-amber-500 transition-colors">
-                            <div className="mb-2 font-bold text-sm text-gray-700">답변 작성</div>
-                            <textarea
-                                className="w-full h-24 p-2 text-sm outline-none resize-none"
-                                placeholder="답변 내용을 입력해주세요..."
-                                value={replyContent}
-                                onChange={(e) => setReplyContent(e.target.value)}
-                            />
-                            <div className="flex justify-end mt-2 pt-2 border-t border-gray-100">
-                                <button
-                                    onClick={handleReplySubmit}
-                                    className="bg-gray-800 text-white px-4 py-1.5 text-sm font-bold rounded hover:bg-black transition-colors"
-                                >
-                                    등록
-                                </button>
+                        {canWriteReply ? (
+                            <div className="bg-white p-4 rounded border border-gray-300 focus-within:border-amber-500 focus-within:ring-1 focus-within:ring-amber-500 transition-colors">
+                                <div className="mb-2 font-bold text-sm text-gray-700">답변 작성</div>
+                                <textarea
+                                    className="w-full h-24 p-2 text-sm outline-none resize-none"
+                                    placeholder="답변 내용을 입력해주세요..."
+                                    value={replyContent}
+                                    onChange={(e) => setReplyContent(e.target.value)}
+                                />
+                                <div className="flex justify-end mt-2 pt-2 border-t border-gray-100">
+                                    <button
+                                        onClick={handleReplySubmit}
+                                        className="bg-gray-800 text-white px-4 py-1.5 text-sm font-bold rounded hover:bg-black transition-colors"
+                                    >
+                                        등록
+                                    </button>
+                                </div>
                             </div>
-                        </div>
+                        ) : (
+                            <div className="bg-white p-4 rounded border border-gray-200 text-center text-sm text-gray-500">
+                                🔒 답변/댓글 작성은 관리자만 가능합니다.
+                            </div>
+                        )}
                     </div>
                 );
             })()}
@@ -652,6 +721,16 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
 
                 {isAdmin && (
                     <>
+                        {isJobBoard && !isEdit && (
+                            <button
+                                type="button"
+                                onClick={handleMoveJobBoard}
+                                disabled={movingBoard}
+                                className="flex items-center gap-1.5 bg-sky-600 text-white px-4 py-2 text-sm font-bold rounded hover:bg-sky-700 transition-colors shadow-sm disabled:opacity-50"
+                            >
+                                {isJobOpenings ? '구직정보로 이동' : '구인정보로 이동'}
+                            </button>
+                        )}
                         {!isEdit && (
                             <button onClick={handlePrint} className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 text-sm font-bold rounded hover:bg-gray-700 transition-colors shadow-sm">
                                 출력

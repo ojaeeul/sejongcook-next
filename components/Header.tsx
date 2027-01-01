@@ -5,12 +5,16 @@ import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import InstallPWA from '@/components/InstallPWA';
+import { DEFAULT_BOARD_VISIBILITY, fetchBoardVisibilitySettings } from '@/lib/boardVisibility';
 
 export default function Header({ initialShowAuthLinks = true }: { initialShowAuthLinks?: boolean }) {
     const { isAdmin, logout } = useAuth();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [hoveredMenu, setHoveredMenu] = useState<number | null>(null);
     const [showAuthLinks, setShowAuthLinks] = useState(initialShowAuthLinks);
+    const [hideJobSeekersForPublic, setHideJobSeekersForPublic] = useState(
+        DEFAULT_BOARD_VISIBILITY.hideJobSeekersForPublic
+    );
 
     useEffect(() => {
         // Fetch global settings on mount to ensure client is in sync if navigation happened
@@ -24,6 +28,10 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
                 if (data && data.showAuthLinks !== undefined) setShowAuthLinks(data.showAuthLinks);
             })
             .catch(err => console.warn('Failed to load settings', err));
+
+        fetchBoardVisibilitySettings().then((s) =>
+            setHideJobSeekersForPublic(s.hideJobSeekersForPublic)
+        );
     }, []);
 
     const navigation = [
@@ -77,7 +85,7 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
             href: '/job/openings',
             submenu: [
                 { label: '구인정보', href: '/job/openings' },
-                { label: '구직정보', href: '/job/seekers' },
+                ...(isAdmin || !hideJobSeekersForPublic ? [{ label: '구직정보', href: '/job/seekers' }] : []),
             ]
         },
         {

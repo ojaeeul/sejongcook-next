@@ -2,6 +2,7 @@
 
 import BoardList, { Post } from "@/components/BoardList";
 import JobPageShell from "@/components/JobPageShell";
+import JobSeekersGuard from "@/components/JobSeekersGuard";
 import { useEffect, useState } from "react";
 
 export default function JobSeekersPage() {
@@ -41,17 +42,19 @@ export default function JobSeekersPage() {
 
     return (
         <JobPageShell>
-            {loading ? (
-                <div className="p-10 text-center text-gray-500">Loading...</div>
-            ) : (
-                <BoardList
-                    boardCode="seekers"
-                    boardName="구직정보"
-                    posts={posts}
-                    basePath="/job"
-                    showWriteButton={true}
-                />
-            )}
+            <JobSeekersGuard>
+                {loading ? (
+                    <div className="p-10 text-center text-gray-500">Loading...</div>
+                ) : (
+                    <BoardList
+                        boardCode="seekers"
+                        boardName="구직정보"
+                        posts={posts}
+                        basePath="/job"
+                        showWriteButton={true}
+                    />
+                )}
+            </JobSeekersGuard>
         </JobPageShell>
     );
 }

@@ -41,6 +41,28 @@ export default function JobSeekersList() {
 
     const [confirmModal, setConfirmModal] = useState({ isOpen: false, id: '' as string | number });
     const [successModal, setSuccessModal] = useState({ isOpen: false, message: '' });
+    const [movingId, setMovingId] = useState<string | null>(null);
+
+    const handleMoveToOpenings = async (id: string | number) => {
+        if (!confirm("이 게시글을 '구인정보' 게시판으로 이동하시겠습니까?")) return;
+        setMovingId(String(id));
+        try {
+            const res = await fetch('/api/admin/data/job-move', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, fromBoard: 'job-seekers', toBoard: 'job-openings' }),
+            });
+            const result = await res.json();
+            if (!res.ok) throw new Error(result?.error || '이동 실패');
+            setData((prev) => prev.filter((item: JobSeekerItem) => String(item.id) !== String(id)));
+            setSuccessModal({ isOpen: true, message: '구인정보 게시판으로 이동되었습니다.' });
+        } catch (error) {
+            console.error('Failed to move job seeker', error);
+            alert('게시판 이동에 실패했습니다.');
+        } finally {
+            setMovingId(null);
+        }
+    };
 
     const handleDeleteClick = (id: string | number) => {
         setConfirmModal({ isOpen: true, id });
@@ -81,6 +103,20 @@ export default function JobSeekersList() {
         { key: 'author', label: '작성자' },
         { key: 'date', label: '작성일', format: (val: string) => val ? new Date(val).toLocaleDateString('ko-KR') : '-' },
         { key: 'hit', label: '조회수' },
+        {
+            key: 'move',
+            label: '게시판 이동',
+            render: (_val: string, item: JobSeekerItem) => (
+                <button
+                    type="button"
+                    disabled={movingId === String(item.id)}
+                    onClick={() => handleMoveToOpenings(item.id)}
+                    className="text-xs font-bold px-2.5 py-1 rounded border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                    구인으로 이동
+                </button>
+            )
+        },
     ];
 
     if (loading) return <div className="p-8 text-center text-gray-500">로딩 중...</div>;
@@ -113,7 +149,7 @@ export default function JobSeekersList() {
             <SuccessModal
                 isOpen={successModal.isOpen}
                 onClose={() => setSuccessModal({ ...successModal, isOpen: false })}
-                title="삭제 완료"
+                title="처리 완료"
                 message={successModal.message}
             />
         </div>

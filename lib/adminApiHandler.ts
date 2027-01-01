@@ -527,6 +527,31 @@ export async function handlePut(request: NextRequest, board: string) {
                 updateData.hit = String(hit || hits || "0");
             }
 
+            if (board === 'job-openings' && isNewReply && replyAuthor === '작성자') {
+                try {
+                    const { data: visRow } = await supabase
+                        .from('settings')
+                        .select('value')
+                        .eq('key', 'board_meta_visibility')
+                        .maybeSingle();
+                    const adminOnlyReplies =
+                        typeof visRow?.value?.jobOpeningsAdminOnlyReplies === 'boolean'
+                            ? visRow.value.jobOpeningsAdminOnlyReplies
+                            : true;
+                    if (adminOnlyReplies) {
+                        return NextResponse.json(
+                            {
+                                success: false,
+                                error: '구인정보 답변/댓글은 관리자만 작성할 수 있습니다.',
+                            },
+                            { status: 403 }
+                        );
+                    }
+                } catch (e) {
+                    console.error('Reply permission check failed:', e);
+                }
+            }
+
             if (isNewReply && replyAuthor === '작성자' && ['job-openings', 'job-seekers', 'qna', 'review'].includes(board)) {
                 try {
                     const { moderateContent } = await import('@/lib/aiModerator');

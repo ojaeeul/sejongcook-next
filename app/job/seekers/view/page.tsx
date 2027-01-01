@@ -2,6 +2,7 @@
 
 import JobSidebar from "@/components/JobSidebar";
 import BoardView from "@/components/BoardView";
+import JobSeekersGuard from "@/components/JobSeekersGuard";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, Suspense } from "react";
 
@@ -87,8 +88,10 @@ function JobSeekerViewContent() {
 
 export default function JobSeekerViewPage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
-            <JobSeekerViewContent />
-        </Suspense>
+        <JobSeekersGuard>
+            <Suspense fallback={<div>Loading...</div>}>
+                <JobSeekerViewContent />
+            </Suspense>
+        </JobSeekersGuard>
     );
 }

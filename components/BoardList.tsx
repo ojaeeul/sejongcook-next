@@ -40,11 +40,40 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
     const [statusOverrides, setStatusOverrides] = useState<Record<string, JobRecruitStatus>>({});
     const [statusFilter, setStatusFilter] = useState<'all' | JobRecruitStatus>('all');
     const [savingStatusId, setSavingStatusId] = useState<string | null>(null);
+    const [movingPostId, setMovingPostId] = useState<string | null>(null);
 
     const isJobOpenings = boardCode === 'openings';
+    const isJobSeekers = boardCode === 'seekers';
+    const isJobBoard = isJobOpenings || isJobSeekers;
     const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
     const showDateAndHits = !managedVisibilityBoard || isAdmin || !visibility.hideDateAndHitsForPublic;
     const showAuthor = !managedVisibilityBoard || isAdmin || !visibility.hideAuthorForPublic;
+
+    const handleJobMove = async (e: React.MouseEvent, postId: string | number) => {
+        e.stopPropagation();
+        if (!isJobBoard || movingPostId) return;
+        const fromBoard = isJobOpenings ? 'job-openings' : 'job-seekers';
+        const toBoard = isJobOpenings ? 'job-seekers' : 'job-openings';
+        const toLabel = isJobOpenings ? '구직정보' : '구인정보';
+        if (!confirm(`이 게시글을 '${toLabel}' 게시판으로 이동하시겠습니까?`)) return;
+
+        setMovingPostId(String(postId));
+        try {
+            const res = await fetch('/api/admin/data/job-move', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: postId, fromBoard, toBoard }),
+            });
+            const result = await res.json();
+            if (!res.ok) throw new Error(result?.error || '이동에 실패했습니다.');
+            alert(`'${toLabel}' 게시판으로 이동되었습니다.`);
+            if (typeof window !== 'undefined') window.location.reload();
+        } catch (err) {
+            alert(err instanceof Error ? err.message : '게시판 이동 중 오류가 발생했습니다.');
+        } finally {
+            setMovingPostId(null);
+        }
+    };
 
     const getPostStatus = (post: Post): JobRecruitStatus => {
         const key = String(post.id);
@@ -93,7 +122,9 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
         }
     }, [boardCode, managedVisibilityBoard]);
 
-    const handleToggleVisibility = async (field: 'hideDateAndHitsForPublic' | 'hideAuthorForPublic') => {
+    const handleToggleVisibility = async (
+        field: 'hideDateAndHitsForPublic' | 'hideAuthorForPublic' | 'hideJobSeekersForPublic' | 'jobOpeningsAdminOnlyReplies'
+    ) => {
         if (savingVisibility) return;
         const nextVal = !visibility[field];
         setSavingVisibility(true);
@@ -209,6 +240,36 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                 <div className="flex gap-3 md:gap-4 text-gray-400 items-center flex-wrap justify-end">
                     {isAdmin && managedVisibilityBoard && (
                         <>
+                            {isJobOpenings && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleToggleVisibility('jobOpeningsAdminOnlyReplies')}
+                                    disabled={savingVisibility}
+                                    title="구인정보 답변/댓글 작성 권한 전환 (관리자만 vs 전체)"
+                                    className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
+                                        visibility.jobOpeningsAdminOnlyReplies
+                                            ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                                            : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
+                                    }`}
+                                >
+                                    {visibility.jobOpeningsAdminOnlyReplies ? '🔒 댓글 관리자만 작성' : '💬 댓글 전체 허용중'}
+                                </button>
+                            )}
+                            {isJobSeekers && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleToggleVisibility('hideJobSeekersForPublic')}
+                                    disabled={savingVisibility}
+                                    title="구직정보 게시판 공개 여부 전환 (관리자만 보기 vs 전체 공개)"
+                                    className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
+                                        visibility.hideJobSeekersForPublic
+                                            ? 'bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-100'
+                                            : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
+                                    }`}
+                                >
+                                    {visibility.hideJobSeekersForPublic ? '🔒 구직정보 관리자만 보기' : '👁 구직정보 전체 공개중'}
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => handleToggleVisibility('hideAuthorForPublic')}
@@ -305,7 +366,7 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                             {showAuthor && <th className="py-3 w-[100px] hidden md:table-cell">이름</th>}
                             {showDateAndHits && <th className="py-3 w-[120px] hidden md:table-cell">날짜</th>}
                             {showDateAndHits && <th className="py-3 w-[80px] hidden md:table-cell">조회수</th>}
-                            {isAdmin && <th className="py-3 w-[60px]">관리</th>}
+                            {isAdmin && <th className={`py-3 ${isJobBoard ? 'w-[125px]' : 'w-[60px]'}`}>관리</th>}
                         </tr>
                     </thead>
                     <tbody>
@@ -406,7 +467,18 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                                     {showDateAndHits && <td className="py-4 text-gray-500 font-sans hidden md:table-cell">{Number(post.hit) + (dynamicHits[post.id] || 0)}</td>}
                                     {isAdmin && (
                                         <td className="py-4 text-gray-500">
-                                            <div className="flex justify-center gap-2">
+                                            <div className="flex justify-center items-center gap-1.5">
+                                                {isJobBoard && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={movingPostId === String(post.id)}
+                                                        onClick={(e) => handleJobMove(e, post.id)}
+                                                        className="text-[11px] font-bold px-2 py-0.5 rounded border border-sky-300 bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50"
+                                                        title={isJobOpenings ? '구직정보 게시판으로 이동' : '구인정보 게시판으로 이동'}
+                                                    >
+                                                        {isJobOpenings ? '구직이동' : '구인이동'}
+                                                    </button>
+                                                )}
                                                 <button
                                                     onClick={(e) => handleAdminEdit(e, post.id)}
                                                     className="text-gray-400 hover:text-blue-600 transition-colors p-1"

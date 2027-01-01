@@ -2,12 +2,16 @@ export interface BoardVisibilitySettings {
     hideDateAndHitsForPublic: boolean;
     hideAuthorForPublic: boolean;
     hideHomeNewsDateForPublic: boolean;
+    hideJobSeekersForPublic: boolean;
+    jobOpeningsAdminOnlyReplies: boolean;
 }
 
 export const DEFAULT_BOARD_VISIBILITY: BoardVisibilitySettings = {
     hideDateAndHitsForPublic: true,
     hideAuthorForPublic: true,
     hideHomeNewsDateForPublic: true,
+    hideJobSeekersForPublic: true,
+    jobOpeningsAdminOnlyReplies: true,
 };
 
 const JOB_AND_COMMUNITY_BOARDS = new Set([
@@ -44,6 +48,14 @@ export async function fetchBoardVisibilitySettings(): Promise<BoardVisibilitySet
                 typeof data?.hideHomeNewsDateForPublic === 'boolean'
                     ? data.hideHomeNewsDateForPublic
                     : DEFAULT_BOARD_VISIBILITY.hideHomeNewsDateForPublic,
+            hideJobSeekersForPublic:
+                typeof data?.hideJobSeekersForPublic === 'boolean'
+                    ? data.hideJobSeekersForPublic
+                    : DEFAULT_BOARD_VISIBILITY.hideJobSeekersForPublic,
+            jobOpeningsAdminOnlyReplies:
+                typeof data?.jobOpeningsAdminOnlyReplies === 'boolean'
+                    ? data.jobOpeningsAdminOnlyReplies
+                    : DEFAULT_BOARD_VISIBILITY.jobOpeningsAdminOnlyReplies,
         };
     } catch {
         return DEFAULT_BOARD_VISIBILITY;
@@ -67,6 +79,8 @@ export async function saveBoardVisibilitySettings(
         hideDateAndHitsForPublic: Boolean(data?.hideDateAndHitsForPublic),
         hideAuthorForPublic: Boolean(data?.hideAuthorForPublic),
         hideHomeNewsDateForPublic: Boolean(data?.hideHomeNewsDateForPublic),
+        hideJobSeekersForPublic: Boolean(data?.hideJobSeekersForPublic),
+        jobOpeningsAdminOnlyReplies: Boolean(data?.jobOpeningsAdminOnlyReplies),
     };
 }
 

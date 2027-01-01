@@ -199,6 +199,52 @@ export default function SettingsPage() {
                             </span>
                         </label>
                     </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-gray-200 bg-gray-50/70">
+                        <div>
+                            <div className="text-sm font-bold text-gray-800">취업정보 &apos;구직정보&apos; 게시판 숨김 설정</div>
+                            <div className="text-xs text-gray-500 mt-0.5">
+                                상단 메뉴·사이드바·페이지에서 구직정보 게시판을 일반 방문자에게 숨기고 관리자만 볼 수 있도록 설정
+                            </div>
+                        </div>
+                        <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-gray-200 bg-white cursor-pointer select-none flex-shrink-0">
+                            <input
+                                type="checkbox"
+                                checked={boardVisibility.hideJobSeekersForPublic}
+                                disabled={savingBoardMeta}
+                                onChange={(e) =>
+                                    handleUpdateBoardVisibility({ hideJobSeekersForPublic: e.target.checked })
+                                }
+                                className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                            />
+                            <span className="text-sm font-bold text-gray-800">
+                                {boardVisibility.hideJobSeekersForPublic ? '관리자만 보기 (숨김 중)' : '전체 공개'}
+                            </span>
+                        </label>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-gray-200 bg-gray-50/70">
+                        <div>
+                            <div className="text-sm font-bold text-gray-800">구인정보 &apos;답변/댓글&apos; 작성 권한</div>
+                            <div className="text-xs text-gray-500 mt-0.5">
+                                구인정보 게시글 상세 화면에서 답변/댓글 작성을 관리자만 가능하게 하거나 전체 허용으로 설정
+                            </div>
+                        </div>
+                        <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-gray-200 bg-white cursor-pointer select-none flex-shrink-0">
+                            <input
+                                type="checkbox"
+                                checked={boardVisibility.jobOpeningsAdminOnlyReplies}
+                                disabled={savingBoardMeta}
+                                onChange={(e) =>
+                                    handleUpdateBoardVisibility({ jobOpeningsAdminOnlyReplies: e.target.checked })
+                                }
+                                className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                            />
+                            <span className="text-sm font-bold text-gray-800">
+                                {boardVisibility.jobOpeningsAdminOnlyReplies ? '관리자만 작성 가능' : '전체 작성 가능'}
+                            </span>
+                        </label>
+                    </div>
                 </div>
             </div>
 

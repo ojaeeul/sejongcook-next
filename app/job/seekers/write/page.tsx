@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import SuccessModal from "@/components/SuccessModal";
 import JobSidebar from "@/components/JobSidebar";
+import JobSeekersGuard from "@/components/JobSeekersGuard";
 import Editor from "@/components/Editor";
 
 
@@ -362,9 +363,13 @@ export default function JobSeekersWritePage() {
                 <div style={{ width: '250px', flexShrink: 0 }}>
                     <JobSidebar />
                 </div>
-                <Suspense fallback={<div>Loading...</div>}>
-                    <WriteForm />
-                </Suspense>
+                <div style={{ flexGrow: 1, minWidth: 0 }}>
+                    <JobSeekersGuard>
+                        <Suspense fallback={<div>Loading...</div>}>
+                            <WriteForm />
+                        </Suspense>
+                    </JobSeekersGuard>
+                </div>
             </div>
         </div>
     );

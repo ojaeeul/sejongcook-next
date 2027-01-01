@@ -36,6 +36,29 @@ export default function JobOpeningsList() {
     const [confirmModal, setConfirmModal] = useState({ isOpen: false, id: '' as string | number });
     const [successModal, setSuccessModal] = useState({ isOpen: false, message: '' });
     const [savingStatusId, setSavingStatusId] = useState<string | null>(null);
+    const [movingId, setMovingId] = useState<string | null>(null);
+
+    const handleMoveToSeekers = async (id: string | number) => {
+        if (!confirm("이 게시글을 '구직정보' 게시판으로 이동하시겠습니까?")) return;
+        setMovingId(String(id));
+        try {
+            const res = await fetch('/api/admin/data/job-move', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, fromBoard: 'job-openings', toBoard: 'job-seekers' }),
+            });
+            const result = await res.json();
+            if (!res.ok) throw new Error(result?.error || '이동 실패');
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            setData((prev) => prev.filter((item: any) => String(item.id) !== String(id)));
+            setSuccessModal({ isOpen: true, message: '구직정보 게시판으로 이동되었습니다.' });
+        } catch (error) {
+            console.error('Failed to move job opening', error);
+            alert('게시판 이동에 실패했습니다.');
+        } finally {
+            setMovingId(null);
+        }
+    };
 
     const handleStatusChange = async (id: string | number, nextStatus: JobRecruitStatus) => {
         setSavingStatusId(String(id));
@@ -131,6 +154,21 @@ export default function JobOpeningsList() {
         { key: 'author', label: '회사/작성자' },
         { key: 'date', label: '작성일', format: (val: string) => val ? new Date(val).toLocaleDateString('ko-KR') : '-' },
         { key: 'hits', label: '조회수' },
+        {
+            key: 'move',
+            label: '게시판 이동',
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            render: (_val: string, item: any) => (
+                <button
+                    type="button"
+                    disabled={movingId === String(item.id)}
+                    onClick={() => handleMoveToSeekers(item.id)}
+                    className="text-xs font-bold px-2.5 py-1 rounded border border-sky-300 bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                    구직으로 이동
+                </button>
+            )
+        },
     ];
 
     if (loading) return <div className="p-8 text-center text-gray-500">로딩 중...</div>;
@@ -163,7 +201,7 @@ export default function JobOpeningsList() {
             <SuccessModal
                 isOpen={successModal.isOpen}
                 onClose={() => setSuccessModal({ ...successModal, isOpen: false })}
-                title="삭제 완료"
+                title="처리 완료"
                 message={successModal.message}
             />
         </div>
