@@ -4,6 +4,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ScrollNavigator from "@/components/ScrollNavigator";
 import VisitorTracker from "@/components/VisitorTracker";
+import ContentProtectionGuard from "@/components/ContentProtectionGuard";
 
 
 
@@ -160,6 +161,7 @@ export default async function RootLayout({
       </head>
       <body className="antialiased" suppressHydrationWarning>
         <AuthProvider>
+          <ContentProtectionGuard />
           <VisitorTracker />
           <Header initialShowAuthLinks={settings.showAuthLinks} />
           <div id="main-wrapper"><main style={{ minHeight: '600px' }}>

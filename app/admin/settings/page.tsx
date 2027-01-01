@@ -1,8 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Settings, Save, EyeOff } from 'lucide-react';
+import { Settings, Save, EyeOff, ShieldCheck } from 'lucide-react';
 import { fetchBoardMetaVisibility, saveBoardMetaVisibility } from '@/lib/boardVisibility';
+import {
+    ContentProtectionSettings,
+    DEFAULT_CONTENT_PROTECTION,
+    fetchContentProtectionSettings,
+    saveContentProtectionSettings,
+} from '@/lib/contentProtection';
 
 export default function SettingsPage() {
     const [url, setUrl] = useState(() => {
@@ -21,9 +27,33 @@ export default function SettingsPage() {
     const [hideBoardMeta, setHideBoardMeta] = useState(true);
     const [savingBoardMeta, setSavingBoardMeta] = useState(false);
 
+    const [contentProtection, setContentProtection] = useState<ContentProtectionSettings>(
+        DEFAULT_CONTENT_PROTECTION
+    );
+    const [savingProtection, setSavingProtection] = useState(false);
+    const [protectionStatus, setProtectionStatus] = useState('');
+
     useEffect(() => {
         fetchBoardMetaVisibility().then(setHideBoardMeta);
+        fetchContentProtectionSettings().then(setContentProtection);
     }, []);
+
+    const handleUpdateProtection = async (patch: Partial<ContentProtectionSettings>) => {
+        const next = { ...contentProtection, ...patch };
+        setContentProtection(next);
+        setSavingProtection(true);
+        setProtectionStatus('');
+        try {
+            const saved = await saveContentProtectionSettings(next);
+            setContentProtection(saved);
+            setProtectionStatus(saved.enabled ? '보호 기능이 활성화되었습니다.' : '보호 기능이 해제되었습니다.');
+            setTimeout(() => setProtectionStatus(''), 3000);
+        } catch {
+            alert('콘텐츠 보호 설정 저장에 실패했습니다.');
+        } finally {
+            setSavingProtection(false);
+        }
+    };
 
     const handleToggleBoardMeta = async (checked: boolean) => {
         setSavingBoardMeta(true);
@@ -95,6 +125,117 @@ export default function SettingsPage() {
                             {hideBoardMeta ? '관리자만 보기 (숨김 중)' : '전체 공개'}
                         </span>
                     </label>
+                </div>
+            </div>
+
+            <div
+                id="content-protection"
+                className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 mb-6"
+            >
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                    <div>
+                        <h2 className="text-lg font-semibold text-gray-800 border-l-4 border-indigo-600 pl-3 flex items-center gap-2">
+                            <ShieldCheck size={18} className="text-indigo-600" />
+                            홈페이지 복사 · 우클릭 · 캡처/촬영 방지 설정
+                        </h2>
+                        <p className="text-sm text-gray-500 mt-2">
+                            방문자의 마우스 오른쪽 클릭, 텍스트/이미지 복사, 모바일 사진 길게 눌러 저장, 인쇄 및 화면 캡처 시도를 설정하거나 해제할 수 있습니다.
+                        </p>
+                    </div>
+                    <label className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg border border-gray-200 bg-gray-50 cursor-pointer select-none flex-shrink-0">
+                        <input
+                            type="checkbox"
+                            checked={contentProtection.enabled}
+                            disabled={savingProtection}
+                            onChange={(e) => handleUpdateProtection({ enabled: e.target.checked })}
+                            className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                        />
+                        <span className="text-sm font-bold text-gray-800">
+                            {contentProtection.enabled ? '보호 설정됨 (차단 중)' : '보호 해제됨 (허용)'}
+                        </span>
+                    </label>
+                </div>
+
+                <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3 pt-4 border-t border-gray-100">
+                    <label className="flex items-start gap-2.5 p-3 rounded-lg border border-gray-200 bg-gray-50/70 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={contentProtection.blockRightClick}
+                            disabled={savingProtection || !contentProtection.enabled}
+                            onChange={(e) => handleUpdateProtection({ blockRightClick: e.target.checked })}
+                            className="w-4 h-4 mt-0.5 accent-indigo-600 cursor-pointer"
+                        />
+                        <div>
+                            <div className="text-sm font-semibold text-gray-800">오른쪽 마우스 · 모바일 사진 저장 금지</div>
+                            <div className="text-xs text-gray-500 mt-0.5">우클릭 메뉴 및 스마트폰 이미지 길게 누르기 저장 차단</div>
+                        </div>
+                    </label>
+
+                    <label className="flex items-start gap-2.5 p-3 rounded-lg border border-gray-200 bg-gray-50/70 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={contentProtection.blockCopyAndSelect}
+                            disabled={savingProtection || !contentProtection.enabled}
+                            onChange={(e) => handleUpdateProtection({ blockCopyAndSelect: e.target.checked })}
+                            className="w-4 h-4 mt-0.5 accent-indigo-600 cursor-pointer"
+                        />
+                        <div>
+                            <div className="text-sm font-semibold text-gray-800">복사 · 드래그 · 소스보기 단축키 금지</div>
+                            <div className="text-xs text-gray-500 mt-0.5">텍스트 선택/복사(Ctrl+C/Cmd+C), 저장(Ctrl+S), F12 차단</div>
+                        </div>
+                    </label>
+
+                    <label className="flex items-start gap-2.5 p-3 rounded-lg border border-gray-200 bg-gray-50/70 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={contentProtection.blockPrintAndCapture}
+                            disabled={savingProtection || !contentProtection.enabled}
+                            onChange={(e) => handleUpdateProtection({ blockPrintAndCapture: e.target.checked })}
+                            className="w-4 h-4 mt-0.5 accent-indigo-600 cursor-pointer"
+                        />
+                        <div>
+                            <div className="text-sm font-semibold text-gray-800">인쇄(PDF) · 화면 전환 캡처 가림</div>
+                            <div className="text-xs text-gray-500 mt-0.5">인쇄/PrintScreen 차단 및 스마트폰 앱 전환 시 미리보기 가림</div>
+                        </div>
+                    </label>
+
+                    <label className="flex items-start gap-2.5 p-3 rounded-lg border border-gray-200 bg-gray-50/70 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={contentProtection.showWatermark}
+                            disabled={savingProtection || !contentProtection.enabled}
+                            onChange={(e) => handleUpdateProtection({ showWatermark: e.target.checked })}
+                            className="w-4 h-4 mt-0.5 accent-indigo-600 cursor-pointer"
+                        />
+                        <div>
+                            <div className="text-sm font-semibold text-gray-800">화면 보안 워터마크 표시</div>
+                            <div className="text-xs text-gray-500 mt-0.5">화면/사진 위 옅은 학원명·도메인 워터마크 표시 (촬영 억제)</div>
+                        </div>
+                    </label>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-gray-100">
+                    <label className="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={contentProtection.allowForAdmin}
+                            disabled={savingProtection || !contentProtection.enabled}
+                            onChange={(e) => handleUpdateProtection({ allowForAdmin: e.target.checked })}
+                            className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                        />
+                        <span className="font-medium">로그인한 관리자 예외 허용 (본인 작업 시 복사/우클릭 가능)</span>
+                    </label>
+                    {protectionStatus && (
+                        <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+                            {protectionStatus}
+                        </span>
+                    )}
+                </div>
+
+                <div className="mt-4 p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+                    <strong>안내:</strong> 웹 브라우저의 우클릭·드래그 복사·이미지 길게 눌러 저장·인쇄·화면 전환 캡처는 즉시 차단됩니다.
+                    다만, 스마트폰 자체 물리 버튼 스크린샷(전원+볼륨 버튼)이나 다른 휴대폰 카메라로 모니터를 직접 촬영하는 행위는
+                    모든 일반 웹 브라우저 정책상 하드웨어 차단이 불가하므로, 위의 <strong>화면 보안 워터마크</strong>를 함께 켜두시는 것을 권장합니다.
                 </div>
             </div>
 

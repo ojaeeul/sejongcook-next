@@ -218,6 +218,9 @@ export default function AdminDashboard() {
                         <Link href="/admin/settings/bot" className="p-4 bg-amber-50 rounded-lg hover:bg-amber-100 text-center transition-colors">
                             <span className="font-medium text-amber-700">Q&A 봇 설정</span>
                         </Link>
+                        <Link href="/admin/settings#content-protection" className="p-4 bg-slate-100 rounded-lg hover:bg-slate-200 text-center transition-colors">
+                            <span className="font-medium text-slate-800">복사/캡처 방지 설정</span>
+                        </Link>
                         <Link href="/" target="_blank" className="p-4 bg-indigo-50 rounded-lg hover:bg-indigo-100 text-center transition-colors">
                             <span className="font-medium text-indigo-700">사이트 보기</span>
                         </Link>
