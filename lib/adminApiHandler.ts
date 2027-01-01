@@ -290,7 +290,7 @@ export async function handlePost(request: NextRequest, board: string) {
                 delete (newItem as any).hit;
             }
 
-            if (board === 'job-openings') {
+            if (board === 'job-openings' || board === 'notice') {
                 const status = parseJobStatus(newItem.content, body.recruitStatus);
                 newItem.content = applyJobStatusToContent(newItem.content, status);
             }
@@ -454,8 +454,8 @@ export async function handlePut(request: NextRequest, board: string) {
         if (SUPABASE_BOARDS.includes(board)) {
             const { id, title, author, date, hit, hits, content, isNewReply, replyContent, replyAuthor, recruitStatus } = body;
 
-            // Lightweight status-only update for job-openings (safe inline toggle without overwriting other fields)
-            if (board === 'job-openings' && recruitStatus && title === undefined && content === undefined) {
+            // Lightweight status-only update for job-openings and notice (safe inline toggle without overwriting other fields)
+            if ((board === 'job-openings' || board === 'notice') && recruitStatus && title === undefined && content === undefined) {
                 const { data: existingRow, error: fetchErr } = await supabase
                     .from(getSupabaseTableName(board))
                     .select('*')
@@ -488,7 +488,7 @@ export async function handlePut(request: NextRequest, board: string) {
 
             const updateData: any = { title, author, date, content };
 
-            if (board === 'job-openings' && recruitStatus) {
+            if ((board === 'job-openings' || board === 'notice') && recruitStatus) {
                 const nextStatus = parseJobStatus(updateData.content, recruitStatus);
                 updateData.content = applyJobStatusToContent(updateData.content || '', nextStatus);
             }

@@ -43,6 +43,8 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
     const isJobOpenings = boardCode === 'openings';
     const isJobSeekers = boardCode === 'seekers';
     const isJobBoard = isJobOpenings || isJobSeekers;
+    const isRecruitStatusBoard = boardCode === 'openings' || boardCode === 'notice';
+    const statusApiBoard = boardCode === 'notice' ? 'notice' : 'job-openings';
     const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
     const showDateAndHits = !managedVisibilityBoard || isAdmin || !visibility.hideDateAndHitsForPublic;
     const showAuthor = !managedVisibilityBoard || isAdmin || !visibility.hideAuthorForPublic;
@@ -89,7 +91,7 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
         setSavingStatusId(key);
         setStatusOverrides((prev) => ({ ...prev, [key]: nextStatus }));
         try {
-            const res = await fetch('/api/admin/data/job-openings', {
+            const res = await fetch(`/api/admin/data/${statusApiBoard}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id: postId, recruitStatus: nextStatus }),
@@ -121,7 +123,7 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
     }, [boardCode, managedVisibilityBoard]);
 
     // Calculate pagination logic
-    const filteredPosts = isJobOpenings && statusFilter !== 'all'
+    const filteredPosts = isRecruitStatusBoard && statusFilter !== 'all'
         ? posts.filter((p) => getPostStatus(p) === statusFilter)
         : posts;
     const totalPages = Math.ceil(filteredPosts.length / itemsPerPage);
@@ -247,8 +249,8 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                 </div>
             </div>
 
-            {/* Job Openings Status Filter */}
-            {isJobOpenings && (
+            {/* Recruit Status Filter (Job Openings & Notice) */}
+            {isRecruitStatusBoard && (
                 <div className="flex items-center gap-2 mb-3 flex-wrap">
                     {([
                         { key: 'all', label: `전체 (${posts.length})` },
@@ -322,7 +324,7 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
 
                                             <div className="block">
                                                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                                    {isJobOpenings && (
+                                                    {isRecruitStatusBoard && (
                                                         isAdmin ? (
                                                             <select
                                                                 value={getPostStatus(post)}
@@ -356,7 +358,7 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                                                             {post.category}
                                                         </span>
                                                     )}
-                                                    <span className={`font-medium text-[15px] block break-words flex items-center ${isJobOpenings && getPostStatus(post) === 'ended' ? 'text-gray-400' : 'text-gray-700'}`}>
+                                                    <span className={`font-medium text-[15px] block break-words flex items-center ${isRecruitStatusBoard && getPostStatus(post) === 'ended' ? 'text-gray-400' : 'text-gray-700'}`}>
                                                         {post.title.includes("[비밀글]") && <span className="text-amber-600 mr-1" title="비밀글">🔒</span>}
                                                         {post.title.includes("[비밀글]") && !isAdmin && !myPosts.includes(String(post.id)) 
                                                             ? "비밀글로 보호된 게시물입니다." 

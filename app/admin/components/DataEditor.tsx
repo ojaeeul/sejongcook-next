@@ -26,17 +26,18 @@ interface DataEditorProps {
 
 export default function DataEditor({ title, initialData, type, backLink }: DataEditorProps) {
     const router = useRouter();
+    const isRecruitStatusType = type === 'job-openings' || type === 'notice';
     const [formData, setFormData] = useState({
         title: initialData?.title || '',
         author: initialData?.author || 'Admin',
         date: initialData?.date || new Date().toISOString().split('T')[0],
-        content: type === 'job-openings' ? stripJobStatusMarker(initialData?.content || '') : (initialData?.content || ''),
-        recruitStatus: (type === 'job-openings'
+        content: isRecruitStatusType ? stripJobStatusMarker(initialData?.content || '') : (initialData?.content || ''),
+        recruitStatus: (isRecruitStatusType
             ? parseJobStatus(initialData?.content, initialData?.recruitStatus)
             : initialData?.recruitStatus) as JobRecruitStatus | undefined,
         textScale: initialData?.textScale || 1,
         ...initialData,
-        ...(type === 'job-openings'
+        ...(isRecruitStatusType
             ? {
                   content: stripJobStatusMarker(initialData?.content || ''),
                   recruitStatus: parseJobStatus(initialData?.content, initialData?.recruitStatus),
@@ -217,7 +218,7 @@ export default function DataEditor({ title, initialData, type, backLink }: DataE
                             />
                         </div>
 
-                        {type === 'job-openings' && (
+                        {isRecruitStatusType && (
                             <div className="space-y-2">
                                 <label className="text-sm font-medium text-gray-700">모집상태</label>
                                 <select

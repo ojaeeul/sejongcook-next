@@ -1,6 +1,7 @@
 'use client';
 
 import BoardList, { Post } from "@/components/BoardList";
+import { parseJobStatus } from "@/lib/jobStatus";
 import { useEffect, useState } from "react";
 
 export default function NoticePage() {
@@ -10,7 +11,7 @@ export default function NoticePage() {
     useEffect(() => {
         const fetchNotices = async () => {
             try {
-                const url = '/api/admin/data/notice';
+                const url = '/api/admin/data/notice?_t=' + Date.now();
                 const res = await fetch(url);
                 const data = await res.json();
 
@@ -21,13 +22,14 @@ export default function NoticePage() {
                     // Let's assume the JSON keys match standard or map them
                     // If existing JSON has 'writer', map to 'author'. 'date' is usually string.
                     // Let's stick to the JSON's structure or mapped Post interface
-                    const mapped: Post[] = data.map((item: { id?: string | number, idx?: string | number, title: string, author?: string, writer?: string, date?: string, created_at?: string, hit?: string | number, view_count?: string | number, content?: string }) => ({
+                    const mapped: Post[] = data.map((item: { id?: string | number, idx?: string | number, title: string, author?: string, writer?: string, date?: string, created_at?: string, hit?: string | number, view_count?: string | number, content?: string, recruitStatus?: string }) => ({
                         id: item.id || item.idx || 0, // handle distinct id keys
                         title: item.title,
                         author: item.author || item.writer || '관리자',
                         date: item.date || item.created_at || '',
                         hit: item.hit || item.view_count || '0',
-                        content: item.content
+                        content: item.content,
+                        recruitStatus: parseJobStatus(item.content, item.recruitStatus),
                     }));
                     // Sort by date DESCENDING (Newest -> Oldest)
                     mapped.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());

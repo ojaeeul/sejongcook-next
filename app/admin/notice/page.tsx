@@ -7,6 +7,7 @@ import AdminTable from '../components/AdminTable';
 import SuccessModal from '@/components/SuccessModal';
 import ConfirmModal from '@/components/ConfirmModal';
 import { useAdminData } from '@/lib/hooks/useAdminData';
+import { JobRecruitStatus, parseJobStatus } from '@/lib/jobStatus';
 
 interface NoticeItem {
     id: string | number;
@@ -14,6 +15,8 @@ interface NoticeItem {
     author: string;
     date: string;
     hit: string | number;
+    content?: string;
+    recruitStatus?: JobRecruitStatus;
 }
 
 export default function NoticeList() {
@@ -26,6 +29,37 @@ export default function NoticeList() {
 
     const [confirmModal, setConfirmModal] = useState({ isOpen: false, id: '' as string | number });
     const [successModal, setSuccessModal] = useState({ isOpen: false, message: '' });
+    const [savingStatusId, setSavingStatusId] = useState<string | null>(null);
+
+    const handleStatusChange = async (id: string | number, nextStatus: JobRecruitStatus) => {
+        setSavingStatusId(String(id));
+        try {
+            const res = await fetch('/api/admin/data/notice', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, recruitStatus: nextStatus }),
+            });
+            if (!res.ok) throw new Error('Failed to update status');
+            const result = await res.json();
+            if (rawData) {
+                mutate(
+                    rawData.map((item: NoticeItem) =>
+                        String(item.id) === String(id)
+                            ? {
+                                  ...item,
+                                  content: result?.data?.content ?? item.content,
+                                  recruitStatus: nextStatus,
+                              }
+                            : item
+                    )
+                );
+            }
+        } catch {
+            alert('모집상태 변경에 실패했습니다.');
+        } finally {
+            setSavingStatusId(null);
+        }
+    };
 
     const handleDeleteClick = (id: string | number) => {
         setConfirmModal({ isOpen: true, id });
@@ -54,6 +88,28 @@ export default function NoticeList() {
     };
 
     const columns = [
+        {
+            key: 'recruitStatus',
+            label: '상태',
+            render: (_val: string, item: NoticeItem) => {
+                const status = parseJobStatus(item.content, item.recruitStatus);
+                return (
+                    <select
+                        value={status}
+                        disabled={savingStatusId === String(item.id)}
+                        onChange={(e) => handleStatusChange(item.id, e.target.value as JobRecruitStatus)}
+                        className={`text-xs font-bold px-2.5 py-1 rounded-full border outline-none cursor-pointer ${
+                            status === 'recruiting'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                                : 'bg-gray-100 text-gray-600 border-gray-300'
+                        }`}
+                    >
+                        <option value="recruiting">모집중</option>
+                        <option value="ended">종료</option>
+                    </select>
+                );
+            }
+        },
         {
             key: 'title',
             label: '제목',

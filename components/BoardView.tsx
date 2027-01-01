@@ -61,6 +61,8 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
     const isJobOpenings = boardCode === 'openings';
     const isJobSeekers = boardCode === 'seekers';
     const isJobBoard = isJobOpenings || isJobSeekers;
+    const isRecruitStatusBoard = boardCode === 'openings' || boardCode === 'notice';
+    const statusApiBoard = boardCode === 'notice' ? 'notice' : 'job-openings';
     const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
     const showDateAndHits = !managedVisibilityBoard || isAdmin || !visibility.hideDateAndHitsForPublic;
     const showAuthor = !managedVisibilityBoard || isAdmin || !visibility.hideAuthorForPublic;
@@ -96,7 +98,7 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
         const prev = recruitStatus;
         setRecruitStatus(nextStatus);
         try {
-            const res = await fetch('/api/admin/data/job-openings', {
+            const res = await fetch(`/api/admin/data/${statusApiBoard}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id: post.id, recruitStatus: nextStatus }),
@@ -187,7 +189,7 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                     id: post.id,
                     title: editValues.title,
                     content: editValues.content,
-                    ...(isJobOpenings ? { recruitStatus } : {}),
+                    ...(isRecruitStatusBoard ? { recruitStatus } : {}),
                 })
             });
             if (!res.ok) throw new Error('Save failed');
@@ -444,7 +446,7 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                     ) : (
                         <div>
                             <h3 className="text-2xl font-bold text-gray-800 break-words flex items-center gap-2.5 flex-wrap">
-                                {isJobOpenings && (
+                                {isRecruitStatusBoard && (
                                     isAdmin ? (
                                         <select
                                             value={recruitStatus}
