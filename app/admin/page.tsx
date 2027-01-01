@@ -7,6 +7,12 @@ import { useState, useEffect } from 'react';
 
 export default function AdminDashboard() {
     const [visitors, setVisitors] = useState({ today: 0, total: 0 });
+    const [counts, setCounts] = useState({
+        notice: '-',
+        review: '-',
+        jobs: '-',
+        gallery: '-',
+    });
 
     useEffect(() => {
         const fetchVisitors = async () => {
@@ -23,13 +29,33 @@ export default function AdminDashboard() {
                 console.error('Failed to load visitors', e);
             }
         };
+        const fetchCounts = async () => {
+            const safeLen = async (endpoint: string) => {
+                try {
+                    const r = await fetch(`${endpoint}?_t=${Date.now()}`, { cache: 'no-store' });
+                    if (!r.ok) return '-';
+                    const j = await r.json();
+                    return Array.isArray(j) ? String(j.length) : '-';
+                } catch {
+                    return '-';
+                }
+            };
+            const [notice, review, jobs, gallery] = await Promise.all([
+                safeLen('/api/admin/data/notice'),
+                safeLen('/api/admin/data/review'),
+                safeLen('/api/admin/data/job-openings'),
+                safeLen('/api/admin/data/gallery'),
+            ]);
+            setCounts({ notice, review, jobs, gallery });
+        };
         fetchVisitors();
+        fetchCounts();
     }, []);
     const stats = [
-        { name: '총 공지사항', value: '12', icon: FileText, color: 'text-blue-600', bg: 'bg-blue-100', href: '/admin/notice' },
-        { name: '수강후기', value: '8', icon: MessageSquare, color: 'text-emerald-600', bg: 'bg-emerald-100', href: '/admin/review' },
-        { name: '구인구직', value: '5', icon: Briefcase, color: 'text-purple-600', bg: 'bg-purple-100', href: '/admin/job-openings' },
-        { name: '갤러리 이미지', value: '24', icon: ImageIcon, color: 'text-amber-600', bg: 'bg-amber-100', href: '/admin/gallery' },
+        { name: '총 공지사항', value: counts.notice, icon: FileText, color: 'text-blue-600', bg: 'bg-blue-100', href: '/admin/notice' },
+        { name: '수강후기', value: counts.review, icon: MessageSquare, color: 'text-emerald-600', bg: 'bg-emerald-100', href: '/admin/review' },
+        { name: '구인구직', value: counts.jobs, icon: Briefcase, color: 'text-purple-600', bg: 'bg-purple-100', href: '/admin/job-openings' },
+        { name: '갤러리 이미지', value: counts.gallery, icon: ImageIcon, color: 'text-amber-600', bg: 'bg-amber-100', href: '/admin/gallery' },
         { name: '강사 소개', value: '관리', icon: Users, color: 'text-indigo-600', bg: 'bg-indigo-100', href: '/admin/teachers' },
         { name: '문의사항', value: 'Q&A', icon: MessageSquare, color: 'text-cyan-600', bg: 'bg-cyan-100', href: '/admin/qna' },
         { name: '메인 히어로', value: '설정', icon: Wrench, color: 'text-rose-600', bg: 'bg-rose-100', href: '/admin/hero' },

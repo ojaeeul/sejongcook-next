@@ -33,9 +33,9 @@ export default function BakingGalleryPage() {
         const fetchPosts = async () => {
             try {
                 // Use cache buster for latest data
-                const url = '/data/baking_posts.json?_t=' + Date.now();
+                const url = '/api/admin/data/baking?_t=' + Date.now();
 
-                const res = await fetch(url);
+                const res = await fetch(url, { cache: 'no-store' });
                 if (!res.ok) throw new Error('Failed to fetch baking posts');
                 const data = await res.json();
 

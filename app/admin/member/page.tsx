@@ -25,6 +25,7 @@ export default function MemberPage() {
             const items = await res.json();
             const data = Array.isArray(items) && items.length > 0 ? items[0] : items;
             if (data && data.showAuthLinks !== undefined) setShowAuthLinks(data.showAuthLinks);
+            if (data && data.autoApprove !== undefined) setAutoApprove(Boolean(data.autoApprove));
         } catch (error) {
             console.error('Failed to load settings', error);
         }
@@ -35,14 +36,33 @@ export default function MemberPage() {
         setShowAuthLinks(newState); // Optimistic update
         try {
             const url = '/api/admin/data/settings?_t=' + Date.now();
-            await fetch(url, {
+            const res = await fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify([{ id: "1", showAuthLinks: newState }]),
+                body: JSON.stringify([{ id: "1", showAuthLinks: newState, autoApprove }]),
             });
+            if (!res.ok) throw new Error('Failed to save settings');
         } catch {
             console.error('Failed to save settings');
             setShowAuthLinks(!newState); // Revert on error
+            alert('설정 저장에 실패했습니다.');
+        }
+    };
+
+    const toggleAutoApprove = async (checked: boolean) => {
+        const newState = checked;
+        setAutoApprove(newState);
+        try {
+            const url = '/api/admin/data/settings?_t=' + Date.now();
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify([{ id: "1", showAuthLinks, autoApprove: newState }]),
+            });
+            if (!res.ok) throw new Error('Failed to save settings');
+        } catch {
+            setAutoApprove(!newState);
+            alert('자동 승인 설정 저장에 실패했습니다.');
         }
     };
 
@@ -50,11 +70,13 @@ export default function MemberPage() {
         setLoading(true);
         try {
             const url = '/api/admin/data/members?_t=' + Date.now();
-            const res = await fetch(url);
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) throw new Error('Failed to fetch members');
             const json = await res.json();
-            setMembers(json);
+            setMembers(Array.isArray(json) ? json : []);
         } catch (error) {
             console.error('Failed to fetch members', error);
+            setMembers([]);
         } finally {
             setLoading(false);
         }
@@ -68,11 +90,12 @@ export default function MemberPage() {
     const handleSave = async (newData: Member[]) => {
         try {
             const url = '/api/admin/data/members?_t=' + Date.now();
-            await fetch(url, {
+            const res = await fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(newData),
             });
+            if (!res.ok) throw new Error('Failed to save members');
             setMembers(newData);
         } catch {
             alert('저장 실패');
@@ -114,7 +137,7 @@ export default function MemberPage() {
                             type="checkbox"
                             className="sr-only peer"
                             checked={autoApprove}
-                            onChange={(e) => setAutoApprove(e.target.checked)}
+                            onChange={(e) => toggleAutoApprove(e.target.checked)}
                         />
                         <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
                     </label>

@@ -10,8 +10,8 @@ export default function CookingBoardPage() {
     useEffect(() => {
         const fetchPosts = async () => {
             try {
-                const url = '/data/cooking_posts.json?_t=' + Date.now();
-                const res = await fetch(url);
+                const url = '/api/admin/data/cooking?_t=' + Date.now();
+                const res = await fetch(url, { cache: 'no-store' });
                 const data = await res.json();
                 setPosts(data.reverse());
             } catch (e) {

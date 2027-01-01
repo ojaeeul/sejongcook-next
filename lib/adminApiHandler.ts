@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { promises as fs } from 'fs';
 import path from 'path';
 import { supabase } from '@/lib/sejongDataHandler';
 import { applyJobStatusToContent, parseJobStatus } from '@/lib/jobStatus';
+import {
+    getSettingsKeyForBoard,
+    readSupabaseJson,
+    writeSupabaseJson,
+} from '@/lib/supabaseJsonStore';
 import nodemailer from 'nodemailer';
 
 const boardToFileMap: Record<string, string> = {
@@ -182,23 +186,19 @@ function getFilePath(board: string) {
 }
 
 async function readData(board: string) {
-    try {
-        const fileContent = await fs.readFile(getFilePath(board), 'utf8');
-        return JSON.parse(fileContent);
-    } catch (error) {
-        return [];
-    }
+    return readSupabaseJson<any[]>(
+        getSettingsKeyForBoard(board),
+        getFilePath(board),
+        []
+    );
 }
 
 async function writeData(board: string, data: any) {
-    const filePath = getFilePath(board);
-    const dirPath = path.dirname(filePath);
-    try {
-        await fs.access(dirPath);
-    } catch {
-        await fs.mkdir(dirPath, { recursive: true });
-    }
-    await fs.writeFile(filePath, JSON.stringify(data, null, 4), 'utf8');
+    await writeSupabaseJson(
+        getSettingsKeyForBoard(board),
+        data,
+        getFilePath(board)
+    );
 }
 
 export async function handleReplace(request: NextRequest, board: string) {

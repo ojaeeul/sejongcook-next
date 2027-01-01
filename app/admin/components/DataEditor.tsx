@@ -48,54 +48,40 @@ export default function DataEditor({ title, initialData, type, backLink }: DataE
     const [showSuccessModal, setShowSuccessModal] = useState(false);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const onImageUploadBefore = (files: File[], info: object, uploadHandler: (response: any) => void) => {
-        // Use upload.php for handling file uploads (renames to safe ASCII)
-        const isProd = process.env.NODE_ENV === 'production';
-        // Local dev: usually runs on port 3000, PHP on 8000 or similar if separate.
-        // Assuming PHP is served from public/ locally or via a proxy. 
-        // If 'npm run dev' is Next.js only, purely static PHP file won't execute. 
-        // Ideally, in production, /upload.php works. 
-        // In local dev without PHP server, this might fail unless proxied.
-        // However, for verify instructions, we assume User has PHP env or will deploy.
+    const onImageUploadBefore = (files: File[], _info: object, uploadHandler: (response: any) => void) => {
+        const file = files?.[0];
+        if (!file) {
+            uploadHandler({ errorMessage: '업로드할 파일이 없습니다.' });
+            return undefined;
+        }
 
-        const uploadEndpoint = '/upload.php';
+        const uploadForm = new FormData();
+        uploadForm.append('file', file);
 
-        const formData = new FormData();
-        formData.append('file', files[0]);
-
-        fetch(uploadEndpoint, {
+        fetch('/api/admin/upload', {
             method: 'POST',
-            body: formData
+            body: uploadForm
         })
-            .then(res => res.json())
-            .then(data => {
-                if (data.error) {
-                    alert('Upload failed: ' + data.error);
-                    uploadHandler({ errorMessage: data.error });
-                } else {
-                    // Success: SunEditor expects { result: [ { url: ..., name: ... } ] }
-                    uploadHandler(data);
+            .then(async (res) => {
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.error || !data.url) {
+                    const msg = data.error || '이미지 업로드에 실패했습니다.';
+                    alert('업로드 실패: ' + msg);
+                    uploadHandler({ errorMessage: msg });
+                    return;
                 }
+                uploadHandler({
+                    result: [{
+                        url: data.url,
+                        name: file.name,
+                        size: file.size
+                    }]
+                });
             })
-            .catch(err => {
+            .catch((err) => {
                 console.error(err);
-                // Fallback for local dev if PHP not running: mock it
-                if (!isProd) {
-                    console.warn("Local PHP upload failed (likely no PHP server). Mocking success for UI test.");
-                    // Mock success for testing UI flow only
-                    const mockUrl = URL.createObjectURL(files[0]);
-                    uploadHandler({
-                        result: [{
-                            url: mockUrl,
-                            name: files[0].name,
-                            size: files[0].size
-                        }]
-                    });
-                    alert("로컬 개발 환경에서는 PHP가 실행되지 않아 '가상 업로드'로 처리되었습니다. 실제 서버에서는 정상적으로 저장됩니다.");
-                } else {
-                    alert('Upload error. Check network or server.');
-                    uploadHandler({ errorMessage: "Network Error" });
-                }
+                alert('이미지 업로드 중 네트워크 오류가 발생했습니다.');
+                uploadHandler({ errorMessage: 'Network Error' });
             });
 
         return undefined; // mandatory return for this handler

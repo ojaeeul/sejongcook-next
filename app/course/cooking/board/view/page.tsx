@@ -29,8 +29,8 @@ function CookingPostDetailContent() {
                 return;
             }
             try {
-                const url = '/data/cooking_posts.json?_t=?_t=' + Date.now() + Date.now();
-                const res = await fetch(url);
+                const url = '/api/admin/data/cooking?_t=' + Date.now();
+                const res = await fetch(url, { cache: 'no-store' });
                 if (res.ok) {
                     const data: Post[] = await res.json();
                     const found = data.find(p => String(p.id) === String(idx));

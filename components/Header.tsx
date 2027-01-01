@@ -18,7 +18,7 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
 
     useEffect(() => {
         // Fetch global settings on mount to ensure client is in sync if navigation happened
-        fetch('/data/settings.json?_t=' + Date.now(), { cache: 'no-store' })
+        fetch('/api/admin/data/settings?_t=' + Date.now(), { cache: 'no-store' })
             .then(res => {
                 if (!res.ok) throw new Error('Settings fetch failed');
                 return res.json();

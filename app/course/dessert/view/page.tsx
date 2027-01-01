@@ -28,7 +28,7 @@ function DessertPostContent() {
                 return;
             }
             try {
-                const res = await fetch('/data/dessert_posts.json');
+                const res = await fetch('/api/admin/data/dessert?_t=' + Date.now(), { cache: 'no-store' });
                 if (!res.ok) throw new Error('Failed to load data');
                 const data: Post[] = await res.json();
                 const found = data.find(p => p.id === id);

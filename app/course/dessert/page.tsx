@@ -26,8 +26,8 @@ export default function DessertBoardPage() {
     useEffect(() => {
         const fetchPosts = async () => {
             try {
-                const url = '/data/dessert_posts.json?_t=' + Date.now();
-                const res = await fetch(url);
+                const url = '/api/admin/data/dessert?_t=' + Date.now();
+                const res = await fetch(url, { cache: 'no-store' });
                 if (res.ok) {
                     const data: Post[] = await res.json();
 

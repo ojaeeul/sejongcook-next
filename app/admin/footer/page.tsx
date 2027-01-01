@@ -52,11 +52,15 @@ export default function AdminFooterPage() {
                 const payload = [{ id: "1", ...data }];
 
                 const url = '/api/admin/data/footer?_t=' + Date.now();
-                await fetch(url, {
+                const res = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
+                if (!res.ok) {
+                    const errBody = await res.json().catch(() => ({}));
+                    throw new Error(errBody.error || '저장 요청 실패');
+                }
                 alert('저장되었습니다.');
             } catch (error) {
                 alert('저장 실패');

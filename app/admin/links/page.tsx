@@ -51,12 +51,19 @@ export default function LinksList() {
         setShowAuthLinks(checked);
         try {
             const url = '/api/admin/data/settings?_t=' + Date.now();
-            await fetch(url, {
+            const existingRes = await fetch(url, { cache: 'no-store' });
+            const existingJson = existingRes.ok ? await existingRes.json() : [];
+            const existingObj = Array.isArray(existingJson) && existingJson.length > 0 ? existingJson[0] : (existingJson && typeof existingJson === 'object' ? existingJson : {});
+            const res = await fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify([{ id: "1", showAuthLinks: checked }]),
+                body: JSON.stringify([{ ...existingObj, id: "1", showAuthLinks: checked }]),
             });
+            if (!res.ok) {
+                throw new Error('Failed to save settings');
+            }
         } catch {
+            setShowAuthLinks(!checked);
             alert('설정 저장 실패');
         }
     };
