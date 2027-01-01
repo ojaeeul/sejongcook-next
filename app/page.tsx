@@ -303,12 +303,105 @@ export default function Home() {
       </section >
 
       {/* Modern Quick Links Grid */}
-      < section className="modern-container" >
-        <div className="section-header" data-animate="">
-          <h2 className="section-title">김포 요리학원만의 체계적인 교육과정</h2>
-          <p className="section-desc">세종요리제과학원에서는 기초부터 심화까지, 당신에게 딱 맞는 커리큘럼을 제공합니다.</p>
-        </div>
+      <section className="modern-container" style={{ paddingTop: '44px', paddingBottom: '80px' }}>
+        {/* 4 Quick Action Icon Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-5 mb-11">
+          {/* 1. 카카오톡상담 */}
+          <a
+            href="https://open.kakao.com/o/gw4q3s9h"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex items-center gap-3.5 md:gap-4 bg-white border border-gray-200/90 rounded-2xl px-4 py-4 md:px-5 md:py-5 shadow-sm hover:shadow-md hover:-translate-y-1 hover:border-amber-400 transition-all duration-200"
+            style={{ textDecoration: 'none' }}
+          >
+            <div className="w-11 h-11 md:w-12 md:h-12 rounded-xl bg-[#FEE500] text-[#3A1D1D] flex items-center justify-center flex-shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="#3A1D1D" stroke="none">
+                <path d="M12 3C6.477 3 2 6.477 2 10.765c0 2.752 1.825 5.167 4.573 6.535-.199.742-.72 2.69-.824 3.106-.128.515.188.508.396.37.163-.109 2.594-1.76 3.643-2.473.713.105 1.454.162 2.212.162 5.523 0 10-3.477 10-7.765S17.523 3 12 3z" />
+              </svg>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm md:text-[15px] font-extrabold text-gray-900 group-hover:text-amber-700 transition-colors truncate">
+                카카오톡상담
+              </div>
+              <div className="text-[11px] md:text-xs text-gray-500 mt-0.5 truncate">
+                1:1 실시간 빠른 상담
+              </div>
+            </div>
+            <span className="hidden sm:inline-flex text-gray-300 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all font-bold text-lg">›</span>
+          </a>
 
+          {/* 2. 시간표조회 */}
+          <Link
+            href="/info/timetable"
+            className="group flex items-center gap-3.5 md:gap-4 bg-white border border-gray-200/90 rounded-2xl px-4 py-4 md:px-5 md:py-5 shadow-sm hover:shadow-md hover:-translate-y-1 hover:border-amber-400 transition-all duration-200"
+            style={{ textDecoration: 'none' }}
+          >
+            <div className="w-11 h-11 md:w-12 md:h-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+                <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" />
+              </svg>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm md:text-[15px] font-extrabold text-gray-900 group-hover:text-amber-700 transition-colors truncate">
+                시간표조회
+              </div>
+              <div className="text-[11px] md:text-xs text-gray-500 mt-0.5 truncate">
+                과정별 개강·수업 시간
+              </div>
+            </div>
+            <span className="hidden sm:inline-flex text-gray-300 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all font-bold text-lg">›</span>
+          </Link>
+
+          {/* 3. 학원위치조회 */}
+          <Link
+            href="/intro/location"
+            className="group flex items-center gap-3.5 md:gap-4 bg-white border border-gray-200/90 rounded-2xl px-4 py-4 md:px-5 md:py-5 shadow-sm hover:shadow-md hover:-translate-y-1 hover:border-sky-400 transition-all duration-200"
+            style={{ textDecoration: 'none' }}
+          >
+            <div className="w-11 h-11 md:w-12 md:h-12 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm md:text-[15px] font-extrabold text-gray-900 group-hover:text-sky-700 transition-colors truncate">
+                학원위치조회
+              </div>
+              <div className="text-[11px] md:text-xs text-gray-500 mt-0.5 truncate">
+                김포 사우동 오시는 길
+              </div>
+            </div>
+            <span className="hidden sm:inline-flex text-gray-300 group-hover:text-sky-500 group-hover:translate-x-0.5 transition-all font-bold text-lg">›</span>
+          </Link>
+
+          {/* 4. 온라인 상담신청 */}
+          <Link
+            href="/inquiry"
+            className="group flex items-center gap-3.5 md:gap-4 bg-[#1c2638] hover:bg-[#111927] border border-[#1c2638] rounded-2xl px-4 py-4 md:px-5 md:py-5 shadow-md hover:shadow-lg hover:-translate-y-1 transition-all duration-200"
+            style={{ textDecoration: 'none', color: '#ffffff' }}
+          >
+            <div className="w-11 h-11 md:w-12 md:h-12 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/30 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+              </svg>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm md:text-[15px] font-extrabold truncate" style={{ color: '#ffffff' }}>
+                온라인 상담신청
+              </div>
+              <div className="text-[11px] md:text-xs mt-0.5 truncate" style={{ color: '#cbd5e1' }}>
+                수강료·자격증 간편 문의
+              </div>
+            </div>
+            <span className="hidden sm:inline-flex group-hover:translate-x-0.5 transition-all font-bold text-lg" style={{ color: '#fbbf24' }}>›</span>
+          </Link>
+        </div>
 
         <div className="card-grid-3">
           {/* Card 1 */}
