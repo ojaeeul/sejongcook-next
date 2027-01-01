@@ -527,22 +527,23 @@ export async function handlePut(request: NextRequest, board: string) {
                 updateData.hit = String(hit || hits || "0");
             }
 
-            if (board === 'job-openings' && isNewReply && replyAuthor === '작성자') {
+            if ((board === 'job-openings' || board === 'notice') && isNewReply && replyAuthor === '작성자') {
                 try {
                     const { data: visRow } = await supabase
                         .from('settings')
                         .select('value')
                         .eq('key', 'board_meta_visibility')
                         .maybeSingle();
+                    const settingKey = board === 'notice' ? 'noticeAdminOnlyReplies' : 'jobOpeningsAdminOnlyReplies';
                     const adminOnlyReplies =
-                        typeof visRow?.value?.jobOpeningsAdminOnlyReplies === 'boolean'
-                            ? visRow.value.jobOpeningsAdminOnlyReplies
+                        typeof visRow?.value?.[settingKey] === 'boolean'
+                            ? visRow.value[settingKey]
                             : true;
                     if (adminOnlyReplies) {
                         return NextResponse.json(
                             {
                                 success: false,
-                                error: '구인정보 답변/댓글은 관리자만 작성할 수 있습니다.',
+                                error: `${board === 'notice' ? '공지사항' : '구인정보'} 답변/댓글은 관리자만 작성할 수 있습니다.`,
                             },
                             { status: 403 }
                         );

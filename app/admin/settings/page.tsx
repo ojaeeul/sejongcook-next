@@ -245,6 +245,29 @@ export default function SettingsPage() {
                             </span>
                         </label>
                     </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-gray-200 bg-gray-50/70">
+                        <div>
+                            <div className="text-sm font-bold text-gray-800">공지사항 &apos;답변/댓글&apos; 표시 설정</div>
+                            <div className="text-xs text-gray-500 mt-0.5">
+                                공지사항 게시글 상세 화면의 답변/댓글 영역을 숨겨 관리자만 보이도록 하거나 전체 공개로 설정
+                            </div>
+                        </div>
+                        <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-gray-200 bg-white cursor-pointer select-none flex-shrink-0">
+                            <input
+                                type="checkbox"
+                                checked={boardVisibility.noticeAdminOnlyReplies}
+                                disabled={savingBoardMeta}
+                                onChange={(e) =>
+                                    handleUpdateBoardVisibility({ noticeAdminOnlyReplies: e.target.checked })
+                                }
+                                className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                            />
+                            <span className="text-sm font-bold text-gray-800">
+                                {boardVisibility.noticeAdminOnlyReplies ? '관리자만 보기 (숨김 중)' : '전체 공개'}
+                            </span>
+                        </label>
+                    </div>
                 </div>
             </div>
 

@@ -561,12 +561,16 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                 )}
             </div>
 
-            {/* Reply Section (Visible only for Q&A/Job Openings/Review or Admins; hidden on openings when admin-only) */}
+            {/* Reply Section (Visible only for Q&A/Job Openings/Review/Notice or Admins; hidden on openings/notice when admin-only) */}
             {(() => {
+                const isNoticeBoard = boardCode === 'notice';
                 if (isJobOpenings && visibility.jobOpeningsAdminOnlyReplies && !isAdmin) return null;
-                const isPublicReplyBoard = ['qna', 'openings', 'review'].includes(boardCode);
+                if (isNoticeBoard && visibility.noticeAdminOnlyReplies && !isAdmin) return null;
+                const isPublicReplyBoard = ['qna', 'openings', 'review', 'notice'].includes(boardCode);
                 if (!isPublicReplyBoard && !isAdmin) return null;
-                const canWriteReply = !isJobOpenings || isAdmin || !visibility.jobOpeningsAdminOnlyReplies;
+                const canWriteReply =
+                    (!isJobOpenings || isAdmin || !visibility.jobOpeningsAdminOnlyReplies) &&
+                    (!isNoticeBoard || isAdmin || !visibility.noticeAdminOnlyReplies);
 
                 return (
                     <div className="mt-8 bg-gray-50 p-6 rounded-lg border border-gray-200">

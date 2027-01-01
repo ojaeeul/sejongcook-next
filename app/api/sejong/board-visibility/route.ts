@@ -9,6 +9,7 @@ const DEFAULT_VALUE = {
     hideHomeNewsDateForPublic: true,
     hideJobSeekersForPublic: true,
     jobOpeningsAdminOnlyReplies: true,
+    noticeAdminOnlyReplies: true,
 };
 
 function normalizeSettings(raw: unknown) {
@@ -34,6 +35,10 @@ function normalizeSettings(raw: unknown) {
             typeof val.jobOpeningsAdminOnlyReplies === 'boolean'
                 ? val.jobOpeningsAdminOnlyReplies
                 : DEFAULT_VALUE.jobOpeningsAdminOnlyReplies,
+        noticeAdminOnlyReplies:
+            typeof val.noticeAdminOnlyReplies === 'boolean'
+                ? val.noticeAdminOnlyReplies
+                : DEFAULT_VALUE.noticeAdminOnlyReplies,
     };
 }
 
@@ -91,6 +96,10 @@ export async function POST(req: NextRequest) {
                 typeof body?.jobOpeningsAdminOnlyReplies === 'boolean'
                     ? body.jobOpeningsAdminOnlyReplies
                     : current.jobOpeningsAdminOnlyReplies,
+            noticeAdminOnlyReplies:
+                typeof body?.noticeAdminOnlyReplies === 'boolean'
+                    ? body.noticeAdminOnlyReplies
+                    : current.noticeAdminOnlyReplies,
         };
 
         const { error } = await supabase
