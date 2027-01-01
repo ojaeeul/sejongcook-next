@@ -475,7 +475,7 @@ export default function Home() {
                 <Link href="/preview" className="more-link" style={{ color: '#f5a623', fontSize: '0.9rem', fontWeight: 600 }}>전체보기</Link>
               </div>
               <ul className="latest-list space-y-3">
-                {previewData.slice(0, 5).map(item => (
+                {previewData.slice(0, 6).map(item => (
                   <li key={item.id} className="flex justify-between items-center group cursor-pointer" style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '10px' }}>
                     <Link href={item.link || `/preview/view?id=${item.id}`} className="text-gray-700 hover:text-[#f5a623] transition-colors truncate flex-1 text-sm font-medium block">
                       {item.title}
