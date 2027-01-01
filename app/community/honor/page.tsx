@@ -8,7 +8,6 @@ import {
     BoardVisibilitySettings,
     DEFAULT_BOARD_VISIBILITY,
     fetchBoardVisibilitySettings,
-    saveBoardVisibilitySettings,
 } from '@/lib/boardVisibility';
 import initialHonorData from '../../../public/data/honor_data.json';
 
@@ -34,26 +33,12 @@ export default function HonorPage() {
 
     const [sortOption, setSortOption] = useState<'date' | 'stars'>('date');
     const [visibility, setVisibility] = useState<BoardVisibilitySettings>(DEFAULT_BOARD_VISIBILITY);
-    const [savingVisibility, setSavingVisibility] = useState(false);
     const showDateAndHits = isAdmin || !visibility.hideDateAndHitsForPublic;
     const showAuthor = isAdmin || !visibility.hideAuthorForPublic;
 
     useEffect(() => {
         fetchBoardVisibilitySettings().then(setVisibility);
     }, []);
-
-    const handleToggleVisibility = async (field: 'hideDateAndHitsForPublic' | 'hideAuthorForPublic') => {
-        if (savingVisibility) return;
-        setSavingVisibility(true);
-        try {
-            const saved = await saveBoardVisibilitySettings({ [field]: !visibility[field] });
-            setVisibility(saved);
-        } catch {
-            alert('설정 저장에 실패했습니다.');
-        } finally {
-            setSavingVisibility(false);
-        }
-    };
 
     const maskName = (name: string) => {
         if (!name) return '게스트';
@@ -120,34 +105,6 @@ export default function HonorPage() {
                 <div>
                     <h1 className="text-2xl font-bold text-black">명예의 전당</h1>
                 </div>
-                {isAdmin && (
-                    <div className="flex flex-wrap gap-2">
-                        <button
-                            type="button"
-                            onClick={() => handleToggleVisibility('hideAuthorForPublic')}
-                            disabled={savingVisibility}
-                            className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
-                                visibility.hideAuthorForPublic
-                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100'
-                                    : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
-                            }`}
-                        >
-                            {visibility.hideAuthorForPublic ? '🔒 이름 관리자만 보기' : '👁 이름 전체 공개중'}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => handleToggleVisibility('hideDateAndHitsForPublic')}
-                            disabled={savingVisibility}
-                            className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
-                                visibility.hideDateAndHitsForPublic
-                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100'
-                                    : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
-                            }`}
-                        >
-                            {visibility.hideDateAndHitsForPublic ? '🔒 날짜·조회수 관리자만 보기' : '👁 날짜·조회수 전체 공개중'}
-                        </button>
-                    </div>
-                )}
             </div>
 
             <div className="flex flex-wrap justify-between items-center gap-2 mb-3">

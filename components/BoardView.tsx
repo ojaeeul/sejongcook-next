@@ -12,7 +12,6 @@ import {
     DEFAULT_BOARD_VISIBILITY,
     isJobOrCommunityBoard,
     fetchBoardVisibilitySettings,
-    saveBoardVisibilitySettings,
 } from "@/lib/boardVisibility";
 import { JobRecruitStatus, parseJobStatus, applyJobStatusToContent } from "@/lib/jobStatus";
 
@@ -58,7 +57,6 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
         parseJobStatus(initialPost.content)
     );
     const [savingStatus, setSavingStatus] = useState(false);
-    const [savingReplyPolicy, setSavingReplyPolicy] = useState(false);
     const [movingBoard, setMovingBoard] = useState(false);
     const isJobOpenings = boardCode === 'openings';
     const isJobSeekers = boardCode === 'seekers';
@@ -66,21 +64,6 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
     const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
     const showDateAndHits = !managedVisibilityBoard || isAdmin || !visibility.hideDateAndHitsForPublic;
     const showAuthor = !managedVisibilityBoard || isAdmin || !visibility.hideAuthorForPublic;
-
-    const handleToggleOpeningsReplyPolicy = async () => {
-        if (savingReplyPolicy) return;
-        setSavingReplyPolicy(true);
-        try {
-            const saved = await saveBoardVisibilitySettings({
-                jobOpeningsAdminOnlyReplies: !visibility.jobOpeningsAdminOnlyReplies,
-            });
-            setVisibility(saved);
-        } catch {
-            alert('답변/댓글 권한 설정 저장에 실패했습니다.');
-        } finally {
-            setSavingReplyPolicy(false);
-        }
-    };
 
     const handleMoveJobBoard = async () => {
         if (!isJobBoard || movingBoard) return;
@@ -586,26 +569,10 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
 
                 return (
                     <div className="mt-8 bg-gray-50 p-6 rounded-lg border border-gray-200">
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                            <h4 className="font-bold text-lg text-gray-800 flex items-center gap-2">
-                                답변/댓글
-                                <span className="text-amber-600 text-sm font-normal">({replies.length})</span>
-                            </h4>
-                            {isAdmin && isJobOpenings && (
-                                <button
-                                    type="button"
-                                    onClick={handleToggleOpeningsReplyPolicy}
-                                    disabled={savingReplyPolicy}
-                                    className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
-                                        visibility.jobOpeningsAdminOnlyReplies
-                                            ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-                                            : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-100'
-                                    }`}
-                                >
-                                    {visibility.jobOpeningsAdminOnlyReplies ? '🔒 댓글 관리자만 작성 (클릭 시 전체 허용)' : '💬 댓글 전체 허용중 (클릭 시 관리자만)'}
-                                </button>
-                            )}
-                        </div>
+                        <h4 className="font-bold text-lg mb-4 text-gray-800 flex items-center gap-2">
+                            답변/댓글
+                            <span className="text-amber-600 text-sm font-normal">({replies.length})</span>
+                        </h4>
 
                         {/* Reply List */}
                         <div className="space-y-4 mb-6">

@@ -24,7 +24,6 @@ import {
     DEFAULT_BOARD_VISIBILITY,
     isJobOrCommunityBoard,
     fetchBoardVisibilitySettings,
-    saveBoardVisibilitySettings,
 } from "@/lib/boardVisibility";
 import { JobRecruitStatus, parseJobStatus } from "@/lib/jobStatus";
 
@@ -36,7 +35,6 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
     const [myPosts, setMyPosts] = useState<string[]>([]);
     const [dynamicHits, setDynamicHits] = useState<Record<string, number>>({});
     const [visibility, setVisibility] = useState<BoardVisibilitySettings>(DEFAULT_BOARD_VISIBILITY);
-    const [savingVisibility, setSavingVisibility] = useState(false);
     const [statusOverrides, setStatusOverrides] = useState<Record<string, JobRecruitStatus>>({});
     const [statusFilter, setStatusFilter] = useState<'all' | JobRecruitStatus>('all');
     const [savingStatusId, setSavingStatusId] = useState<string | null>(null);
@@ -121,22 +119,6 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
             fetchBoardVisibilitySettings().then(setVisibility);
         }
     }, [boardCode, managedVisibilityBoard]);
-
-    const handleToggleVisibility = async (
-        field: 'hideDateAndHitsForPublic' | 'hideAuthorForPublic' | 'hideJobSeekersForPublic' | 'jobOpeningsAdminOnlyReplies'
-    ) => {
-        if (savingVisibility) return;
-        const nextVal = !visibility[field];
-        setSavingVisibility(true);
-        try {
-            const saved = await saveBoardVisibilitySettings({ [field]: nextVal });
-            setVisibility(saved);
-        } catch {
-            alert('설정 저장에 실패했습니다.');
-        } finally {
-            setSavingVisibility(false);
-        }
-    };
 
     // Calculate pagination logic
     const filteredPosts = isJobOpenings && statusFilter !== 'all'
@@ -238,66 +220,6 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                 </div>
                 {/* Search, Write, and Limit Selector */}
                 <div className="flex gap-3 md:gap-4 text-gray-400 items-center flex-wrap justify-end">
-                    {isAdmin && managedVisibilityBoard && (
-                        <>
-                            {isJobOpenings && (
-                                <button
-                                    type="button"
-                                    onClick={() => handleToggleVisibility('jobOpeningsAdminOnlyReplies')}
-                                    disabled={savingVisibility}
-                                    title="구인정보 답변/댓글 작성 권한 전환 (관리자만 vs 전체)"
-                                    className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
-                                        visibility.jobOpeningsAdminOnlyReplies
-                                            ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-                                            : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
-                                    }`}
-                                >
-                                    {visibility.jobOpeningsAdminOnlyReplies ? '🔒 댓글 관리자만 작성' : '💬 댓글 전체 허용중'}
-                                </button>
-                            )}
-                            {isJobSeekers && (
-                                <button
-                                    type="button"
-                                    onClick={() => handleToggleVisibility('hideJobSeekersForPublic')}
-                                    disabled={savingVisibility}
-                                    title="구직정보 게시판 공개 여부 전환 (관리자만 보기 vs 전체 공개)"
-                                    className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
-                                        visibility.hideJobSeekersForPublic
-                                            ? 'bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-100'
-                                            : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
-                                    }`}
-                                >
-                                    {visibility.hideJobSeekersForPublic ? '🔒 구직정보 관리자만 보기' : '👁 구직정보 전체 공개중'}
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => handleToggleVisibility('hideAuthorForPublic')}
-                                disabled={savingVisibility}
-                                title="취업정보·커뮤니티 모든 게시판의 이름(작성자) 공개 여부 전환"
-                                className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
-                                    visibility.hideAuthorForPublic
-                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100'
-                                        : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
-                                }`}
-                            >
-                                {visibility.hideAuthorForPublic ? '🔒 이름 관리자만 보기' : '👁 이름 전체 공개중'}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleToggleVisibility('hideDateAndHitsForPublic')}
-                                disabled={savingVisibility}
-                                title="취업정보·커뮤니티 모든 게시판의 날짜/조회수 공개 여부 전환"
-                                className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
-                                    visibility.hideDateAndHitsForPublic
-                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100'
-                                        : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
-                                }`}
-                            >
-                                {visibility.hideDateAndHitsForPublic ? '🔒 날짜·조회수 관리자만 보기' : '👁 날짜·조회수 전체 공개중'}
-                            </button>
-                        </>
-                    )}
                     <select
                         value={itemsPerPage}
                         onChange={handleItemsPerPageChange}

@@ -13,7 +13,6 @@ import { useAuth } from "@/context/AuthContext";
 import {
   DEFAULT_BOARD_VISIBILITY,
   fetchBoardVisibilitySettings,
-  saveBoardVisibilitySettings,
 } from "@/lib/boardVisibility";
 import { JobRecruitStatus, parseJobStatus } from "@/lib/jobStatus";
 
@@ -80,24 +79,8 @@ export default function Home() {
   const [hideHomeNewsDateForPublic, setHideHomeNewsDateForPublic] = useState(
     DEFAULT_BOARD_VISIBILITY.hideHomeNewsDateForPublic
   );
-  const [savingHomeNewsDate, setSavingHomeNewsDate] = useState(false);
 
   const showHomeNewsDate = isAdmin || !hideHomeNewsDateForPublic;
-
-  const handleToggleHomeNewsDate = async () => {
-    if (savingHomeNewsDate) return;
-    setSavingHomeNewsDate(true);
-    try {
-      const saved = await saveBoardVisibilitySettings({
-        hideHomeNewsDateForPublic: !hideHomeNewsDateForPublic,
-      });
-      setHideHomeNewsDateForPublic(saved.hideHomeNewsDateForPublic);
-    } catch {
-      alert('날짜 표시 설정 저장에 실패했습니다.');
-    } finally {
-      setSavingHomeNewsDate(false);
-    }
-  };
 
   useEffect(() => {
     // Optional: Re-fetch to get any admin updates since build
@@ -446,23 +429,6 @@ export default function Home() {
           <div style={{ textAlign: 'center', marginBottom: '50px' }}>
             <h2 style={{ fontSize: '2.5rem', fontWeight: 800, color: '#1a1a1a', marginBottom: '15px' }}>새로운 소식</h2>
             <p style={{ fontSize: '1.1rem', color: '#666' }}>김포요리학원 세종요리제과기술학원의 새로운 소식입니다.</p>
-            {isAdmin && (
-              <div style={{ marginTop: '14px' }}>
-                <button
-                  type="button"
-                  onClick={handleToggleHomeNewsDate}
-                  disabled={savingHomeNewsDate}
-                  title="새로운 소식 날짜 공개 여부 전환 (관리자 설정)"
-                  className={`text-xs font-bold px-3 py-1.5 rounded-full border transition-colors cursor-pointer ${
-                    hideHomeNewsDateForPublic
-                      ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100'
-                      : 'bg-white/90 text-gray-700 border-gray-300 hover:bg-gray-100'
-                  }`}
-                >
-                  {hideHomeNewsDateForPublic ? '🔒 날짜 관리자만 보기 (클릭 시 전체 공개)' : '👁 날짜 전체 공개중 (클릭 시 관리자만 보기)'}
-                </button>
-              </div>
-            )}
           </div>
 
           <div className="updates-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px', minHeight: '300px' }}>
