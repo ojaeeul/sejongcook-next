@@ -27,7 +27,31 @@ export default function MainPopup() {
     const [popups, setPopups] = useState<Popup[]>([]);
     // Prevent hydration mismatch by waiting for mount
     const [mounted, setMounted] = useState(false);
+    const [headerOffset, setHeaderOffset] = useState<number>(131);
     const pathname = usePathname();
+
+    useEffect(() => {
+        const updateHeaderOffset = () => {
+            const headerEl = document.querySelector('header');
+            const isDesktop = window.innerWidth >= 1024;
+            if (headerEl) {
+                const rect = headerEl.getBoundingClientRect();
+                // Keep popup cleanly below the yellow nav bar (50px sticky on desktop)
+                const minSticky = isDesktop ? 50 : 0;
+                setHeaderOffset(Math.max(minSticky, Math.ceil(rect.bottom)));
+            } else {
+                setHeaderOffset(isDesktop ? 131 : 81);
+            }
+        };
+
+        updateHeaderOffset();
+        window.addEventListener('resize', updateHeaderOffset);
+        window.addEventListener('scroll', updateHeaderOffset, { passive: true });
+        return () => {
+            window.removeEventListener('resize', updateHeaderOffset);
+            window.removeEventListener('scroll', updateHeaderOffset);
+        };
+    }, []);
 
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -80,45 +104,42 @@ export default function MainPopup() {
             <style dangerouslySetInnerHTML={{__html: `
                 .popup-wrapper {
                     position: fixed;
-                    inset: 0;
+                    top: var(--popup-top-offset, 131px);
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
                     z-index: 9999;
                     pointer-events: none;
                     display: grid;
-                    place-items: center;
-                    padding: 1rem;
+                    align-items: start;
+                    justify-items: center;
+                    padding: 12px 16px 16px;
                 }
                 .popup-container-responsive {
                     grid-area: 1 / 1;
                     pointer-events: auto;
                     position: relative !important;
-                    width: 90vw !important;
+                    width: min(var(--popup-width), 92vw, calc((100dvh - var(--popup-top-offset, 131px) - 28px) * var(--popup-aspect-ratio))) !important;
                     max-width: var(--popup-width) !important;
                     height: auto !important;
                     aspect-ratio: var(--popup-aspect-ratio) !important;
-                    max-height: 90vh !important;
+                    max-height: calc(100dvh - var(--popup-top-offset, 131px) - 28px) !important;
                     display: flex !important;
                     flex-direction: column !important;
                     flex-shrink: 0;
                 }
                 .popup-image-mode {
                     height: auto !important;
-                    max-width: min(var(--popup-width), 90vw, calc((90vh - 40px) * var(--popup-aspect-ratio))) !important;
-                }
-                @media (min-width: 1024px) {
-                    .popup-container-responsive {
-                        width: var(--popup-width) !important;
-                        height: var(--popup-height) !important;
-                        max-height: 90vh !important;
-                    }
-                    .popup-image-mode {
-                        max-width: min(var(--popup-width), calc((90vh - 40px) * var(--popup-aspect-ratio))) !important;
-                    }
+                    aspect-ratio: auto !important;
+                    width: min(var(--popup-width), 92vw, calc((100dvh - var(--popup-top-offset, 131px) - 68px) * var(--popup-aspect-ratio))) !important;
+                    max-width: min(var(--popup-width), 92vw, calc((100dvh - var(--popup-top-offset, 131px) - 68px) * var(--popup-aspect-ratio))) !important;
                 }
             `}} />
             
-            {/* Backdrop for drawing attention to the popup first */}
+            {/* Backdrop starting right below the yellow navigation bar so header stays bright and clickable */}
             <div 
-                className="fixed inset-0 z-[9998] bg-black/50 transition-opacity" 
+                className="fixed left-0 right-0 bottom-0 z-[9998] bg-black/50 transition-opacity"
+                style={{ top: `${headerOffset}px` }}
                 aria-hidden="true" 
                 onClick={() => {
                     if (popups.length > 0) {
@@ -127,7 +148,10 @@ export default function MainPopup() {
                 }}
             />
 
-            <div className="popup-wrapper">
+            <div
+                className="popup-wrapper"
+                style={{ '--popup-top-offset': `${headerOffset}px` } as React.CSSProperties}
+            >
                 {popups.length > 0 && [popups[0]].map((popup, index) => (
                     <div
                         key={popup.id}
