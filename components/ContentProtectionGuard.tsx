@@ -213,12 +213,16 @@ export default function ContentProtectionGuard() {
             }
         };
 
+        window.addEventListener('contextmenu', handleContextMenu, { capture: true });
         document.addEventListener('contextmenu', handleContextMenu, { capture: true });
+        window.addEventListener('dragstart', handleDragStart, { capture: true });
         document.addEventListener('dragstart', handleDragStart, { capture: true });
         document.addEventListener('selectstart', handleSelectStart, { capture: true });
+        window.addEventListener('copy', handleCopyOrCut, { capture: true });
         document.addEventListener('copy', handleCopyOrCut, { capture: true });
+        window.addEventListener('cut', handleCopyOrCut, { capture: true });
         document.addEventListener('cut', handleCopyOrCut, { capture: true });
-        document.addEventListener('keydown', handleKeyDown, { capture: true });
+        window.addEventListener('keydown', handleKeyDown, { capture: true });
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
         return () => {
@@ -227,12 +231,16 @@ export default function ContentProtectionGuard() {
                 'sejong-protect-touch-callout',
                 'sejong-protect-print'
             );
+            window.removeEventListener('contextmenu', handleContextMenu, { capture: true });
             document.removeEventListener('contextmenu', handleContextMenu, { capture: true });
+            window.removeEventListener('dragstart', handleDragStart, { capture: true });
             document.removeEventListener('dragstart', handleDragStart, { capture: true });
             document.removeEventListener('selectstart', handleSelectStart, { capture: true });
+            window.removeEventListener('copy', handleCopyOrCut, { capture: true });
             document.removeEventListener('copy', handleCopyOrCut, { capture: true });
+            window.removeEventListener('cut', handleCopyOrCut, { capture: true });
             document.removeEventListener('cut', handleCopyOrCut, { capture: true });
-            document.removeEventListener('keydown', handleKeyDown, { capture: true });
+            window.removeEventListener('keydown', handleKeyDown, { capture: true });
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
     }, [

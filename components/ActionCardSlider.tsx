@@ -61,6 +61,7 @@ function ActionCardSlider({
                         fill
                         priority={index === 0}
                         quality={75}
+                        draggable={false}
                         className="object-cover"
                         style={imgStyle}
                         onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
@@ -71,6 +72,7 @@ function ActionCardSlider({
                     />
                 </div>
             ))}
+            <div aria-hidden="true" className="sejong-image-shield" />
             {/* Preload next image logic implicit in browser cache, 
                 but we ensure first image is forcefully visible via React state init 0 */}
         </div>

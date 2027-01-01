@@ -223,7 +223,7 @@ export default function SettingsPage() {
                             onChange={(e) => handleUpdateProtection({ allowForAdmin: e.target.checked })}
                             className="w-4 h-4 accent-indigo-600 cursor-pointer"
                         />
-                        <span className="font-medium">로그인한 관리자 예외 허용 (본인 작업 시 복사/우클릭 가능)</span>
+                        <span className="font-medium">관리자 로그인 시 홈페이지에서도 예외 허용 (체크 시 본인 화면은 차단 안 됨)</span>
                     </label>
                     {protectionStatus && (
                         <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">

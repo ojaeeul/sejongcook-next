@@ -299,6 +299,21 @@ html.sejong-protect-select img {
   user-drag: none !important;
 }
 
+.sejong-image-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+html.sejong-protect-touch-callout .sejong-image-shield,
+html.sejong-protect-select .sejong-image-shield {
+  pointer-events: auto;
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
 @media print {
   html.sejong-protect-print body * {
     visibility: hidden !important;

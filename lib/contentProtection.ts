@@ -13,7 +13,7 @@ export const DEFAULT_CONTENT_PROTECTION: ContentProtectionSettings = {
     blockCopyAndSelect: true,
     blockPrintAndCapture: true,
     showWatermark: true,
-    allowForAdmin: true,
+    allowForAdmin: false,
 };
 
 /** Normalizes partial or untyped content-protection settings into strict booleans. */
