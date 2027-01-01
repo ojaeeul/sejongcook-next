@@ -41,6 +41,7 @@ export const metadata: Metadata = {
   verification: {
     other: {
       'naver-site-verification': '4bed7399117f3b18d3cb01bc418ca03e84be78a0',
+      'msvalidate.01': '352629F2446D3B530888D793BB5A8D3C',
     },
   },
   openGraph: {
