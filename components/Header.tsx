@@ -114,7 +114,15 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
                 <div className="max-w-[1200px] mx-auto px-4 h-[80px] flex justify-between items-center">
                     {/* Logo */}
                     <div className="flex-shrink-0">
-                        <Link href="/">
+                        <a
+                            href="/"
+                            onClick={(e) => {
+                                e.preventDefault();
+                                window.location.href = '/';
+                            }}
+                            className="block focus:outline-none"
+                            title="홈으로 이동 및 새로고침"
+                        >
                             {/* Using standard img tag for compatibility */}
                             <Image
                                 src="/img_up/shop_pds/sejongcook/farm/logo1590397857.png"
@@ -124,7 +132,7 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
                                 className="h-[50px] w-auto object-contain"
                                 priority
                             />
-                        </Link>
+                        </a>
                     </div>
 
                     {/* Desktop Top Nav */}
@@ -173,7 +181,16 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
                         </div>
 
                         <div className="flex gap-4">
-                            <Link href="/" className="hover:text-amber-500 transition-colors">Home</Link>
+                            <a
+                                href="/"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    window.location.href = '/';
+                                }}
+                                className="hover:text-amber-500 transition-colors"
+                            >
+                                Home
+                            </a>
                             {showAuthLinks && !isAdmin && (
                                 <>
                                     <Link href="/login" className="hover:text-amber-500 transition-colors">로그인</Link>
