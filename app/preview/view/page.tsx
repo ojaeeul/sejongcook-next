@@ -5,7 +5,12 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, Calendar, List, MessageCircle, Sparkles } from 'lucide-react';
 import PopupPosterRenderer from '@/components/PopupPosterRenderer';
-import { fetchActivePreviewPopups, PopupItem } from '@/lib/popupPreview';
+import {
+    fetchPreviewBoardPopups,
+    getPreviewStatusLabel,
+    PopupItem,
+    resolvePreviewStatus,
+} from '@/lib/popupPreview';
 
 function PreviewDetailContent() {
     const searchParams = useSearchParams();
@@ -16,7 +21,7 @@ function PreviewDetailContent() {
 
     useEffect(() => {
         let mounted = true;
-        fetchActivePreviewPopups().then((items) => {
+        fetchPreviewBoardPopups().then((items) => {
             if (mounted) {
                 setPopups(items);
                 setLoading(false);
@@ -42,7 +47,8 @@ function PreviewDetailContent() {
                     <p className="text-gray-600 font-medium">현재 등록된 미리보기 포스터가 없습니다.</p>
                     <Link
                         href="/"
-                        className="inline-flex items-center gap-1.5 mt-5 px-5 py-2.5 rounded-lg bg-slate-800 text-white text-sm font-bold hover:bg-slate-900"
+                        className="inline-flex items-center gap-1.5 mt-5 px-5 py-2.5 rounded-lg bg-slate-800 !text-white text-sm font-bold hover:bg-slate-900"
+                        style={{ color: '#ffffff' }}
                     >
                         <ArrowLeft className="w-4 h-4" />
                         홈으로 돌아가기
@@ -55,21 +61,25 @@ function PreviewDetailContent() {
     const currentPopup =
         popups.find((p) => String(p.id) === String(requestedId)) || popups[0];
 
+    const status = resolvePreviewStatus(currentPopup);
+    const statusLabel = getPreviewStatusLabel(status);
+    const isEnded = status === 'ended';
+
     const schedules = [
         currentPopup.content?.scheduleA,
         currentPopup.content?.scheduleB,
         currentPopup.content?.scheduleC,
     ].filter((s) => s && (s.label || s.period));
 
-    const periodLabel =
+    const dateRange =
         currentPopup.startDate || currentPopup.endDate
             ? `${currentPopup.startDate || ''} ~ ${currentPopup.endDate || ''}`.trim()
-            : '상시 모집 진행 중';
+            : '';
 
     return (
         <div className="modern-container py-8 md:py-12">
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 md:p-10">
-                {/* Switcher Tabs across all active popup posters */}
+                {/* Switcher Tabs across all preview poster posts in configured order */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-gray-100">
                     <div className="flex flex-wrap items-center gap-2">
                         {popups.map((item) => {
@@ -80,9 +90,10 @@ function PreviewDetailContent() {
                                     href={`/preview/view?id=${item.id}`}
                                     className={`px-4 py-2 rounded-full text-sm font-bold transition-colors ${
                                         isSelected
-                                            ? 'bg-[#f5a623] text-white shadow-sm'
+                                            ? 'bg-[#f5a623] !text-white shadow-sm'
                                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                     }`}
+                                    style={isSelected ? { color: '#ffffff' } : undefined}
                                 >
                                     {item.title}
                                 </Link>
@@ -108,9 +119,23 @@ function PreviewDetailContent() {
                     <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900">
                         {currentPopup.title}
                     </h1>
-                    <div className="flex items-center gap-2 text-sm text-gray-500 mt-2">
-                        <Calendar className="w-4 h-4" />
-                        <span>게시 상태: {periodLabel}</span>
+                    <div className="flex flex-wrap items-center gap-2.5 text-sm text-gray-500 mt-2">
+                        <span>게시 상태:</span>
+                        <span
+                            className={`inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold ${
+                                isEnded
+                                    ? 'bg-gray-200 text-gray-700'
+                                    : 'bg-emerald-100 text-emerald-700'
+                            }`}
+                        >
+                            {statusLabel}
+                        </span>
+                        {dateRange && (
+                            <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+                                <Calendar className="w-3.5 h-3.5" />
+                                {dateRange}
+                            </span>
+                        )}
                     </div>
                 </div>
 
@@ -169,14 +194,16 @@ function PreviewDetailContent() {
                                 href="https://open.kakao.com/o/gw4q3s9h"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#FEE500] text-[#3A1D1D] text-sm font-bold hover:bg-[#f5dc00] transition-colors border border-[#e5d000]"
+                                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#FEE500] !text-[#3A1D1D] text-sm font-bold hover:bg-[#f5dc00] transition-colors border border-[#e5d000]"
+                                style={{ color: '#3A1D1D' }}
                             >
                                 <MessageCircle className="w-4 h-4" />
                                 카카오톡상담
                             </a>
                             <Link
                                 href="/inquiry"
-                                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#f5a623] text-white text-sm font-bold hover:bg-[#e09316] transition-colors"
+                                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#f5a623] !text-white text-sm font-bold hover:bg-[#e09316] transition-colors"
+                                style={{ color: '#ffffff' }}
                             >
                                 온라인 수강 · 상담 신청
                             </Link>

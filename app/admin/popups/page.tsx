@@ -35,6 +35,9 @@ interface Popup {
     content?: CourseRecruitContent;
     link: string;
     isActive: boolean;
+    showInPreview?: boolean;
+    previewStatus?: 'ongoing' | 'ended';
+    previewOrder?: number;
     position: { top: number; left: number };
     size: { width: number; height: number };
     startDate?: string;
@@ -100,8 +103,39 @@ export default function AdminPopupsPage() {
     };
 
     const handleToggleActive = async (id: number, currentStatus: boolean) => {
+        const nextActive = !currentStatus;
         const updatedPopups = popups.map(p =>
-            p.id === id ? { ...p, isActive: !currentStatus } : p
+            p.id === id
+                ? {
+                    ...p,
+                    isActive: nextActive,
+                    // Keep popup in 미리보기 board even when popup window is turned off
+                    showInPreview: nextActive ? true : (p.showInPreview ?? true),
+                    previewStatus: p.previewStatus || (nextActive ? 'ongoing' : 'ended'),
+                }
+                : p
+        );
+        setPopups(updatedPopups);
+        await savePopups(updatedPopups);
+    };
+
+    const handleToggleShowInPreview = async (id: number, currentShow: boolean) => {
+        const updatedPopups = popups.map(p =>
+            p.id === id ? { ...p, showInPreview: !currentShow } : p
+        );
+        setPopups(updatedPopups);
+        await savePopups(updatedPopups);
+    };
+
+    const handleChangePreviewStatus = async (id: number, nextStatus: 'ongoing' | 'ended') => {
+        const updatedPopups = popups.map(p =>
+            p.id === id
+                ? {
+                    ...p,
+                    showInPreview: p.showInPreview ?? true,
+                    previewStatus: nextStatus,
+                }
+                : p
         );
         setPopups(updatedPopups);
         await savePopups(updatedPopups);
@@ -116,6 +150,8 @@ export default function AdminPopupsPage() {
             imageUrl: '',
             link: '/',
             isActive: false,
+            showInPreview: true,
+            previewStatus: 'ongoing',
             position: { top: 100, left: 100 },
             size: { width: 400, height: 600 }
         };
@@ -134,6 +170,8 @@ export default function AdminPopupsPage() {
             templateId: 'course_recruit_v2',
             link: '/',
             isActive: false,
+            showInPreview: true,
+            previewStatus: 'ongoing',
             position: { top: 100, left: 100 },
             size: { width: 500, height: 750 },
             content: {
@@ -172,8 +210,12 @@ export default function AdminPopupsPage() {
         } else {
             return;
         }
-        setPopups(newPopups);
-        await savePopups(newPopups);
+        const reordered = newPopups.map((p, idx) => ({
+            ...p,
+            previewOrder: idx + 1,
+        }));
+        setPopups(reordered);
+        await savePopups(reordered);
     };
 
     const savePopups = async (data: Popup[]) => {
@@ -352,9 +394,26 @@ export default function AdminPopupsPage() {
                                 <button
                                     onClick={() => handleToggleActive(popup.id, popup.isActive)}
                                     className={`px-4 py-1.5 rounded-full text-xs font-extrabold transition-all shadow-sm ${popup.isActive ? 'bg-green-500 text-white hover:bg-green-600' : 'bg-gray-200 text-gray-500 hover:bg-gray-300'}`}
+                                    title="홈페이지 첫 화면 팝업창 자동 띄우기 ON/OFF (꺼도 미리보기 게시물은 유지됩니다)"
                                 >
-                                    {popup.isActive ? '현재 노출중 ON' : '비노출 OFF'}
+                                    {popup.isActive ? '팝업창 ON' : '팝업창 OFF'}
                                 </button>
+                                <button
+                                    onClick={() => handleToggleShowInPreview(popup.id, popup.showInPreview ?? popup.isActive)}
+                                    className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${(popup.showInPreview ?? popup.isActive) ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100' : 'bg-white text-gray-400 border-gray-200 hover:bg-gray-100'}`}
+                                    title="미리보기 게시판에 이 포스터 게시물 유지/숨김"
+                                >
+                                    {(popup.showInPreview ?? popup.isActive) ? '미리보기 게시 ON' : '미리보기 숨김'}
+                                </button>
+                                <select
+                                    value={popup.previewStatus || (popup.isActive ? 'ongoing' : 'ended')}
+                                    onChange={(e) => handleChangePreviewStatus(popup.id, e.target.value as 'ongoing' | 'ended')}
+                                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${(popup.previewStatus || (popup.isActive ? 'ongoing' : 'ended')) === 'ended' ? 'bg-gray-100 text-gray-700 border-gray-300' : 'bg-emerald-50 text-emerald-700 border-emerald-300'}`}
+                                    title="미리보기 게시판에 표시될 모집/게시 상태 선택"
+                                >
+                                    <option value="ongoing">상시 모집 진행 중</option>
+                                    <option value="ended">종료</option>
+                                </select>
                                 {editingId !== popup.id && (
                                     <>
                                         <button
@@ -397,8 +456,8 @@ export default function AdminPopupsPage() {
                                             </div>
                                         </div>
 
-                                        {/* Date Scheduling */}
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-white rounded border border-gray-200">
+                                        {/* Date Scheduling & Preview Board Settings */}
+                                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-white rounded border border-gray-200">
                                             <div>
                                                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">📅 게시 시작일 (Start Date)</label>
                                                 <input
@@ -418,6 +477,41 @@ export default function AdminPopupsPage() {
                                                     className="w-full border p-2 rounded shadow-sm focus:ring-blue-500 text-sm font-mono"
                                                 />
                                                 <p className="text-[10px] text-gray-400 mt-1">* 설정 안하면 계속 노출</p>
+                                            </div>
+                                            <div>
+                                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">📌 미리보기 게시판 상태</label>
+                                                <select
+                                                    value={editForm.previewStatus || (editForm.isActive ? 'ongoing' : 'ended')}
+                                                    onChange={(e) => handleEditChange('previewStatus', e.target.value)}
+                                                    className="w-full border p-2 rounded shadow-sm focus:ring-blue-500 text-sm font-bold"
+                                                >
+                                                    <option value="ongoing">상시 모집 진행 중</option>
+                                                    <option value="ended">종료</option>
+                                                </select>
+                                                <p className="text-[10px] text-gray-400 mt-1">* 팝업을 꺼도 미리보기에 상태 표시</p>
+                                            </div>
+                                            <div>
+                                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">🔢 미리보기 게시 순서</label>
+                                                <input
+                                                    type="number"
+                                                    min={1}
+                                                    value={editForm.previewOrder ?? ''}
+                                                    onChange={(e) => {
+                                                        const n = parseInt(e.target.value, 10);
+                                                        handleEditChange('previewOrder', Number.isNaN(n) ? undefined : n);
+                                                    }}
+                                                    placeholder={`기본 (${popup.id})`}
+                                                    className="w-full border p-2 rounded shadow-sm focus:ring-blue-500 text-sm font-mono"
+                                                />
+                                                <label className="inline-flex items-center gap-1.5 text-xs text-gray-600 mt-1.5 cursor-pointer">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={editForm.showInPreview ?? editForm.isActive}
+                                                        onChange={(e) => handleEditChange('showInPreview', e.target.checked)}
+                                                        className="w-3.5 h-3.5 accent-amber-500"
+                                                    />
+                                                    미리보기 게시판에 유지
+                                                </label>
                                             </div>
                                         </div>
 

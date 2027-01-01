@@ -8,7 +8,7 @@ import { useEffect, useState, useMemo } from "react";
 // import jobData from '../data/job_openings_data.json'; // Removed static import
 import dynamic from "next/dynamic";
 import HeroBackground from "../components/HeroBackground";
-import { fetchActivePreviewPopups } from "@/lib/popupPreview";
+import { fetchPreviewBoardPopups, resolvePreviewStatus } from "@/lib/popupPreview";
 
 const ActionCardSlider = dynamic(() => import("../components/ActionCardSlider"), {
   loading: () => <div className="w-full h-full bg-gray-100 animate-pulse" />,
@@ -117,14 +117,17 @@ export default function Home() {
             console.error(`Failed to load ${url}`, e);
           }
         }),
-        fetchActivePreviewPopups().then((activePopups) => {
+        fetchPreviewBoardPopups().then((previewPopups) => {
           setPreviewData(
-            activePopups.map((p) => ({
-              id: p.id,
-              title: p.title,
-              date: p.startDate || p.endDate || '모집중',
-              link: `/preview/view?id=${p.id}`,
-            }))
+            previewPopups.map((p) => {
+              const status = resolvePreviewStatus(p);
+              return {
+                id: p.id,
+                title: p.title,
+                date: status === 'ended' ? '종료' : '모집중',
+                link: `/preview/view?id=${p.id}`,
+              };
+            })
           );
         }),
       ]);

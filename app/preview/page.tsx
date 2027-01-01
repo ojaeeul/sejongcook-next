@@ -4,7 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, ChevronRight, Sparkles } from 'lucide-react';
 import PopupPosterRenderer from '@/components/PopupPosterRenderer';
-import { fetchActivePreviewPopups, PopupItem } from '@/lib/popupPreview';
+import {
+    fetchPreviewBoardPopups,
+    getPreviewStatusLabel,
+    PopupItem,
+    resolvePreviewStatus,
+} from '@/lib/popupPreview';
 
 export default function PreviewBoardPage() {
     const [popups, setPopups] = useState<PopupItem[]>([]);
@@ -12,7 +17,7 @@ export default function PreviewBoardPage() {
 
     useEffect(() => {
         let mounted = true;
-        fetchActivePreviewPopups().then((items) => {
+        fetchPreviewBoardPopups().then((items) => {
             if (mounted) {
                 setPopups(items);
                 setLoading(false);
@@ -36,16 +41,17 @@ export default function PreviewBoardPage() {
                             미리보기 포스터 게시판
                         </h1>
                         <p className="text-sm text-gray-500 mt-1">
-                            현재 홈페이지 팝업으로 안내 중인 과정별 개강 포스터를 언제든 자세히 보실 수 있습니다.
+                            홈페이지 팝업으로 안내된 과정별 개강 포스터를 순서대로 언제든 다시 보실 수 있습니다.
                         </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                         <span className="text-xs font-semibold text-gray-500 bg-gray-100 px-3 py-1.5 rounded-full">
-                            게시 중 {popups.length}건
+                            전체 {popups.length}건
                         </span>
                         <Link
                             href="/inquiry"
-                            className="px-4 py-2 rounded-lg bg-[#f5a623] text-white text-sm font-bold hover:bg-[#e09316] transition-colors"
+                            className="px-4 py-2 rounded-lg bg-[#f5a623] !text-white text-sm font-bold hover:bg-[#e09316] transition-colors"
+                            style={{ color: '#ffffff' }}
                         >
                             온라인 수강 · 상담 신청
                         </Link>
@@ -58,10 +64,11 @@ export default function PreviewBoardPage() {
                     </div>
                 ) : popups.length === 0 ? (
                     <div className="py-20 text-center">
-                        <p className="text-gray-500 font-medium">현재 진행 중인 팝업 포스터가 없습니다.</p>
+                        <p className="text-gray-500 font-medium">현재 등록된 미리보기 포스터가 없습니다.</p>
                         <Link
                             href="/"
-                            className="inline-block mt-4 px-5 py-2.5 rounded-lg bg-gray-800 text-white text-sm font-bold hover:bg-gray-900 transition-colors"
+                            className="inline-block mt-4 px-5 py-2.5 rounded-lg bg-gray-800 !text-white text-sm font-bold hover:bg-gray-900 transition-colors"
+                            style={{ color: '#ffffff' }}
                         >
                             홈으로 돌아가기
                         </Link>
@@ -69,10 +76,14 @@ export default function PreviewBoardPage() {
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         {popups.map((popup) => {
+                            const status = resolvePreviewStatus(popup);
+                            const statusLabel = getPreviewStatusLabel(status);
+                            const isEnded = status === 'ended';
                             const periodLabel =
                                 popup.startDate || popup.endDate
                                     ? `${popup.startDate || ''} ~ ${popup.endDate || ''}`.trim()
-                                    : '상시 모집';
+                                    : '';
+
                             return (
                                 <article
                                     key={popup.id}
@@ -85,22 +96,36 @@ export default function PreviewBoardPage() {
                                         <PopupPosterRenderer popup={popup} maxWidth={420} />
                                     </Link>
 
-                                    <div className="mt-5 flex items-start justify-between gap-3">
-                                        <div>
+                                    <div className="mt-5 flex items-center justify-between gap-3">
+                                        <div className="min-w-0">
                                             <Link
                                                 href={`/preview/view?id=${popup.id}`}
-                                                className="text-lg font-extrabold text-gray-900 group-hover:text-[#d97706] transition-colors"
+                                                className="block text-lg font-extrabold text-gray-900 group-hover:text-[#d97706] transition-colors truncate"
                                             >
                                                 {popup.title}
                                             </Link>
-                                            <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-1">
-                                                <Calendar className="w-3.5 h-3.5" />
-                                                <span>{periodLabel}</span>
+                                            <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                                                <span
+                                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                                                        isEnded
+                                                            ? 'bg-gray-200 text-gray-600'
+                                                            : 'bg-emerald-100 text-emerald-700'
+                                                    }`}
+                                                >
+                                                    {statusLabel}
+                                                </span>
+                                                {periodLabel && (
+                                                    <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+                                                        <Calendar className="w-3.5 h-3.5" />
+                                                        {periodLabel}
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
                                         <Link
                                             href={`/preview/view?id=${popup.id}`}
-                                            className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold hover:bg-slate-900 transition-colors shrink-0"
+                                            className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-slate-800 !text-white text-xs font-bold hover:bg-slate-900 transition-colors shrink-0"
+                                            style={{ color: '#ffffff' }}
                                         >
                                             포스터 보기
                                             <ChevronRight className="w-3.5 h-3.5" />
