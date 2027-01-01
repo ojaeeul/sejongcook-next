@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import CourseRecruitPopup, { CourseRecruitContent } from './templates/CourseRecruitPopup';
 import CourseRecruitPopupV2 from './templates/CourseRecruitPopupV2';
+import { getScheduledActivePopups } from '@/lib/popupPreview';
 
 export interface Popup {
     id: number;
@@ -35,29 +36,7 @@ export default function MainPopup() {
             .then(res => res.json())
             .then(data => {
                 if (Array.isArray(data)) {
-                    // Filter out inactive ones first
-                    const activePopups = data.filter((p: Popup) => p.isActive);
-
-                    // Filter by Date (Time Check)
-                    const now = new Date();
-                    // Set allowed time range for today comparison (in local time, NOT UTC!)
-                    const year = now.getFullYear();
-                    const month = String(now.getMonth() + 1).padStart(2, '0');
-                    const day = String(now.getDate()).padStart(2, '0');
-                    const currentDate = `${year}-${month}-${day}`; // YYYY-MM-DD in local time
-
-                    const scheduledPopups = activePopups.filter((p: Popup) => {
-                        // If no dates set, assume always visible
-                        if (!p.startDate && !p.endDate) return true;
-
-                        // Check start date (inclusive)
-                        if (p.startDate && p.startDate > currentDate) return false;
-
-                        // Check end date (inclusive)
-                        if (p.endDate && p.endDate < currentDate) return false;
-
-                        return true;
-                    });
+                    const scheduledPopups = getScheduledActivePopups(data as Popup[]);
 
                     // Then filter out ones hidden by user "don't show today"
                     const visiblePopups = scheduledPopups.filter((p: Popup) => {

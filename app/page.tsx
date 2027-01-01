@@ -8,6 +8,7 @@ import { useEffect, useState, useMemo } from "react";
 // import jobData from '../data/job_openings_data.json'; // Removed static import
 import dynamic from "next/dynamic";
 import HeroBackground from "../components/HeroBackground";
+import { fetchActivePreviewPopups } from "@/lib/popupPreview";
 
 const ActionCardSlider = dynamic(() => import("../components/ActionCardSlider"), {
   loading: () => <div className="w-full h-full bg-gray-100 animate-pulse" />,
@@ -95,28 +96,38 @@ export default function Home() {
         { url: '/data/qna_data.json', setter: setLatestQna },
         { url: '/api/admin/data/notice', setter: setNoticeData },
         { url: '/data/job_openings_data.json', setter: setJobData },
-        { url: '/data/popups.json', setter: setPreviewData }
       ];
 
-      await Promise.allSettled(endpoints.map(async ({ url, setter }) => {
-        try {
-          const res = await fetch(url);
-          if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data)) {
-              // Sort by date descending (newest first)
-              const sorted = [...data].sort((a, b) => {
-                const dateA = new Date(a.date).getTime();
-                const dateB = new Date(b.date).getTime();
-                return dateB - dateA;
-              });
-              setter(sorted);
+      await Promise.allSettled([
+        ...endpoints.map(async ({ url, setter }) => {
+          try {
+            const res = await fetch(url);
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data)) {
+                const sorted = [...data].sort((a, b) => {
+                  const dateA = new Date(a.date).getTime();
+                  const dateB = new Date(b.date).getTime();
+                  return dateB - dateA;
+                });
+                setter(sorted);
+              }
             }
+          } catch (e) {
+            console.error(`Failed to load ${url}`, e);
           }
-        } catch (e) {
-          console.error(`Failed to load ${url}`, e);
-        }
-      }));
+        }),
+        fetchActivePreviewPopups().then((activePopups) => {
+          setPreviewData(
+            activePopups.map((p) => ({
+              id: p.id,
+              title: p.title,
+              date: p.startDate || p.endDate || '모집중',
+              link: `/preview/view?id=${p.id}`,
+            }))
+          );
+        }),
+      ]);
     };
 
     fetchDashboardData();
@@ -458,12 +469,12 @@ export default function Home() {
             <div className="update-column" style={{ background: '#fff', padding: '30px', borderRadius: '12px', boxShadow: '0 10px 30px rgba(0,0,0,0.05)' }}>
               <div className="column-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #f5a623', paddingBottom: '15px', marginBottom: '20px' }}>
                 <h3 style={{ fontSize: '1.3rem', fontWeight: 700, margin: 0 }}>미리보기</h3>
-                <Link href="/" className="more-link" style={{ color: '#f5a623', fontSize: '0.9rem', fontWeight: 600 }}>전체보기</Link>
+                <Link href="/preview" className="more-link" style={{ color: '#f5a623', fontSize: '0.9rem', fontWeight: 600 }}>전체보기</Link>
               </div>
               <ul className="latest-list space-y-3">
                 {previewData.slice(0, 5).map(item => (
                   <li key={item.id} className="flex justify-between items-center group cursor-pointer" style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '10px' }}>
-                    <Link href={item.link || '#'} className="text-gray-700 hover:text-[#f5a623] transition-colors truncate flex-1 text-sm font-medium block">
+                    <Link href={item.link || `/preview/view?id=${item.id}`} className="text-gray-700 hover:text-[#f5a623] transition-colors truncate flex-1 text-sm font-medium block">
                       {item.title}
                     </Link>
                     <span className="text-xs text-gray-400 ml-2 whitespace-nowrap">{item.date}</span>
