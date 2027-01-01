@@ -44,10 +44,10 @@ export default function PreviewBoardPage() {
                             게시 중 {popups.length}건
                         </span>
                         <Link
-                            href="/info/schedule"
+                            href="/inquiry"
                             className="px-4 py-2 rounded-lg bg-[#f5a623] text-white text-sm font-bold hover:bg-[#e09316] transition-colors"
                         >
-                            수강상담 신청
+                            온라인 수강 · 상담 신청
                         </Link>
                     </div>
                 </div>

@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, Calendar, ExternalLink, List, Sparkles } from 'lucide-react';
+import { ArrowLeft, Calendar, List, MessageCircle, Sparkles } from 'lucide-react';
 import PopupPosterRenderer from '@/components/PopupPosterRenderer';
 import { fetchActivePreviewPopups, PopupItem } from '@/lib/popupPreview';
 
@@ -165,17 +165,17 @@ function PreviewDetailContent() {
                         </div>
 
                         <div className="flex flex-wrap gap-3">
-                            {currentPopup.link && (
-                                <Link
-                                    href={currentPopup.link}
-                                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 transition-colors"
-                                >
-                                    과정 상세 안내 보기
-                                    <ExternalLink className="w-4 h-4" />
-                                </Link>
-                            )}
+                            <a
+                                href="https://open.kakao.com/o/gw4q3s9h"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#FEE500] text-[#3A1D1D] text-sm font-bold hover:bg-[#f5dc00] transition-colors border border-[#e5d000]"
+                            >
+                                <MessageCircle className="w-4 h-4" />
+                                카카오톡상담
+                            </a>
                             <Link
-                                href="/info/schedule"
+                                href="/inquiry"
                                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#f5a623] text-white text-sm font-bold hover:bg-[#e09316] transition-colors"
                             >
                                 온라인 수강 · 상담 신청
