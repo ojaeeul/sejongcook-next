@@ -396,3 +396,77 @@ html.sejong-protect-select .sejong-image-shield {
   padding-left: 1.5rem;
   margin: 0.5rem 0 1rem 0;
 }
+
+/* Homepage 4 Quick-Action Icon Animations (~3.85s active motion + ~1.65s rest = 5.5s cycle) */
+@keyframes quickIconKakao {
+  0%, 70%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+  8%  { transform: translateY(-4px) scale(1.10) rotate(-9deg); }
+  18% { transform: translateY(0) scale(0.97) rotate(8deg); }
+  28% { transform: translateY(-4px) scale(1.09) rotate(-7deg); }
+  39% { transform: translateY(0) scale(1.00) rotate(6deg); }
+  50% { transform: translateY(-3px) scale(1.07) rotate(-5deg); }
+  61% { transform: translateY(0) scale(1.02) rotate(3deg); }
+}
+
+@keyframes quickIconCalendar {
+  0%, 70%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  10% { transform: translateY(-3px) rotate(-8deg) scale(1.07); }
+  22% { transform: translateY(1px) rotate(8deg) scale(1.02); }
+  34% { transform: translateY(-3px) rotate(-6deg) scale(1.08); }
+  46% { transform: translateY(0) rotate(6deg) scale(1.02); }
+  58% { transform: translateY(-2px) rotate(-3deg) scale(1.05); }
+}
+
+@keyframes quickIconPin {
+  0%, 70%, 100% { transform: translateY(0) scale(1, 1); }
+  10% { transform: translateY(-6px) scale(1.08, 0.96); }
+  20% { transform: translateY(1px) scale(0.95, 1.05); }
+  32% { transform: translateY(-5px) scale(1.07, 0.97); }
+  42% { transform: translateY(1px) scale(0.97, 1.03); }
+  54% { transform: translateY(-4px) scale(1.05, 0.98); }
+  64% { transform: translateY(0) scale(1, 1); }
+}
+
+@keyframes quickIconEdit {
+  0%, 70%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  9%  { transform: translate(2px, -3px) rotate(-11deg) scale(1.09); }
+  20% { transform: translate(-2px, 1px) rotate(6deg) scale(1.03); }
+  31% { transform: translate(2px, -3px) rotate(-9deg) scale(1.08); }
+  42% { transform: translate(-1px, 1px) rotate(5deg) scale(1.03); }
+  54% { transform: translate(2px, -2px) rotate(-6deg) scale(1.06); }
+  64% { transform: translate(0, 0) rotate(0deg) scale(1); }
+}
+
+.quick-icon-kakao {
+  animation: quickIconKakao 5.5s ease-in-out 0s infinite;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.quick-icon-calendar {
+  animation: quickIconCalendar 5.5s ease-in-out 0.35s infinite;
+  transform-origin: center top;
+  will-change: transform;
+}
+
+.quick-icon-pin {
+  animation: quickIconPin 5.5s ease-in-out 0.7s infinite;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+.quick-icon-edit {
+  animation: quickIconEdit 5.5s ease-in-out 1.05s infinite;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-icon-kakao,
+  .quick-icon-calendar,
+  .quick-icon-pin,
+  .quick-icon-edit {
+    animation: none;
+  }
+}
+
