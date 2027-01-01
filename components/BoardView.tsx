@@ -13,6 +13,7 @@ import {
     isJobOrCommunityBoard,
     fetchBoardVisibilitySettings,
 } from "@/lib/boardVisibility";
+import { JobRecruitStatus, parseJobStatus, applyJobStatusToContent } from "@/lib/jobStatus";
 
 // Reusing Post interface (should ideally be shared)
 export interface Post {
@@ -52,9 +53,37 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
 
     const [post, setPost] = useState<Post>(initialPost);
     const [visibility, setVisibility] = useState<BoardVisibilitySettings>(DEFAULT_BOARD_VISIBILITY);
+    const [recruitStatus, setRecruitStatus] = useState<JobRecruitStatus>(() =>
+        parseJobStatus(initialPost.content)
+    );
+    const [savingStatus, setSavingStatus] = useState(false);
+    const isJobOpenings = boardCode === 'openings';
     const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
     const showDateAndHits = !managedVisibilityBoard || isAdmin || !visibility.hideDateAndHitsForPublic;
     const showAuthor = !managedVisibilityBoard || isAdmin || !visibility.hideAuthorForPublic;
+
+    const handleJobStatusChange = async (nextStatus: JobRecruitStatus) => {
+        setSavingStatus(true);
+        const prev = recruitStatus;
+        setRecruitStatus(nextStatus);
+        try {
+            const res = await fetch('/api/admin/data/job-openings', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: post.id, recruitStatus: nextStatus }),
+            });
+            if (!res.ok) throw new Error('Failed to update status');
+            setPost((prevPost) => ({
+                ...prevPost,
+                content: applyJobStatusToContent(prevPost.content, nextStatus),
+            }));
+        } catch {
+            alert('모집상태 변경에 실패했습니다.');
+            setRecruitStatus(prev);
+        } finally {
+            setSavingStatus(false);
+        }
+    };
 
     useEffect(() => {
         if (managedVisibilityBoard) {
@@ -128,7 +157,8 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                 body: JSON.stringify({
                     id: post.id,
                     title: editValues.title,
-                    content: editValues.content
+                    content: editValues.content,
+                    ...(isJobOpenings ? { recruitStatus } : {}),
                 })
             });
             if (!res.ok) throw new Error('Save failed');
@@ -384,7 +414,35 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                         />
                     ) : (
                         <div>
-                            <h3 className="text-2xl font-bold text-gray-800 break-words flex items-center">
+                            <h3 className="text-2xl font-bold text-gray-800 break-words flex items-center gap-2.5 flex-wrap">
+                                {isJobOpenings && (
+                                    isAdmin ? (
+                                        <select
+                                            value={recruitStatus}
+                                            disabled={savingStatus}
+                                            onChange={(e) => handleJobStatusChange(e.target.value as JobRecruitStatus)}
+                                            title="모집중 / 종료 선택"
+                                            className={`text-sm font-bold px-3 py-1 rounded-full border outline-none cursor-pointer flex-shrink-0 ${
+                                                recruitStatus === 'recruiting'
+                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                                                    : 'bg-gray-100 text-gray-600 border-gray-300'
+                                            }`}
+                                        >
+                                            <option value="recruiting">모집중</option>
+                                            <option value="ended">종료</option>
+                                        </select>
+                                    ) : (
+                                        <span
+                                            className={`text-sm font-bold px-3 py-1 rounded-full border flex-shrink-0 ${
+                                                recruitStatus === 'recruiting'
+                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                                                    : 'bg-gray-100 text-gray-500 border-gray-300'
+                                            }`}
+                                        >
+                                            {recruitStatus === 'recruiting' ? '모집중' : '종료'}
+                                        </span>
+                                    )
+                                )}
                                 <div className="flex-1">
                                     {post.title.includes("[비밀글]") && <span className="text-amber-600 mr-2 text-xl" title="비밀글">🔒</span>}
                                     {post.title.includes("[비밀글]") && !isAdmin && !isAuthor ? "비밀글로 보호된 게시물입니다." : post.title.replace("[비밀글]", "").trim()}

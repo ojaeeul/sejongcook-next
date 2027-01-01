@@ -5,6 +5,7 @@ import Link from 'next/link';
 import AdminTable from '../components/AdminTable';
 import SuccessModal from '@/components/SuccessModal';
 import ConfirmModal from '@/components/ConfirmModal';
+import { JobRecruitStatus, parseJobStatus } from '@/lib/jobStatus';
 
 export default function JobOpeningsList() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -34,6 +35,37 @@ export default function JobOpeningsList() {
 
     const [confirmModal, setConfirmModal] = useState({ isOpen: false, id: '' as string | number });
     const [successModal, setSuccessModal] = useState({ isOpen: false, message: '' });
+    const [savingStatusId, setSavingStatusId] = useState<string | null>(null);
+
+    const handleStatusChange = async (id: string | number, nextStatus: JobRecruitStatus) => {
+        setSavingStatusId(String(id));
+        try {
+            const res = await fetch('/api/admin/data/job-openings', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, recruitStatus: nextStatus }),
+            });
+            if (!res.ok) throw new Error('Failed to update status');
+            const result = await res.json();
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            setData((prev) =>
+                prev.map((item: any) =>
+                    String(item.id) === String(id)
+                        ? {
+                              ...item,
+                              content: result?.data?.content ?? item.content,
+                              recruitStatus: nextStatus,
+                          }
+                        : item
+                )
+            );
+        } catch (error) {
+            console.error('Failed to update job status', error);
+            alert('모집상태 변경에 실패했습니다.');
+        } finally {
+            setSavingStatusId(null);
+        }
+    };
 
     const handleDeleteClick = (id: string | number) => {
         setConfirmModal({ isOpen: true, id });
@@ -63,6 +95,29 @@ export default function JobOpeningsList() {
     };
 
     const columns = [
+        {
+            key: 'recruitStatus',
+            label: '상태',
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            render: (_val: string, item: any) => {
+                const status = parseJobStatus(item.content, item.recruitStatus);
+                return (
+                    <select
+                        value={status}
+                        disabled={savingStatusId === String(item.id)}
+                        onChange={(e) => handleStatusChange(item.id, e.target.value as JobRecruitStatus)}
+                        className={`text-xs font-bold px-2.5 py-1 rounded-full border outline-none cursor-pointer ${
+                            status === 'recruiting'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                                : 'bg-gray-100 text-gray-600 border-gray-300'
+                        }`}
+                    >
+                        <option value="recruiting">모집중</option>
+                        <option value="ended">종료</option>
+                    </select>
+                );
+            }
+        },
         {
             key: 'title',
             label: '제목',

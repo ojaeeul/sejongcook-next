@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import SuccessModal from "@/components/SuccessModal";
 import JobSidebar from "@/components/JobSidebar";
 import Editor from "@/components/Editor";
+import { JobRecruitStatus, parseJobStatus, stripJobStatusMarker } from "@/lib/jobStatus";
 
 function WriteForm() {
     const searchParams = useSearchParams();
@@ -16,6 +17,7 @@ function WriteForm() {
     const [author, setAuthor] = useState("");
     const [phone, setPhone] = useState("");
     const [content, setContent] = useState("");
+    const [recruitStatus, setRecruitStatus] = useState<JobRecruitStatus>("recruiting");
     const [consent1, setConsent1] = useState(false);
     const [consent2, setConsent2] = useState(false);
     const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -44,7 +46,8 @@ function WriteForm() {
                         if (found) {
                             setSubject(found.title);
                             setAuthor(found.author || "");
-                            setContent(found.content || "");
+                            setContent(stripJobStatusMarker(found.content || ""));
+                            setRecruitStatus(parseJobStatus(found.content, found.recruitStatus));
                         }
                     }
                 } catch (error) {
@@ -144,6 +147,7 @@ function WriteForm() {
                 title: subject,
                 author: author,
                 content: finalContent,
+                recruitStatus,
                 date: new Date().toISOString().split('T')[0],
                 hit: "0"
             };
@@ -186,6 +190,34 @@ function WriteForm() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="flex gap-4 items-center">
+                    <label className="w-20 font-bold text-gray-700">모집상태</label>
+                    <div className="flex gap-3 items-center">
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg">
+                            <input
+                                type="radio"
+                                name="recruitStatus"
+                                value="recruiting"
+                                checked={recruitStatus === 'recruiting'}
+                                onChange={() => setRecruitStatus('recruiting')}
+                                className="accent-emerald-600"
+                            />
+                            모집중
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer text-sm font-medium text-gray-600 bg-gray-100 border border-gray-200 px-3 py-1.5 rounded-lg">
+                            <input
+                                type="radio"
+                                name="recruitStatus"
+                                value="ended"
+                                checked={recruitStatus === 'ended'}
+                                onChange={() => setRecruitStatus('ended')}
+                                className="accent-gray-600"
+                            />
+                            종료
+                        </label>
+                    </div>
+                </div>
+
                 <div className="flex gap-4 items-center">
                     <label className="w-20 font-bold text-gray-700">제목</label>
                     <input

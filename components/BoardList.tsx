@@ -15,6 +15,7 @@ export interface Post {
     hit: string | number;
     content?: string;
     thumbnail?: string;
+    recruitStatus?: JobRecruitStatus;
 }
 
 import { useAuth } from "@/context/AuthContext";
@@ -25,6 +26,7 @@ import {
     fetchBoardVisibilitySettings,
     saveBoardVisibilitySettings,
 } from "@/lib/boardVisibility";
+import { JobRecruitStatus, parseJobStatus } from "@/lib/jobStatus";
 
 export default function BoardList({ boardCode, boardName, posts, basePath = '/community', showWriteButton = true }: { boardCode: string, boardName: string, posts: Post[], basePath?: string, showWriteButton?: boolean }) {
     const router = useRouter();
@@ -35,10 +37,48 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
     const [dynamicHits, setDynamicHits] = useState<Record<string, number>>({});
     const [visibility, setVisibility] = useState<BoardVisibilitySettings>(DEFAULT_BOARD_VISIBILITY);
     const [savingVisibility, setSavingVisibility] = useState(false);
+    const [statusOverrides, setStatusOverrides] = useState<Record<string, JobRecruitStatus>>({});
+    const [statusFilter, setStatusFilter] = useState<'all' | JobRecruitStatus>('all');
+    const [savingStatusId, setSavingStatusId] = useState<string | null>(null);
 
+    const isJobOpenings = boardCode === 'openings';
     const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
     const showDateAndHits = !managedVisibilityBoard || isAdmin || !visibility.hideDateAndHitsForPublic;
     const showAuthor = !managedVisibilityBoard || isAdmin || !visibility.hideAuthorForPublic;
+
+    const getPostStatus = (post: Post): JobRecruitStatus => {
+        const key = String(post.id);
+        if (statusOverrides[key]) return statusOverrides[key];
+        return post.recruitStatus || parseJobStatus(post.content);
+    };
+
+    const handleJobStatusChange = async (
+        e: React.ChangeEvent<HTMLSelectElement>,
+        postId: string | number
+    ) => {
+        e.stopPropagation();
+        const nextStatus = e.target.value as JobRecruitStatus;
+        const key = String(postId);
+        setSavingStatusId(key);
+        setStatusOverrides((prev) => ({ ...prev, [key]: nextStatus }));
+        try {
+            const res = await fetch('/api/admin/data/job-openings', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: postId, recruitStatus: nextStatus }),
+            });
+            if (!res.ok) throw new Error('Failed to update status');
+        } catch {
+            alert('모집상태 변경에 실패했습니다.');
+            setStatusOverrides((prev) => {
+                const copy = { ...prev };
+                delete copy[key];
+                return copy;
+            });
+        } finally {
+            setSavingStatusId(null);
+        }
+    };
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
@@ -68,9 +108,12 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
     };
 
     // Calculate pagination logic
-    const totalPages = Math.ceil(posts.length / itemsPerPage);
+    const filteredPosts = isJobOpenings && statusFilter !== 'all'
+        ? posts.filter((p) => getPostStatus(p) === statusFilter)
+        : posts;
+    const totalPages = Math.ceil(filteredPosts.length / itemsPerPage);
     const startIndex = (currentPage - 1) * itemsPerPage;
-    const currentPosts = posts.slice(startIndex, startIndex + itemsPerPage);
+    const currentPosts = filteredPosts.slice(startIndex, startIndex + itemsPerPage);
 
     const handlePageChange = (page: number) => {
         if (page >= 1 && page <= totalPages) {
@@ -221,6 +264,37 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                 </div>
             </div>
 
+            {/* Job Openings Status Filter */}
+            {isJobOpenings && (
+                <div className="flex items-center gap-2 mb-3 flex-wrap">
+                    {([
+                        { key: 'all', label: `전체 (${posts.length})` },
+                        { key: 'recruiting', label: `모집중 (${posts.filter((p) => getPostStatus(p) === 'recruiting').length})` },
+                        { key: 'ended', label: `종료 (${posts.filter((p) => getPostStatus(p) === 'ended').length})` },
+                    ] as const).map((tab) => (
+                        <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => {
+                                setStatusFilter(tab.key);
+                                setCurrentPage(1);
+                            }}
+                            className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                                statusFilter === tab.key
+                                    ? tab.key === 'recruiting'
+                                        ? 'bg-emerald-600 text-white border-emerald-600'
+                                        : tab.key === 'ended'
+                                        ? 'bg-gray-700 text-white border-gray-700'
+                                        : 'bg-black text-white border-black'
+                                    : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
+                            }`}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+            )}
+
             {/* Board Table */}
             <div className="w-full border-t border-gray-300">
                 <table className="w-full text-center text-sm">
@@ -245,7 +319,7 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                                     onClick={() => handleRowClick(post.id)}
                                 >
                                     <td className="py-4 hidden md:table-cell">
-                                        <span className="text-gray-500">{posts.length - ((currentPage - 1) * itemsPerPage) - index}</span>
+                                        <span className="text-gray-500">{filteredPosts.length - ((currentPage - 1) * itemsPerPage) - index}</span>
                                     </td>
                                     <td className="py-4 text-left pl-2 md:pl-4">
                                         <div className="flex items-center gap-4">
@@ -264,13 +338,42 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                                             {/* Thumbnail End */}
 
                                             <div className="block">
-                                                <div className="flex items-center gap-2 mb-1">
+                                                <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                                    {isJobOpenings && (
+                                                        isAdmin ? (
+                                                            <select
+                                                                value={getPostStatus(post)}
+                                                                disabled={savingStatusId === String(post.id)}
+                                                                onClick={(e) => e.stopPropagation()}
+                                                                onChange={(e) => handleJobStatusChange(e, post.id)}
+                                                                title="모집중 / 종료 선택"
+                                                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border outline-none cursor-pointer flex-shrink-0 ${
+                                                                    getPostStatus(post) === 'recruiting'
+                                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                                                                        : 'bg-gray-100 text-gray-600 border-gray-300'
+                                                                }`}
+                                                            >
+                                                                <option value="recruiting">모집중</option>
+                                                                <option value="ended">종료</option>
+                                                            </select>
+                                                        ) : (
+                                                            <span
+                                                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border flex-shrink-0 ${
+                                                                    getPostStatus(post) === 'recruiting'
+                                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                                                                        : 'bg-gray-100 text-gray-500 border-gray-300'
+                                                                }`}
+                                                            >
+                                                                {getPostStatus(post) === 'recruiting' ? '모집중' : '종료'}
+                                                            </span>
+                                                        )
+                                                    )}
                                                     {post.category && (
                                                         <span className="bg-[#3e2723] text-white text-[10px] font-bold px-1.5 py-0.5 rounded uppercase leading-none">
                                                             {post.category}
                                                         </span>
                                                     )}
-                                                    <span className="text-gray-700 font-medium text-[15px] block break-words flex items-center">
+                                                    <span className={`font-medium text-[15px] block break-words flex items-center ${isJobOpenings && getPostStatus(post) === 'ended' ? 'text-gray-400' : 'text-gray-700'}`}>
                                                         {post.title.includes("[비밀글]") && <span className="text-amber-600 mr-1" title="비밀글">🔒</span>}
                                                         {post.title.includes("[비밀글]") && !isAdmin && !myPosts.includes(String(post.id)) 
                                                             ? "비밀글로 보호된 게시물입니다." 

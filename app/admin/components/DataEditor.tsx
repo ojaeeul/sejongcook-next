@@ -8,6 +8,7 @@ import { ArrowLeft, Save } from 'lucide-react';
 import Link from 'next/link';
 import SuccessModal from '@/components/SuccessModal';
 import ShinyLaurelBanner from '@/components/ShinyLaurelBanner';
+import { JobRecruitStatus, parseJobStatus, stripJobStatusMarker } from '@/lib/jobStatus';
 
 // Dynamically import SunEditor to avoid SSR issues
 const SunEditor = dynamic(() => import('suneditor-react'), {
@@ -29,9 +30,18 @@ export default function DataEditor({ title, initialData, type, backLink }: DataE
         title: initialData?.title || '',
         author: initialData?.author || 'Admin',
         date: initialData?.date || new Date().toISOString().split('T')[0],
-        content: initialData?.content || '',
+        content: type === 'job-openings' ? stripJobStatusMarker(initialData?.content || '') : (initialData?.content || ''),
+        recruitStatus: (type === 'job-openings'
+            ? parseJobStatus(initialData?.content, initialData?.recruitStatus)
+            : initialData?.recruitStatus) as JobRecruitStatus | undefined,
         textScale: initialData?.textScale || 1,
-        ...initialData // spread other fields if any
+        ...initialData,
+        ...(type === 'job-openings'
+            ? {
+                  content: stripJobStatusMarker(initialData?.content || ''),
+                  recruitStatus: parseJobStatus(initialData?.content, initialData?.recruitStatus),
+              }
+            : {})
     });
     const [loading, setLoading] = useState(false);
     const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -206,6 +216,24 @@ export default function DataEditor({ title, initialData, type, backLink }: DataE
                                 className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             />
                         </div>
+
+                        {type === 'job-openings' && (
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium text-gray-700">모집상태</label>
+                                <select
+                                    value={formData.recruitStatus || 'recruiting'}
+                                    onChange={(e) => {
+                                        const val = e.target.value as JobRecruitStatus;
+                                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                        setFormData((prev: any) => ({ ...prev, recruitStatus: val }));
+                                    }}
+                                    className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                >
+                                    <option value="recruiting">모집중</option>
+                                    <option value="ended">종료</option>
+                                </select>
+                            </div>
+                        )}
 
                         {type === 'baking' && (
                             <div className="space-y-2">

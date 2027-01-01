@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { supabase } from '@/lib/sejongDataHandler';
+import { applyJobStatusToContent, parseJobStatus } from '@/lib/jobStatus';
 import nodemailer from 'nodemailer';
 
 const boardToFileMap: Record<string, string> = {
@@ -289,6 +290,11 @@ export async function handlePost(request: NextRequest, board: string) {
                 delete (newItem as any).hit;
             }
 
+            if (board === 'job-openings') {
+                const status = parseJobStatus(newItem.content, body.recruitStatus);
+                newItem.content = applyJobStatusToContent(newItem.content, status);
+            }
+
             if (board === 'notice') {
                 try {
                     const { loadBotSettings, applyCoursePricesToText } = await import('@/lib/botSettings');
@@ -446,8 +452,46 @@ export async function handlePut(request: NextRequest, board: string) {
         if (!body.id) return NextResponse.json({ error: 'Missing item ID' }, { status: 400 });
 
         if (SUPABASE_BOARDS.includes(board)) {
-            const { id, title, author, date, hit, hits, content, isNewReply, replyContent, replyAuthor } = body;
+            const { id, title, author, date, hit, hits, content, isNewReply, replyContent, replyAuthor, recruitStatus } = body;
+
+            // Lightweight status-only update for job-openings (safe inline toggle without overwriting other fields)
+            if (board === 'job-openings' && recruitStatus && title === undefined && content === undefined) {
+                const { data: existingRow, error: fetchErr } = await supabase
+                    .from(getSupabaseTableName(board))
+                    .select('*')
+                    .eq('id', id)
+                    .maybeSingle();
+
+                if (fetchErr || !existingRow) {
+                    return NextResponse.json({ error: 'Item not found' }, { status: 404 });
+                }
+
+                const nextStatus = parseJobStatus(undefined, recruitStatus);
+                const updatedContent = applyJobStatusToContent(existingRow.content || '', nextStatus);
+
+                const { data: updatedRows, error: statusErr } = await supabase
+                    .from(getSupabaseTableName(board))
+                    .update({ content: updatedContent })
+                    .eq('id', id)
+                    .select();
+
+                if (statusErr) {
+                    return NextResponse.json({ error: 'Failed to update status', details: statusErr.message }, { status: 500 });
+                }
+
+                return NextResponse.json({
+                    success: true,
+                    recruitStatus: nextStatus,
+                    data: updatedRows?.[0] || { ...existingRow, content: updatedContent },
+                });
+            }
+
             const updateData: any = { title, author, date, content };
+
+            if (board === 'job-openings' && recruitStatus) {
+                const nextStatus = parseJobStatus(updateData.content, recruitStatus);
+                updateData.content = applyJobStatusToContent(updateData.content || '', nextStatus);
+            }
 
             if (board === 'notice' || (isNewReply && replyAuthor && replyAuthor !== '작성자')) {
                 try {

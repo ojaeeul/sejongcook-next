@@ -2,6 +2,7 @@
 
 import BoardList, { Post } from "@/components/BoardList";
 import JobPageShell from "@/components/JobPageShell";
+import { parseJobStatus } from "@/lib/jobStatus";
 import { useEffect, useState } from "react";
 
 
@@ -24,7 +25,8 @@ export default function JobOpeningsPage() {
                         author: item.author || '관리자',
                         date: item.date,
                         hit: Number(item.hits || item.hit || 0),
-                        content: item.content
+                        content: item.content,
+                        recruitStatus: parseJobStatus(item.content, item.recruitStatus),
                     }));
                     // Sort by date DESCENDING (Newest -> Oldest)
                     mappedPosts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
