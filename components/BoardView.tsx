@@ -539,7 +539,7 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                     />
                 ) : (
                     <div
-                        className="view-content break-words break-all"
+                        className="view-content break-words"
                         style={{ maxWidth: '100%' }}
                         dangerouslySetInnerHTML={{ __html: (() => {
                             let displayContent = (post.content || '').replace(/<div data-replies=.*?<\/div>$/, '');
