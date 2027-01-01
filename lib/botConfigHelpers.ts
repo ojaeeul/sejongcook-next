@@ -124,18 +124,50 @@ export const DEFAULT_COURSE_PRICES: CoursePriceRule[] = [
 ];
 
 export function buildCourseAliases(courseName: string): string[] {
-    const clean = courseName.trim().replace(/조리기능사$|기능사$/g, '').trim() || courseName.trim();
+    const clean = courseName.trim().replace(/조리\s*기능사$|기능사$/g, '').trim() || courseName.trim();
     const candidates = new Set<string>([
         `${clean}조리기능사`,
+        `${clean} 조리기능사`,
         `${clean}조리 기능사`,
         `${clean}기능사`,
         `${clean} 기능사`,
         courseName.trim(),
         clean,
     ]);
+    if (clean === '복어실기' || clean === '복어 실기') {
+        [
+            '복어조리기능사실기',
+            '복어조리기능사 실기',
+            '복어기능사실기',
+            '복어기능사 실기',
+            '복어 실기',
+            '복어실기',
+        ].forEach((a) => candidates.add(a));
+    }
     return Array.from(candidates)
         .filter(Boolean)
         .sort((a, b) => b.length - a.length);
+}
+
+export function extractManwonDigits(raw: string): string {
+    const trimmed = (raw || '').trim().replace(/,/g, '').replace(/\s+/g, '');
+    if (!trimmed) return '';
+    if (/^\d+만원$/.test(trimmed)) {
+        return trimmed.replace(/만원$/, '');
+    }
+    if (/^\d+원$/.test(trimmed)) {
+        const won = Number(trimmed.replace(/원$/, ''));
+        if (won >= 10000 && won % 10000 === 0) {
+            return String(won / 10000);
+        }
+    }
+    const digits = trimmed.replace(/[^0-9]/g, '');
+    return digits;
+}
+
+export function formatManwonFromDigits(digits: string): string {
+    const clean = (digits || '').replace(/[^0-9]/g, '');
+    return clean ? `${clean}만원` : '';
 }
 
 export function normalizePriceText(raw: string): string {
@@ -232,7 +264,7 @@ export function parsePriceDirectivesFromText(
     const matchedSummary: string[] = [];
 
     for (const seg of segments) {
-        const pairPattern = /([가-힣A-Za-z0-9\s:()\-]{1,25}?)\s*(\d+(?:,\d{3})*\s*만?\s*원|\d+\s*만)/g;
+        const pairPattern = /([가-힣A-Za-z0-9\s:()\-]{1,25}?)\s*(\d+(?:,\d{3})*\s*만?\s*원|\d+\s*만|\d{1,4})(?=$|[\s,;/()\[\]])/g;
         const subMatches = Array.from(seg.matchAll(pairPattern));
         const candidates = subMatches.length > 0 ? subMatches.map((m) => m[0].trim()) : [seg];
 
@@ -243,7 +275,7 @@ export function parsePriceDirectivesFromText(
 
             const isDiscount = /할인/.test(normalizedChunk);
             const clearDiscount = isDiscount && /(없음|해제|삭제|초기화)/.test(normalizedChunk);
-            const priceMatch = normalizedChunk.match(/(\d+(?:,\d{3})*\s*만?\s*원|\d+\s*만)/);
+            const priceMatch = normalizedChunk.match(/(\d+(?:,\d{3})*\s*만?\s*원|\d+\s*만|\d{1,4})(?=$|[\s,;/()\[\]])/);
             const target = nextRules[found.ruleIndex];
 
             if (clearDiscount) {
@@ -268,6 +300,40 @@ export function parsePriceDirectivesFromText(
     }
 
     return { updatedRules: nextRules, matchedCount, matchedSummary };
+}
+
+/**
+ * Detects which configured courses appear in a post or reply (matching with or without
+ * "기능사" / "조리기능사", matching longer/specific names like "복어실기" before "복어").
+ */
+export function detectCoursesInText(text: string, rules: CoursePriceRule[]): CoursePriceRule[] {
+    if (!text || !Array.isArray(rules) || rules.length === 0) return [];
+    const normalized = text.replace(/\s+/g, ' ');
+    const compact = normalized.replace(/\s+/g, '');
+
+    const aliasPairs: { alias: string; compactAlias: string; rule: CoursePriceRule }[] = [];
+    for (const rule of rules) {
+        for (const alias of getAllSortedAliases(rule)) {
+            aliasPairs.push({ alias, compactAlias: alias.replace(/\s+/g, ''), rule });
+        }
+    }
+    aliasPairs.sort((a, b) => b.compactAlias.length - a.compactAlias.length);
+
+    // Mask matched spans on compact text so "복어실기" doesn't also trigger "복어" unless "복어" appears separately
+    let remaining = compact;
+    const matchedIds = new Set<string>();
+    const detected: CoursePriceRule[] = [];
+
+    for (const { compactAlias, rule } of aliasPairs) {
+        if (!compactAlias || !remaining.includes(compactAlias)) continue;
+        remaining = remaining.split(compactAlias).join(' ');
+        if (!matchedIds.has(rule.id)) {
+            matchedIds.add(rule.id);
+            detected.push(rule);
+        }
+    }
+
+    return detected;
 }
 
 /**
@@ -298,7 +364,7 @@ export function applyCoursePricesToText(text: string, rules: CoursePriceRule[]):
     for (const target of aliasTargets) {
         const aliasRegex = escapeRegExp(target.alias);
         const re = new RegExp(
-            `(${aliasRegex})(\\s*(?:조리기능사|기능사)?(?:\\s*(?:수강료|실습비|할인가|할인))?\\s*[:(\\-\\s]{0,6})(\\d+(?:,\\d{3})*\\s*만원|\\d+(?:,\\d{3})+\\s*원)(?:\\s*\\(할인가\\))?`,
+            `(${aliasRegex})(\\s*(?:조리\\s*)?(?:기능사)?(?:\\s*(?:실기|필기|수강료|실습비|할인가|할인))?\\s*[:(\\-\\s]{0,6})(\\d+(?:,\\d{3})*\\s*만원|\\d+(?:,\\d{3})+\\s*원)(?:\\s*\\(할인가\\))?`,
             'g'
         );
         result = result.replace(re, (_match, matchedName: string, sep: string) => {

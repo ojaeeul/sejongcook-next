@@ -289,6 +289,17 @@ export async function handlePost(request: NextRequest, board: string) {
                 delete (newItem as any).hit;
             }
 
+            if (board === 'notice') {
+                try {
+                    const { loadBotSettings, applyCoursePricesToText } = await import('@/lib/botSettings');
+                    const botSettings = await loadBotSettings();
+                    newItem.title = applyCoursePricesToText(newItem.title, botSettings.coursePrices);
+                    newItem.content = applyCoursePricesToText(newItem.content, botSettings.coursePrices);
+                } catch (e) {
+                    console.error('Auto price sync on notice post failed:', e);
+                }
+            }
+
             const { data, error } = await supabase
                 .from(getSupabaseTableName(board))
                 .insert([newItem])
@@ -424,6 +435,34 @@ export async function handlePut(request: NextRequest, board: string) {
         if (SUPABASE_BOARDS.includes(board)) {
             const { id, title, author, date, hit, hits, content, isNewReply, replyContent, replyAuthor } = body;
             const updateData: any = { title, author, date, content };
+
+            if (board === 'notice' || (isNewReply && replyAuthor && replyAuthor !== '작성자')) {
+                try {
+                    const { loadBotSettings, applyCoursePricesToText } = await import('@/lib/botSettings');
+                    const botSettings = await loadBotSettings();
+                    if (typeof updateData.content === 'string') {
+                        const replyMatch = updateData.content.match(/<div data-replies='(.*?)' style="display:none"><\/div>\s*$/);
+                        if (replyMatch && board !== 'notice') {
+                            const replies = JSON.parse(replyMatch[1].replace(/&#39;/g, "'").replace(/&quot;/g, '"'));
+                            if (Array.isArray(replies) && replies.length > 0) {
+                                const updatedReplies = replies.map((r: { author?: string; content?: string }) =>
+                                    r?.author && r.author !== '작성자' && typeof r.content === 'string'
+                                        ? { ...r, content: applyCoursePricesToText(r.content, botSettings.coursePrices) }
+                                        : r
+                                );
+                                const encoded = JSON.stringify(updatedReplies).replace(/'/g, '&#39;');
+                                const cleanBody = updateData.content.replace(/<div data-replies=.*?<\/div>\s*$/, '');
+                                updateData.content = `${cleanBody}<div data-replies='${encoded}' style="display:none"></div>`;
+                            }
+                        } else if (board === 'notice') {
+                            updateData.title = applyCoursePricesToText(String(updateData.title || ''), botSettings.coursePrices);
+                            updateData.content = applyCoursePricesToText(updateData.content, botSettings.coursePrices);
+                        }
+                    }
+                } catch (e) {
+                    console.error('Auto price sync on update failed:', e);
+                }
+            }
             
             if (board === 'job-openings' || board === 'job-seekers') {
                 updateData.hits = parseInt(hit || hits, 10) || 0;

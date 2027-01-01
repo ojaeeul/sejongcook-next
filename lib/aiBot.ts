@@ -2,6 +2,7 @@ import {
     loadBotSettings,
     resolveEffectiveCoursePrice,
     applyCoursePricesToText,
+    detectCoursesInText,
 } from '@/lib/botSettings';
 
 export async function generateQnaResponse(
@@ -63,6 +64,25 @@ export async function generateQnaResponse(
                 const regularNote = resolved.isDiscount && resolved.regularPrice ? ` (기존 정가 ${resolved.regularPrice})` : '';
                 const note = rule.note ? ` [${rule.note}]` : '';
                 prompt += `- ${resolved.displayLabel}${regularNote}${note}\n`;
+            }
+        }
+
+        // 4-1. 게시글/댓글에서 자동 감지된 과정명 (기능사/조리기능사 유무 무관) 강조
+        const allQuestionText = [
+            post.title || '',
+            cleanContent,
+            ...(repliesHistory || []).map((r) => r.content || ''),
+        ].join('\n');
+        const detectedCourses = detectCoursesInText(allQuestionText, settings.coursePrices);
+        if (detectedCourses.length > 0) {
+            prompt += `\n[현재 게시글/댓글에서 자동 인식된 과정]\n`;
+            for (const rule of detectedCourses) {
+                const resolved = resolveEffectiveCoursePrice(rule);
+                if (resolved.hasPrice) {
+                    prompt += `- ${rule.courseName} → 반드시 "${resolved.displayLabel}" 기준으로 안내하세요.\n`;
+                } else {
+                    prompt += `- ${rule.courseName} → 별도 변경 가격이 입력되지 않았으므로 기본 지시사항 기준(또는 학원 문의)으로 자연스럽게 안내하세요.\n`;
+                }
             }
         }
 

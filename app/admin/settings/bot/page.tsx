@@ -25,6 +25,8 @@ import {
     resolveEffectiveCoursePrice,
     parsePriceDirectivesFromText,
     syncPromptWithSettings,
+    extractManwonDigits,
+    formatManwonFromDigits,
 } from '@/lib/botConfigHelpers';
 
 function fileToBase64(file: Blob): Promise<string> {
@@ -459,8 +461,12 @@ export default function BotSettingsPage() {
     };
 
     const updateCourseRule = (id: string, field: 'regularPrice' | 'discountPrice' | 'note', value: string) => {
+        const nextVal =
+            field === 'regularPrice' || field === 'discountPrice'
+                ? formatManwonFromDigits(value)
+                : value;
         setCoursePrices((prev) =>
-            prev.map((rule) => (rule.id === id ? { ...rule, [field]: value } : rule))
+            prev.map((rule) => (rule.id === id ? { ...rule, [field]: nextVal } : rule))
         );
     };
 
@@ -853,7 +859,7 @@ export default function BotSettingsPage() {
                         </label>
                         <textarea
                             rows={3}
-                            placeholder={'예:\n한식 30만원, 양식 30만원, 중식기능사 32만원\n한식할인 27만원, 제과할인 23만원'}
+                            placeholder={'예:\n한식 30, 양식 30, 중식기능사 32\n한식할인 27, 제과할인 23 (만원 단위는 자동 입력됩니다)'}
                             value={priceInputText}
                             onChange={(e) => setPriceInputText(e.target.value)}
                             className="w-full p-3 text-sm border border-amber-200 rounded bg-white focus:ring-2 focus:ring-amber-500 outline-none"
@@ -898,26 +904,36 @@ export default function BotSettingsPage() {
                                                 </div>
                                             </td>
                                             <td className="p-3">
-                                                <input
-                                                    type="text"
-                                                    placeholder="예: 30만원"
-                                                    value={rule.regularPrice}
-                                                    onChange={(e) =>
-                                                        updateCourseRule(rule.id, 'regularPrice', e.target.value)
-                                                    }
-                                                    className="w-28 px-2.5 py-1.5 border border-gray-300 rounded text-sm bg-white"
-                                                />
+                                                <div className="inline-flex items-center border border-gray-300 rounded bg-white focus-within:ring-2 focus-within:ring-amber-400">
+                                                    <input
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        pattern="[0-9]*"
+                                                        placeholder="예: 30"
+                                                        value={extractManwonDigits(rule.regularPrice)}
+                                                        onChange={(e) =>
+                                                            updateCourseRule(rule.id, 'regularPrice', e.target.value)
+                                                        }
+                                                        className="w-16 px-2.5 py-1.5 text-sm text-right bg-transparent outline-none"
+                                                    />
+                                                    <span className="pr-2.5 text-xs font-bold text-gray-500 select-none">만원</span>
+                                                </div>
                                             </td>
                                             <td className="p-3">
-                                                <input
-                                                    type="text"
-                                                    placeholder="예: 27만원"
-                                                    value={rule.discountPrice}
-                                                    onChange={(e) =>
-                                                        updateCourseRule(rule.id, 'discountPrice', e.target.value)
-                                                    }
-                                                    className="w-28 px-2.5 py-1.5 border border-red-200 rounded text-sm bg-red-50/30 focus:border-red-400 outline-none"
-                                                />
+                                                <div className="inline-flex items-center border border-red-200 rounded bg-red-50/30 focus-within:border-red-400 focus-within:ring-2 focus-within:ring-red-200">
+                                                    <input
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        pattern="[0-9]*"
+                                                        placeholder="예: 27"
+                                                        value={extractManwonDigits(rule.discountPrice)}
+                                                        onChange={(e) =>
+                                                            updateCourseRule(rule.id, 'discountPrice', e.target.value)
+                                                        }
+                                                        className="w-16 px-2.5 py-1.5 text-sm text-right bg-transparent outline-none"
+                                                    />
+                                                    <span className="pr-2.5 text-xs font-bold text-red-500 select-none">만원</span>
+                                                </div>
                                             </td>
                                             <td className="p-3">
                                                 <input

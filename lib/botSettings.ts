@@ -15,6 +15,9 @@ import {
     parsePriceDirectivesFromText,
     buildCourseAliases,
     normalizePriceText,
+    detectCoursesInText,
+    extractManwonDigits,
+    formatManwonFromDigits,
 } from '@/lib/botConfigHelpers';
 
 export type { BotSettings, CoursePriceRule, ScheduleDocItem };
@@ -28,6 +31,9 @@ export {
     parsePriceDirectivesFromText,
     buildCourseAliases,
     normalizePriceText,
+    detectCoursesInText,
+    extractManwonDigits,
+    formatManwonFromDigits,
 };
 
 const BOT_SETTINGS_KEY = 'bot_settings';
