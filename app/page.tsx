@@ -382,24 +382,24 @@ export default function Home() {
           {/* 4. 온라인 상담신청 */}
           <Link
             href="/inquiry"
-            className="group flex items-center gap-3.5 md:gap-4 bg-[#1c2638] hover:bg-[#111927] border border-[#1c2638] rounded-2xl px-4 py-4 md:px-5 md:py-5 shadow-md hover:shadow-lg hover:-translate-y-1 transition-all duration-200"
-            style={{ textDecoration: 'none', color: '#ffffff' }}
+            className="group flex items-center gap-3.5 md:gap-4 bg-white border border-gray-200/90 rounded-2xl px-4 py-4 md:px-5 md:py-5 shadow-sm hover:shadow-md hover:-translate-y-1 hover:border-emerald-400 transition-all duration-200"
+            style={{ textDecoration: 'none' }}
           >
-            <div className="quick-box-4 overflow-visible w-11 h-11 md:w-12 md:h-12 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/30 flex items-center justify-center flex-shrink-0">
+            <div className="quick-box-4 overflow-visible w-11 h-11 md:w-12 md:h-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center flex-shrink-0">
               <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" className="quick-icon-edit">
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
               </svg>
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-sm md:text-[15px] font-extrabold truncate" style={{ color: '#ffffff' }}>
+              <div className="text-sm md:text-[15px] font-extrabold text-gray-900 group-hover:text-emerald-700 transition-colors truncate">
                 온라인 상담신청
               </div>
-              <div className="text-[11px] md:text-xs mt-0.5 truncate" style={{ color: '#cbd5e1' }}>
+              <div className="text-[11px] md:text-xs text-gray-500 mt-0.5 truncate">
                 수강료·자격증 간편 문의
               </div>
             </div>
-            <span className="hidden sm:inline-flex group-hover:translate-x-0.5 transition-all font-bold text-lg" style={{ color: '#fbbf24' }}>›</span>
+            <span className="hidden sm:inline-flex text-gray-300 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition-all font-bold text-lg">›</span>
           </Link>
         </div>
 
