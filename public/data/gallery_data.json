@@ -1,5 +1,13 @@
 [
     {
+        "id": "1769822841651",
+        "name": "취미요리_팝업2.jpg",
+        "url": "https://nhbsogecuwldftiqdulq.supabase.co/storage/v1/object/public/public_assets/hobby_cooking_poster_v2_1798794600000.jpg",
+        "path": "https://nhbsogecuwldftiqdulq.supabase.co/storage/v1/object/public/public_assets/hobby_cooking_poster_v2_1798794600000.jpg",
+        "date": "2027-01-01",
+        "hit": "0"
+    },
+    {
         "id": "1769822841635",
         "name": "취미요리_팝업.jpg",
         "url": "https://nhbsogecuwldftiqdulq.supabase.co/storage/v1/object/public/public_assets/hobby_cooking_poster_v1_1798793500000.jpg",
