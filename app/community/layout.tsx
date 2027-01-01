@@ -20,8 +20,8 @@ export default function CommunityLayout({
     ];
 
     return (
-        <div className="modern-container py-10">
-            <div className="flex flex-col xl:flex-row gap-8">
+        <div className="modern-container" style={{ padding: '40px 0' }}>
+            <div className="flex flex-col xl:flex-row gap-10">
                 {/* Sidebar */}
                 <aside className="w-full xl:w-[250px] flex-shrink-0">
                     <div className="bg-white rounded-lg border border-gray-100 overflow-hidden shadow-sm sticky top-24">

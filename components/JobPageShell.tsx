@@ -6,7 +6,7 @@ import JobSidebar from "@/components/JobSidebar";
  */
 export default function JobPageShell({ children }: { children: React.ReactNode }) {
     return (
-        <div className="modern-container py-10">
+        <div className="modern-container" style={{ padding: '40px 0' }}>
             <div className="flex flex-col xl:flex-row gap-10">
                 <div className="w-full xl:w-[250px] flex-shrink-0">
                     <JobSidebar />
