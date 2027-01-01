@@ -2,16 +2,26 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { DEFAULT_BOARD_VISIBILITY, fetchBoardVisibilitySettings } from '@/lib/boardVisibility';
 
 export default function CommunitySidebar() {
     const pathname = usePathname();
+    const { isAdmin } = useAuth();
     const [isOpen, setIsOpen] = useState(false);
+    const [hideQnaForPublic, setHideQnaForPublic] = useState(
+        DEFAULT_BOARD_VISIBILITY.hideQnaForPublic
+    );
+
+    useEffect(() => {
+        fetchBoardVisibilitySettings().then((s) => setHideQnaForPublic(s.hideQnaForPublic));
+    }, []);
 
     const menuItems = [
         { name: '공지사항', path: '/community/notice' },
         { name: '수강후기', path: '/community/review' },
-        { name: '질문오토봇', path: '/community/qna' },
+        ...(isAdmin || !hideQnaForPublic ? [{ name: '질문오토봇', path: '/community/qna' }] : []),
         { name: '관련사이트', path: '/community/sites' },
         { name: '명예의 전당', path: '/community/honor' },
     ];

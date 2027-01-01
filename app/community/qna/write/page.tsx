@@ -7,6 +7,7 @@ import SuccessModal from "@/components/SuccessModal";
 
 
 import Editor from "@/components/Editor";
+import QnaGuard from "@/components/QnaGuard";
 
 function WriteForm() {
     const searchParams = useSearchParams();
@@ -236,8 +237,10 @@ function WriteForm() {
 
 export default function QnaWritePage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
-            <WriteForm />
-        </Suspense>
+        <QnaGuard>
+            <Suspense fallback={<div>Loading...</div>}>
+                <WriteForm />
+            </Suspense>
+        </QnaGuard>
     );
 }

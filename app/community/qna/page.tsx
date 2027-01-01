@@ -1,6 +1,7 @@
 'use client';
 
 import BoardList, { Post } from "@/components/BoardList";
+import QnaGuard from "@/components/QnaGuard";
 import { useEffect, useState } from "react";
 
 export default function QnaPage() {
@@ -42,11 +43,13 @@ export default function QnaPage() {
     }
 
     return (
-        <BoardList
-            boardCode="qna"
-            boardName="오토봇게시판"
-            posts={posts}
-            showWriteButton={true}
-        />
+        <QnaGuard>
+            <BoardList
+                boardCode="qna"
+                boardName="오토봇게시판"
+                posts={posts}
+                showWriteButton={true}
+            />
+        </QnaGuard>
     );
 }

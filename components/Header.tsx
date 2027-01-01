@@ -15,6 +15,9 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
     const [hideJobSeekersForPublic, setHideJobSeekersForPublic] = useState(
         DEFAULT_BOARD_VISIBILITY.hideJobSeekersForPublic
     );
+    const [hideQnaForPublic, setHideQnaForPublic] = useState(
+        DEFAULT_BOARD_VISIBILITY.hideQnaForPublic
+    );
 
     useEffect(() => {
         // Fetch global settings on mount to ensure client is in sync if navigation happened
@@ -29,9 +32,10 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
             })
             .catch(err => console.warn('Failed to load settings', err));
 
-        fetchBoardVisibilitySettings().then((s) =>
-            setHideJobSeekersForPublic(s.hideJobSeekersForPublic)
-        );
+        fetchBoardVisibilitySettings().then((s) => {
+            setHideJobSeekersForPublic(s.hideJobSeekersForPublic);
+            setHideQnaForPublic(s.hideQnaForPublic);
+        });
     }, []);
 
     const navigation = [
@@ -94,7 +98,7 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
             submenu: [
                 { label: '공지사항', href: '/community/notice' },
                 { label: '수강후기', href: '/community/review' },
-                { label: '질문오토봇', href: '/community/qna' },
+                ...(isAdmin || !hideQnaForPublic ? [{ label: '질문오토봇', href: '/community/qna' }] : []),
                 ...(isAdmin ? [{ label: '갤러리', href: '/community/gallery' }] : []),
                 { label: '관련사이트', href: '/community/sites' },
                 { label: '명예의 전당', href: '/community/honor' },

@@ -10,6 +10,8 @@ const DEFAULT_VALUE = {
     hideJobSeekersForPublic: true,
     jobOpeningsAdminOnlyReplies: true,
     noticeAdminOnlyReplies: true,
+    hideQnaForPublic: true,
+    qnaAdminOnlyReplies: true,
 };
 
 function normalizeSettings(raw: unknown) {
@@ -39,6 +41,14 @@ function normalizeSettings(raw: unknown) {
             typeof val.noticeAdminOnlyReplies === 'boolean'
                 ? val.noticeAdminOnlyReplies
                 : DEFAULT_VALUE.noticeAdminOnlyReplies,
+        hideQnaForPublic:
+            typeof val.hideQnaForPublic === 'boolean'
+                ? val.hideQnaForPublic
+                : DEFAULT_VALUE.hideQnaForPublic,
+        qnaAdminOnlyReplies:
+            typeof val.qnaAdminOnlyReplies === 'boolean'
+                ? val.qnaAdminOnlyReplies
+                : DEFAULT_VALUE.qnaAdminOnlyReplies,
     };
 }
 
@@ -100,6 +110,14 @@ export async function POST(req: NextRequest) {
                 typeof body?.noticeAdminOnlyReplies === 'boolean'
                     ? body.noticeAdminOnlyReplies
                     : current.noticeAdminOnlyReplies,
+            hideQnaForPublic:
+                typeof body?.hideQnaForPublic === 'boolean'
+                    ? body.hideQnaForPublic
+                    : current.hideQnaForPublic,
+            qnaAdminOnlyReplies:
+                typeof body?.qnaAdminOnlyReplies === 'boolean'
+                    ? body.qnaAdminOnlyReplies
+                    : current.qnaAdminOnlyReplies,
         };
 
         const { error } = await supabase

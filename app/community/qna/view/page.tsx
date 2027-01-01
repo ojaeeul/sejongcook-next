@@ -1,6 +1,7 @@
 'use client';
 
 import BoardView, { Post } from "@/components/BoardView";
+import QnaGuard from "@/components/QnaGuard";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, Suspense } from "react";
 
@@ -71,8 +72,10 @@ function QnaDetailContent() {
 
 export default function QnaDetail() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
-            <QnaDetailContent />
-        </Suspense>
+        <QnaGuard>
+            <Suspense fallback={<div>Loading...</div>}>
+                <QnaDetailContent />
+            </Suspense>
+        </QnaGuard>
     );
 }

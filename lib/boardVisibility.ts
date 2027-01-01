@@ -5,6 +5,8 @@ export interface BoardVisibilitySettings {
     hideJobSeekersForPublic: boolean;
     jobOpeningsAdminOnlyReplies: boolean;
     noticeAdminOnlyReplies: boolean;
+    hideQnaForPublic: boolean;
+    qnaAdminOnlyReplies: boolean;
 }
 
 export const DEFAULT_BOARD_VISIBILITY: BoardVisibilitySettings = {
@@ -14,6 +16,8 @@ export const DEFAULT_BOARD_VISIBILITY: BoardVisibilitySettings = {
     hideJobSeekersForPublic: true,
     jobOpeningsAdminOnlyReplies: true,
     noticeAdminOnlyReplies: true,
+    hideQnaForPublic: true,
+    qnaAdminOnlyReplies: true,
 };
 
 const JOB_AND_COMMUNITY_BOARDS = new Set([
@@ -62,6 +66,14 @@ export async function fetchBoardVisibilitySettings(): Promise<BoardVisibilitySet
                 typeof data?.noticeAdminOnlyReplies === 'boolean'
                     ? data.noticeAdminOnlyReplies
                     : DEFAULT_BOARD_VISIBILITY.noticeAdminOnlyReplies,
+            hideQnaForPublic:
+                typeof data?.hideQnaForPublic === 'boolean'
+                    ? data.hideQnaForPublic
+                    : DEFAULT_BOARD_VISIBILITY.hideQnaForPublic,
+            qnaAdminOnlyReplies:
+                typeof data?.qnaAdminOnlyReplies === 'boolean'
+                    ? data.qnaAdminOnlyReplies
+                    : DEFAULT_BOARD_VISIBILITY.qnaAdminOnlyReplies,
         };
     } catch {
         return DEFAULT_BOARD_VISIBILITY;
@@ -88,6 +100,8 @@ export async function saveBoardVisibilitySettings(
         hideJobSeekersForPublic: Boolean(data?.hideJobSeekersForPublic),
         jobOpeningsAdminOnlyReplies: Boolean(data?.jobOpeningsAdminOnlyReplies),
         noticeAdminOnlyReplies: Boolean(data?.noticeAdminOnlyReplies),
+        hideQnaForPublic: Boolean(data?.hideQnaForPublic),
+        qnaAdminOnlyReplies: Boolean(data?.qnaAdminOnlyReplies),
     };
 }
 
