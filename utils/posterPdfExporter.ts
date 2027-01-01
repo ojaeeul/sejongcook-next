@@ -596,7 +596,20 @@ export async function renderPosterCanvas(
                 ctx.scale(scale, scale);
                 ctx.translate(-centerX, 0);
 
-                if (boxOpacity > 0) {
+                const hasA = Boolean(
+                    content.scheduleA &&
+                    (content.scheduleA.label?.trim() ||
+                        content.scheduleA.period?.trim() ||
+                        content.scheduleA.time?.trim())
+                );
+                const hasB = Boolean(
+                    content.scheduleB &&
+                    (content.scheduleB.label?.trim() ||
+                        content.scheduleB.period?.trim() ||
+                        content.scheduleB.time?.trim())
+                );
+
+                if (boxOpacity > 0 && (hasA || hasB)) {
                     drawRoundedRectPath(ctx, boxX, 0, boxW, boxH, 8);
                     ctx.fillStyle = hexToRgba(boxColor, boxOpacity / 100);
                     ctx.fill();
@@ -611,33 +624,59 @@ export async function renderPosterCanvas(
                 const timeFallback = content.scheduleTextStyle?.timeColor || '#fde047';
 
                 const cols = [
-                    { item: content.scheduleA, cx: boxX + boxW * 0.25, pillBg: 'rgba(59,130,246,0.8)', lbl: labelFallbackA, lStyle: content.scheduleALabelStyle, pStyle: content.scheduleAPeriodStyle, tStyle: content.scheduleATimeStyle },
-                    { item: content.scheduleB, cx: boxX + boxW * 0.75, pillBg: 'rgba(168,85,247,0.8)', lbl: labelFallbackB, lStyle: content.scheduleBLabelStyle, pStyle: content.scheduleBPeriodStyle, tStyle: content.scheduleBTimeStyle },
-                ];
+                    hasA
+                        ? {
+                            item: content.scheduleA,
+                            cx: hasB ? boxX + boxW * 0.25 : boxX + boxW * 0.5,
+                            pillBg: 'rgba(59,130,246,0.8)',
+                            lbl: labelFallbackA,
+                            lStyle: content.scheduleALabelStyle,
+                            pStyle: content.scheduleAPeriodStyle,
+                            tStyle: content.scheduleATimeStyle,
+                        }
+                        : null,
+                    hasB
+                        ? {
+                            item: content.scheduleB,
+                            cx: hasA ? boxX + boxW * 0.75 : boxX + boxW * 0.5,
+                            pillBg: 'rgba(168,85,247,0.8)',
+                            lbl: labelFallbackB,
+                            lStyle: content.scheduleBLabelStyle,
+                            pStyle: content.scheduleBPeriodStyle,
+                            tStyle: content.scheduleBTimeStyle,
+                        }
+                        : null,
+                ].filter((c): c is NonNullable<typeof c> => c !== null);
 
-                ctx.fillStyle = 'rgba(255,255,255,0.2)';
-                ctx.fillRect(boxX + boxW / 2, 10, 1, boxH - 20);
+                if (hasA && hasB) {
+                    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                    ctx.fillRect(boxX + boxW / 2, 10, 1, boxH - 20);
+                }
 
                 for (const col of cols) {
-                    ctx.font = `700 10px ${sansFont}`;
-                    const lw = ctx.measureText(col.item.label || '').width + 14;
-                    drawRoundedRectPath(ctx, col.cx - lw / 2, 10, lw, 16, 8);
-                    ctx.fillStyle = col.pillBg;
-                    ctx.fill();
-                    ctx.fillStyle = col.lStyle?.color || col.lbl;
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(col.item.label || '', col.cx, 18);
+                    if (col.item.label?.trim()) {
+                        ctx.font = `700 10px ${sansFont}`;
+                        const lw = ctx.measureText(col.item.label).width + 14;
+                        drawRoundedRectPath(ctx, col.cx - lw / 2, 10, lw, 16, 8);
+                        ctx.fillStyle = col.pillBg;
+                        ctx.fill();
+                        ctx.fillStyle = col.lStyle?.color || col.lbl;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(col.item.label, col.cx, 18);
+                    }
 
-                    ctx.font = `700 15px ${juaFont}`;
-                    ctx.fillStyle = col.pStyle?.color || periodFallback;
-                    ctx.textBaseline = 'top';
-                    ctx.fillText(col.item.period || '', col.cx, 31);
+                    if (col.item.period?.trim()) {
+                        ctx.font = `700 15px ${juaFont}`;
+                        ctx.fillStyle = col.pStyle?.color || periodFallback;
+                        ctx.textBaseline = 'top';
+                        ctx.fillText(col.item.period, col.cx, col.item.label?.trim() ? 31 : 16);
+                    }
 
-                    if (col.item.time) {
+                    if (col.item.time?.trim()) {
                         ctx.font = `800 12px ${sansFont}`;
                         ctx.fillStyle = col.tStyle?.color || timeFallback;
-                        ctx.fillText(col.item.time, col.cx, 51);
+                        ctx.fillText(col.item.time, col.cx, col.item.label?.trim() ? 51 : 38);
                     }
                 }
                 ctx.restore();

@@ -164,56 +164,89 @@ export default function CourseRecruitPopup({ content, onClose, link, hideControl
                         </div>
 
                         {/* Unified Schedule Banner - Compact & Centered */}
-                        <div 
-                            className="rounded-lg border py-2 px-1 mb-1 mx-auto w-full max-w-[360px]"
-                            style={boxBackgroundStyle}
-                        >
-                            <div className="flex divide-x divide-white/20">
-                                {/* Schedule A */}
-                                <div className="flex-1 px-1 flex flex-col justify-center items-center">
-                                    <span
-                                        className="bg-blue-500/80 px-1.5 py-0.5 rounded-full mb-0.5"
-                                        style={getStyle(content.scheduleALabelStyle, labelColorFallbackA, 10, '700', 'sans-serif')}
-                                    >
-                                        {content.scheduleA.label}
-                                    </span>
-                                    <div
-                                        className="leading-tight mb-0.5"
-                                        style={getStyle(content.scheduleAPeriodStyle, periodColorFallback, 15, '700')}
-                                    >
-                                        {content.scheduleA.period}
-                                    </div>
-                                    <div
-                                        className="tracking-wide drop-shadow-sm whitespace-nowrap"
-                                        style={getStyle(content.scheduleATimeStyle, timeColorFallback, 12, '800', 'sans-serif')}
-                                    >
-                                        {content.scheduleA.time}
-                                    </div>
-                                </div>
+                        {(() => {
+                            const hasScheduleA = Boolean(
+                                content.scheduleA &&
+                                (content.scheduleA.label?.trim() ||
+                                    content.scheduleA.period?.trim() ||
+                                    content.scheduleA.time?.trim())
+                            );
+                            const hasScheduleB = Boolean(
+                                content.scheduleB &&
+                                (content.scheduleB.label?.trim() ||
+                                    content.scheduleB.period?.trim() ||
+                                    content.scheduleB.time?.trim())
+                            );
+                            if (!hasScheduleA && !hasScheduleB) return null;
 
-                                {/* Schedule B */}
-                                <div className="flex-1 px-1 flex flex-col justify-center items-center">
-                                    <span
-                                        className="bg-purple-500/80 px-1.5 py-0.5 rounded-full mb-0.5"
-                                        style={getStyle(content.scheduleBLabelStyle, labelColorFallbackB, 10, '700', 'sans-serif')}
-                                    >
-                                        {content.scheduleB.label}
-                                    </span>
-                                    <div
-                                        className="leading-tight mb-0.5"
-                                        style={getStyle(content.scheduleBPeriodStyle, periodColorFallback, 15, '700')}
-                                    >
-                                        {content.scheduleB.period}
-                                    </div>
-                                    <div
-                                        className="tracking-wide drop-shadow-sm whitespace-nowrap"
-                                        style={getStyle(content.scheduleBTimeStyle, timeColorFallback, 12, '800', 'sans-serif')}
-                                    >
-                                        {content.scheduleB.time}
+                            const scheduleItems = [
+                                hasScheduleA
+                                    ? {
+                                        key: 'A',
+                                        data: content.scheduleA,
+                                        pillClass: 'bg-blue-500/80 px-2 py-0.5 rounded-full mb-0.5',
+                                        labelStyle: content.scheduleALabelStyle,
+                                        labelFallback: labelColorFallbackA,
+                                        periodStyle: content.scheduleAPeriodStyle,
+                                        timeStyle: content.scheduleATimeStyle,
+                                    }
+                                    : null,
+                                hasScheduleB
+                                    ? {
+                                        key: 'B',
+                                        data: content.scheduleB,
+                                        pillClass: 'bg-purple-500/80 px-2 py-0.5 rounded-full mb-0.5',
+                                        labelStyle: content.scheduleBLabelStyle,
+                                        labelFallback: labelColorFallbackB,
+                                        periodStyle: content.scheduleBPeriodStyle,
+                                        timeStyle: content.scheduleBTimeStyle,
+                                    }
+                                    : null,
+                            ].filter((item): item is NonNullable<typeof item> => item !== null);
+
+                            const isSingle = scheduleItems.length === 1;
+
+                            return (
+                                <div
+                                    className="rounded-lg border py-2.5 px-2 mb-1 mx-auto w-full max-w-[360px]"
+                                    style={boxBackgroundStyle}
+                                >
+                                    <div className={`flex ${isSingle ? 'justify-center' : 'divide-x divide-white/20'}`}>
+                                        {scheduleItems.map((col) => (
+                                            <div
+                                                key={col.key}
+                                                className={`flex-1 ${isSingle ? 'px-3' : 'px-1'} flex flex-col justify-center items-center`}
+                                            >
+                                                {col.data.label?.trim() && (
+                                                    <span
+                                                        className={col.pillClass}
+                                                        style={getStyle(col.labelStyle, col.labelFallback, 10, '700', 'sans-serif')}
+                                                    >
+                                                        {col.data.label}
+                                                    </span>
+                                                )}
+                                                {col.data.period?.trim() && (
+                                                    <div
+                                                        className="leading-tight mb-0.5"
+                                                        style={getStyle(col.periodStyle, periodColorFallback, 15, '700')}
+                                                    >
+                                                        {col.data.period}
+                                                    </div>
+                                                )}
+                                                {col.data.time?.trim() && (
+                                                    <div
+                                                        className="tracking-wide drop-shadow-sm whitespace-nowrap"
+                                                        style={getStyle(col.timeStyle, timeColorFallback, 12, '800', 'sans-serif')}
+                                                    >
+                                                        {col.data.time}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
                                     </div>
                                 </div>
-                            </div>
-                        </div>
+                            );
+                        })()}
                     </div>
                 </div>
             )}
