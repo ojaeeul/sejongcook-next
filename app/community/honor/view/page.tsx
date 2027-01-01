@@ -18,11 +18,12 @@ function HonorViewContent() {
         }
         const fetchPost = async () => {
             try {
-                // Fetch from PHP bridge in production, local JSON otherwise
-                const url = '/data/honor_data.json?_t=' + Date.now();
-                const res = await fetch(url);
+                const url = '/api/admin/data/honor?_t=' + Date.now();
+                const res = await fetch(url, { cache: 'no-store' });
                 const list = await res.json();
-                const data = list.find((i: { id: string | number }) => String(i.id) === String(idx));
+                const data = Array.isArray(list)
+                    ? list.find((i: { id: string | number }) => String(i.id) === String(idx))
+                    : null;
 
                 if (!data) throw new Error('Post not found');
                 setPost(data);

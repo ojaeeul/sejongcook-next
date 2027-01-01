@@ -50,8 +50,8 @@ export default function HonorPage() {
     useEffect(() => {
         const fetchHonorData = async () => {
             try {
-                const url = '/data/honor_data.json?_t=' + Date.now();
-                const res = await fetch(url);
+                const url = '/api/admin/data/honor?_t=' + Date.now();
+                const res = await fetch(url, { cache: 'no-store' });
                 if (res.ok) {
                     const data = await res.json();
                     if (Array.isArray(data)) {
