@@ -584,18 +584,6 @@ export async function renderPosterCanvas(
                     cy += tSize + 18;
                 }
 
-                const boxW = Math.min(360, baseW - 48);
-                const boxH = 78;
-                const boxX = (baseW - boxW) / 2;
-                const scale = content.scheduleScale || 1;
-                const boxOpacity = content.scheduleBoxStyle?.opacity ?? 10;
-                const boxColor = content.scheduleBoxStyle?.backgroundColor || '#ffffff';
-
-                ctx.save();
-                ctx.translate(centerX, cy);
-                ctx.scale(scale, scale);
-                ctx.translate(-centerX, 0);
-
                 const hasA = Boolean(
                     content.scheduleA &&
                     (content.scheduleA.label?.trim() ||
@@ -608,9 +596,22 @@ export async function renderPosterCanvas(
                         content.scheduleB.period?.trim() ||
                         content.scheduleB.time?.trim())
                 );
+                const isSingleCol = (hasA && !hasB) || (!hasA && hasB);
+
+                const boxW = Math.min(380, baseW - 32);
+                const boxH = isSingleCol ? 112 : 88;
+                const boxX = (baseW - boxW) / 2;
+                const scale = content.scheduleScale || 1;
+                const boxOpacity = content.scheduleBoxStyle?.opacity ?? 10;
+                const boxColor = content.scheduleBoxStyle?.backgroundColor || '#ffffff';
+
+                ctx.save();
+                ctx.translate(centerX, cy);
+                ctx.scale(scale, scale);
+                ctx.translate(-centerX, 0);
 
                 if (boxOpacity > 0 && (hasA || hasB)) {
-                    drawRoundedRectPath(ctx, boxX, 0, boxW, boxH, 8);
+                    drawRoundedRectPath(ctx, boxX, 0, boxW, boxH, 10);
                     ctx.fillStyle = hexToRgba(boxColor, boxOpacity / 100);
                     ctx.fill();
                     ctx.strokeStyle = 'rgba(255,255,255,0.2)';
@@ -628,7 +629,7 @@ export async function renderPosterCanvas(
                         ? {
                             item: content.scheduleA,
                             cx: hasB ? boxX + boxW * 0.25 : boxX + boxW * 0.5,
-                            pillBg: 'rgba(59,130,246,0.8)',
+                            pillBg: 'rgba(59,130,246,0.85)',
                             lbl: labelFallbackA,
                             lStyle: content.scheduleALabelStyle,
                             pStyle: content.scheduleAPeriodStyle,
@@ -639,7 +640,7 @@ export async function renderPosterCanvas(
                         ? {
                             item: content.scheduleB,
                             cx: hasA ? boxX + boxW * 0.75 : boxX + boxW * 0.5,
-                            pillBg: 'rgba(168,85,247,0.8)',
+                            pillBg: 'rgba(168,85,247,0.85)',
                             lbl: labelFallbackB,
                             lStyle: content.scheduleBLabelStyle,
                             pStyle: content.scheduleBPeriodStyle,
@@ -650,33 +651,46 @@ export async function renderPosterCanvas(
 
                 if (hasA && hasB) {
                     ctx.fillStyle = 'rgba(255,255,255,0.2)';
-                    ctx.fillRect(boxX + boxW / 2, 10, 1, boxH - 20);
+                    ctx.fillRect(boxX + boxW / 2, 12, 1, boxH - 24);
                 }
 
                 for (const col of cols) {
                     if (col.item.label?.trim()) {
-                        ctx.font = `700 10px ${sansFont}`;
-                        const lw = ctx.measureText(col.item.label).width + 14;
-                        drawRoundedRectPath(ctx, col.cx - lw / 2, 10, lw, 16, 8);
+                        const lblSize = isSingleCol ? 14 : 12;
+                        ctx.font = `700 ${lblSize}px ${sansFont}`;
+                        const lw = ctx.measureText(col.item.label).width + (isSingleCol ? 24 : 16);
+                        const lh = isSingleCol ? 22 : 18;
+                        const ly = isSingleCol ? 14 : 10;
+                        drawRoundedRectPath(ctx, col.cx - lw / 2, ly, lw, lh, lh / 2);
                         ctx.fillStyle = col.pillBg;
                         ctx.fill();
                         ctx.fillStyle = col.lStyle?.color || col.lbl;
                         ctx.textAlign = 'center';
                         ctx.textBaseline = 'middle';
-                        ctx.fillText(col.item.label, col.cx, 18);
+                        ctx.fillText(col.item.label, col.cx, ly + lh / 2);
                     }
 
                     if (col.item.period?.trim()) {
-                        ctx.font = `700 15px ${juaFont}`;
+                        const pSize = isSingleCol ? 24 : 17;
+                        ctx.font = `${isSingleCol ? 800 : 700} ${pSize}px ${juaFont}`;
                         ctx.fillStyle = col.pStyle?.color || periodFallback;
                         ctx.textBaseline = 'top';
-                        ctx.fillText(col.item.period, col.cx, col.item.label?.trim() ? 31 : 16);
+                        ctx.fillText(
+                            col.item.period,
+                            col.cx,
+                            isSingleCol ? (col.item.label?.trim() ? 42 : 20) : (col.item.label?.trim() ? 33 : 16)
+                        );
                     }
 
                     if (col.item.time?.trim()) {
-                        ctx.font = `800 12px ${sansFont}`;
+                        const tSize = isSingleCol ? 17 : 14;
+                        ctx.font = `800 ${tSize}px ${sansFont}`;
                         ctx.fillStyle = col.tStyle?.color || timeFallback;
-                        ctx.fillText(col.item.time, col.cx, col.item.label?.trim() ? 51 : 38);
+                        ctx.fillText(
+                            col.item.time,
+                            col.cx,
+                            isSingleCol ? (col.item.label?.trim() ? 74 : 52) : (col.item.label?.trim() ? 56 : 40)
+                        );
                     }
                 }
                 ctx.restore();

@@ -208,27 +208,38 @@ export default function CourseRecruitPopup({ content, onClose, link, hideControl
 
                             return (
                                 <div
-                                    className="rounded-lg border py-2.5 px-2 mb-1 mx-auto w-full max-w-[360px]"
+                                    className={`rounded-xl border mx-auto w-full max-w-[380px] mb-2 ${isSingle ? 'py-5 px-5' : 'py-3.5 px-2'}`}
                                     style={boxBackgroundStyle}
                                 >
                                     <div className={`flex ${isSingle ? 'justify-center' : 'divide-x divide-white/20'}`}>
                                         {scheduleItems.map((col) => (
                                             <div
                                                 key={col.key}
-                                                className={`flex-1 ${isSingle ? 'px-3' : 'px-1'} flex flex-col justify-center items-center`}
+                                                className={`flex-1 ${isSingle ? 'px-4' : 'px-1.5'} flex flex-col justify-center items-center`}
                                             >
                                                 {col.data.label?.trim() && (
                                                     <span
-                                                        className={col.pillClass}
-                                                        style={getStyle(col.labelStyle, col.labelFallback, 10, '700', 'sans-serif')}
+                                                        className={isSingle ? 'bg-blue-500/85 px-4 py-1 rounded-full mb-2 shadow-sm' : col.pillClass}
+                                                        style={getStyle(
+                                                            col.labelStyle,
+                                                            col.labelFallback,
+                                                            isSingle ? 14 : 12,
+                                                            '700',
+                                                            'sans-serif'
+                                                        )}
                                                     >
                                                         {col.data.label}
                                                     </span>
                                                 )}
                                                 {col.data.period?.trim() && (
                                                     <div
-                                                        className="leading-tight mb-0.5"
-                                                        style={getStyle(col.periodStyle, periodColorFallback, 15, '700')}
+                                                        className={`leading-tight ${isSingle ? 'mb-1.5' : 'mb-1'}`}
+                                                        style={getStyle(
+                                                            col.periodStyle,
+                                                            periodColorFallback,
+                                                            isSingle ? 24 : 17,
+                                                            isSingle ? '800' : '700'
+                                                        )}
                                                     >
                                                         {col.data.period}
                                                     </div>
@@ -236,7 +247,13 @@ export default function CourseRecruitPopup({ content, onClose, link, hideControl
                                                 {col.data.time?.trim() && (
                                                     <div
                                                         className="tracking-wide drop-shadow-sm whitespace-nowrap"
-                                                        style={getStyle(col.timeStyle, timeColorFallback, 12, '800', 'sans-serif')}
+                                                        style={getStyle(
+                                                            col.timeStyle,
+                                                            timeColorFallback,
+                                                            isSingle ? 17 : 14,
+                                                            '800',
+                                                            'sans-serif'
+                                                        )}
                                                     >
                                                         {col.data.time}
                                                     </div>
