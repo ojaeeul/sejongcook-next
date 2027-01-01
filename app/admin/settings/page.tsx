@@ -13,13 +13,17 @@ import {
 export default function SettingsPage() {
     const [url, setUrl] = useState(() => {
         if (typeof window !== 'undefined') {
-            return localStorage.getItem('NEXT_PUBLIC_SUPABASE_URL') || '';
+            const saved = localStorage.getItem('NEXT_PUBLIC_SUPABASE_URL') || '';
+            return /^https?:\/\/.+/i.test(saved.trim()) ? saved.trim() : '';
         }
         return '';
     });
     const [key, setKey] = useState(() => {
         if (typeof window !== 'undefined') {
-            return localStorage.getItem('NEXT_PUBLIC_SUPABASE_ANON_KEY') || '';
+            const savedUrl = localStorage.getItem('NEXT_PUBLIC_SUPABASE_URL') || '';
+            return /^https?:\/\/.+/i.test(savedUrl.trim())
+                ? localStorage.getItem('NEXT_PUBLIC_SUPABASE_ANON_KEY') || ''
+                : '';
         }
         return '';
     });
@@ -70,8 +74,14 @@ export default function SettingsPage() {
     const handleSave = (e: React.FormEvent) => {
         e.preventDefault();
 
-        localStorage.setItem('NEXT_PUBLIC_SUPABASE_URL', url);
-        localStorage.setItem('NEXT_PUBLIC_SUPABASE_ANON_KEY', key);
+        const trimmedUrl = url.trim();
+        if (!/^https?:\/\/.+/i.test(trimmedUrl)) {
+            alert('Project URL은 https:// 로 시작하는 올바른 주소여야 합니다.');
+            return;
+        }
+
+        localStorage.setItem('NEXT_PUBLIC_SUPABASE_URL', trimmedUrl);
+        localStorage.setItem('NEXT_PUBLIC_SUPABASE_ANON_KEY', key.trim());
 
         // Reload to apply changes after a short delay
         setTimeout(() => {
@@ -240,7 +250,7 @@ export default function SettingsPage() {
             </div>
 
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8">
-                <form onSubmit={handleSave} className="space-y-6">
+                <form onSubmit={handleSave} autoComplete="off" className="space-y-6">
                     <div className="space-y-4">
                         <h2 className="text-lg font-semibold text-gray-800 border-l-4 border-indigo-500 pl-3">
                             Supabase 연결 정보
@@ -253,7 +263,9 @@ export default function SettingsPage() {
                         <div>
                             <label className="block text-sm font-bold text-gray-700 mb-2">Project URL</label>
                             <input
-                                type="text"
+                                type="url"
+                                name="supabase_project_url"
+                                autoComplete="off"
                                 className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-mono text-sm"
                                 placeholder="https://your-project.supabase.co"
                                 value={url}
@@ -267,6 +279,8 @@ export default function SettingsPage() {
                             <div className="relative">
                                 <input
                                     type="password"
+                                    name="supabase_anon_key"
+                                    autoComplete="new-password"
                                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-mono text-sm pr-10"
                                     placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
                                     value={key}

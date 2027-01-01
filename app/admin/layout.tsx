@@ -35,11 +35,17 @@ export default function AdminLayout({
     const isLoginPage = normalizedPath === '/admin/login';
 
     const [supabase, setSupabase] = useState<SupabaseClient | null>(null);
+    const [supabaseLoadFailed, setSupabaseLoadFailed] = useState(false);
 
     useEffect(() => {
-        import('@/lib/supabase').then(mod => {
-            setSupabase(mod.supabase);
-        });
+        import('@/lib/supabase')
+            .then(mod => {
+                setSupabase(mod.supabase);
+            })
+            .catch(err => {
+                console.error('Failed to initialize Supabase in AdminLayout:', err);
+                setSupabaseLoadFailed(true);
+            });
     }, []);
 
     useEffect(() => {
@@ -50,16 +56,40 @@ export default function AdminLayout({
             return; // Skip Supabase check if local token exists
         }
 
+        if (supabaseLoadFailed) {
+            if (!isLoginPage) {
+                router.replace('/admin/login');
+            }
+            return;
+        }
+
         if (!supabase) return;
 
+        let cancelled = false;
+        const fallbackTimer = setTimeout(() => {
+            if (!cancelled && !isLoginPage) {
+                router.replace('/admin/login');
+            }
+        }, 4000);
+
         const checkAuth = async () => {
-            const { data: { session } } = await supabase.auth.getSession();
-            if (!session) {
-                if (!isLoginPage) {
-                    router.push('/admin/login');
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
+                if (cancelled) return;
+                clearTimeout(fallbackTimer);
+                if (!session) {
+                    if (!isLoginPage) {
+                        router.replace('/admin/login');
+                    }
+                } else {
+                    setAuthorized(true);
                 }
-            } else {
-                setAuthorized(true);
+            } catch (err) {
+                console.error('Admin auth check failed:', err);
+                clearTimeout(fallbackTimer);
+                if (!cancelled && !isLoginPage) {
+                    router.replace('/admin/login');
+                }
             }
         };
         checkAuth();
@@ -73,7 +103,7 @@ export default function AdminLayout({
 
             if (!session) {
                 if (!isLoginPage) {
-                    router.push('/admin/login');
+                    router.replace('/admin/login');
                 }
                 setAuthorized(false);
             } else {
@@ -81,8 +111,12 @@ export default function AdminLayout({
             }
         });
 
-        return () => subscription.unsubscribe();
-    }, [supabase, router, pathname, isLoginPage]);
+        return () => {
+            cancelled = true;
+            clearTimeout(fallbackTimer);
+            subscription.unsubscribe();
+        };
+    }, [supabase, supabaseLoadFailed, router, pathname, isLoginPage]);
 
     const handleLogout = async () => {
         try {
