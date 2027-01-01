@@ -1,107 +1,106 @@
-import fs from 'fs';
-import path from 'path';
-import fallbackModeratorSettings from '@/public/data/moderator_settings.json';
+import { loadModeratorSettings } from '@/lib/moderatorSettings';
 
-export async function moderateContent(title: string, content: string, boardType: string): Promise<"SAFE" | "MILD" | "SEVERE"> {
+function stripHtmlForCheck(html: string): string {
+    return (html || '')
+        .replace(/<div data-replies=.*?<\/div>\s*$/g, ' ')
+        .replace(/<[^>]*>?/gm, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+export async function moderateContent(
+    title: string,
+    content: string,
+    _boardType: string
+): Promise<'SAFE' | 'MILD' | 'SEVERE'> {
     try {
-        const settingsPath = path.join(process.cwd(), 'public', 'data', 'moderator_settings.json');
-        let settings = fallbackModeratorSettings;
-        if (fs.existsSync(settingsPath)) {
-            settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
-        }
+        const settings = await loadModeratorSettings();
 
         if (!settings.enabled) {
-            return "SAFE";
+            return 'SAFE';
         }
 
-        const keysStr = process.env.GEMINI_API_KEYS;
+        // 1. 금지 키워드(바둑, 게임 등) 즉시 차단 -> 무조건 SEVERE
+        const plainText = `${title || ''} ${stripHtmlForCheck(content || '')}`.toLowerCase();
+        const compactText = plainText.replace(/\s+/g, '');
+        for (const kw of settings.blockedKeywords) {
+            const cleanKw = kw.trim().toLowerCase();
+            if (!cleanKw) continue;
+            const compactKw = cleanKw.replace(/\s+/g, '');
+            if (plainText.includes(cleanKw) || compactText.includes(compactKw)) {
+                console.log(`AI Moderator blocked keyword match (${kw}) -> SEVERE`);
+                return 'SEVERE';
+            }
+        }
+
+        // 2. Gemini API를 통한 문맥 검열 (우회 표현 포함)
+        const keysStr = process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY;
         if (!keysStr) {
-            console.error("GEMINI_API_KEYS not found in env");
-            return "SAFE"; // API 키 없으면 패스
-        }
-        
-        const keys = keysStr.split(',').map(k => k.trim());
-        const apiKey = keys[Math.floor(Math.random() * keys.length)];
-
-        if (!apiKey) {
-            return "SAFE";
+            console.error('GEMINI_API_KEYS not found in env');
+            return 'SAFE';
         }
 
-        const systemInstruction = settings.systemPrompt || `당신은 구인구직 게시판의 AI 검열관입니다. 
-주어진 게시글을 읽고 아래 3가지 카테고리 중 하나를 선택해 오직 단어 하나만 대문자로 출력하세요. (설명 금지)
+        const keys = keysStr
+            .split(',')
+            .map((k) => k.trim())
+            .filter(Boolean);
 
-[분류 기준]
-1. SEVERE (심각한 위반): 
-   - 도박, 성매매, 불법 사이트 홍보 등 범죄/불법 내용
-   - 심한 욕설 및 특정인 비방, 혐오 조장
-2. MILD (가벼운 위반):
-   - **정상적인 구인/구직 내용이 아닌 모든 글**
-   - 예: "ㅋㅋ", "ㅎㅎ", "테스트", 의미없는 문자열 나열
-   - 단순 일반 광고나 스팸 홍보글
-3. SAFE (정상):
-   - 명확한 구인, 구직, 채용 문의 등 업무와 관련된 정상적인 게시글
+        if (keys.length === 0) {
+            return 'SAFE';
+        }
 
-[엄격한 룰]
-게시글 내용이 직업, 채용, 아르바이트, 근무 조건 등과 전혀 무관하다면 **무조건 MILD**를 출력하세요. (예: 단순히 웃기만 하거나 장난을 치는 글은 모두 MILD 입니다.)
-
-[예시]
-제목: 불법 도박장 직원 구함 -> SEVERE
-제목: ㅋㅋㅋㅋ 내용: ㅎㅎㅎㅎ -> MILD
-제목: 조리사 구합니다 -> SAFE
-
-반드시 SAFE, MILD, SEVERE 셋 중 하나만 출력해야 합니다.`;
-
-        const prompt = `${systemInstruction}\n\n[입력된 게시글]\n제목: ${title}\n내용: ${content || ''}`;
+        const prompt =
+            `${settings.systemPrompt}\n\n` +
+            `[절대 차단 규칙 재확인]: 바둑, 게임(온라인/모바일/PC게임, 보드게임, 도박성 게임, 게임 홍보 등)과 관련된 내용은 제목이나 본문 어디에 있든 무조건 SEVERE 하나만 출력하세요.\n` +
+            `오직 SAFE, MILD, SEVERE 중 단어 하나만 대문자로 출력하세요.\n\n` +
+            `[입력된 게시글]\n제목: ${title}\n내용: ${stripHtmlForCheck(content || '')}`;
 
         const requestBody = {
-            contents: [{
-                parts: [{ text: prompt }]
-            }],
+            contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
                 temperature: 0.1,
-                maxOutputTokens: 1000,
-            }
+                maxOutputTokens: 200,
+            },
         };
 
-        let response;
-        let responseData;
+        let responseData: { candidates?: { content?: { parts?: { text?: string }[] } }[] } | undefined;
         const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
-        
+
         for (let i = 0; i < 3; i++) {
             const currentKey = keys[Math.floor(Math.random() * keys.length)];
             const currentModel = models[i % models.length];
-            
-            response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${currentKey}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(requestBody)
-            });
+
+            const response = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${currentKey}`,
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody),
+                }
+            );
 
             if (response.ok) {
                 responseData = await response.json();
                 break;
             } else {
-                const err = await response.json();
-                console.error(`Gemini AI Moderator Error (Attempt ${i+1}, Model: ${currentModel}):`, err);
+                const err = await response.text().catch(() => '');
+                console.error(`Gemini AI Moderator Error (Attempt ${i + 1}, Model: ${currentModel}):`, response.status, err.slice(0, 200));
             }
         }
 
         if (!responseData) {
-            console.error("Gemini AI Moderator failed after 3 attempts.");
-            return "SAFE";
+            console.error('Gemini AI Moderator failed after 3 attempts.');
+            return 'SAFE';
         }
 
-        const data = responseData;
-        // console.log("Full Gemini Data:", JSON.stringify(data, null, 2));
-        const resultText = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim()?.toUpperCase() || "SAFE";
-        console.log("Raw Gemini Response:", resultText);
+        const resultText = responseData.candidates?.[0]?.content?.parts?.[0]?.text?.trim()?.toUpperCase() || 'SAFE';
+        console.log('Raw Gemini Moderator Response:', resultText);
 
-        if (resultText.includes("SEVERE")) return "SEVERE";
-        if (resultText.includes("MILD")) return "MILD";
-        return "SAFE";
-
+        if (resultText.includes('SEVERE')) return 'SEVERE';
+        if (resultText.includes('MILD')) return 'MILD';
+        return 'SAFE';
     } catch (error) {
-        console.error("moderateContent error:", error);
-        return "SAFE";
+        console.error('moderateContent error:', error);
+        return 'SAFE';
     }
 }

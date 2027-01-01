@@ -5,6 +5,7 @@ import { Save, ShieldAlert, AlertCircle, CheckCircle } from 'lucide-react';
 
 export default function ModeratorSettingsPage() {
     const [enabled, setEnabled] = useState(true);
+    const [blockedKeywordsText, setBlockedKeywordsText] = useState('바둑, 게임');
     const [systemPrompt, setSystemPrompt] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
@@ -14,11 +15,14 @@ export default function ModeratorSettingsPage() {
         const fetchSettings = async () => {
             try {
                 const url = '/api/admin/data/moderator-settings?_t=' + Date.now();
-                const res = await fetch(url);
+                const res = await fetch(url, { cache: 'no-store' });
                 if (res.ok) {
                     const data = await res.json();
                     setEnabled(data.enabled ?? true);
                     setSystemPrompt(data.systemPrompt || '');
+                    if (Array.isArray(data.blockedKeywords) && data.blockedKeywords.length > 0) {
+                        setBlockedKeywordsText(data.blockedKeywords.join(', '));
+                    }
                 }
             } catch (error) {
                 console.error("Failed to load moderator settings", error);
@@ -34,26 +38,39 @@ export default function ModeratorSettingsPage() {
         setSaveMessage({ text: '', type: '' });
         
         try {
+            const blockedKeywords = blockedKeywordsText
+                .split(/[\n,]+/)
+                .map((k) => k.trim())
+                .filter(Boolean);
+
             const res = await fetch('/api/admin/data/moderator-settings', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ enabled, systemPrompt })
+                body: JSON.stringify({ enabled, systemPrompt, blockedKeywords })
             });
+            const data = await res.json();
             
             if (res.ok) {
+                if (data?.settings?.blockedKeywords) {
+                    setBlockedKeywordsText(data.settings.blockedKeywords.join(', '));
+                }
+                if (data?.settings?.systemPrompt) {
+                    setSystemPrompt(data.settings.systemPrompt);
+                }
                 setSaveMessage({ text: '설정이 성공적으로 저장되었습니다.', type: 'success' });
             } else {
-                throw new Error('Failed to save');
+                throw new Error(data.details || data.error || 'Failed to save');
             }
-        } catch (error) {
-            setSaveMessage({ text: '설정 저장 중 오류가 발생했습니다.', type: 'error' });
+        } catch (error: unknown) {
+            const msg = error instanceof Error ? error.message : '알 수 없는 오류';
+            setSaveMessage({ text: `설정 저장 중 오류가 발생했습니다: ${msg}`, type: 'error' });
             console.error(error);
         } finally {
             setIsSaving(false);
             
             setTimeout(() => {
                 setSaveMessage({ text: '', type: '' });
-            }, 3000);
+            }, 4000);
         }
     };
 
@@ -91,6 +108,20 @@ export default function ModeratorSettingsPage() {
                         </label>
                     </div>
                     <p className="text-sm text-gray-500 mt-2">이 기능을 끄면 AI가 게시글을 검열하지 않고 모두 정상 등록시킵니다.</p>
+                </div>
+
+                <div className="p-6 border-b border-gray-200 space-y-3">
+                    <h2 className="text-lg font-bold text-gray-800">절대 금지 키워드 (즉시 차단 · 게시 불가)</h2>
+                    <p className="text-xs text-gray-500">
+                        아래 단어가 제목 또는 본문에 포함되면 AI 호출과 무관하게 즉시 <strong>SEVERE(심각한 위반)</strong>로 차단·삭제됩니다. (쉼표로 구분)
+                    </p>
+                    <input
+                        type="text"
+                        value={blockedKeywordsText}
+                        onChange={(e) => setBlockedKeywordsText(e.target.value)}
+                        placeholder="예: 바둑, 게임"
+                        className="w-full px-3 py-2 border border-red-200 rounded-lg bg-red-50/30 text-sm focus:ring-2 focus:ring-red-500 outline-none"
+                    />
                 </div>
 
                 <div className="p-6">

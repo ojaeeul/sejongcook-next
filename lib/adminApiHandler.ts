@@ -300,6 +300,30 @@ export async function handlePost(request: NextRequest, board: string) {
                 }
             }
 
+            // AI Moderator pre-check before saving or emailing
+            let moderationResult = "SAFE";
+            const isModeratedBoard = ['job-openings', 'job-seekers', 'qna', 'review'].includes(board);
+            if (isModeratedBoard) {
+                try {
+                    const { moderateContent } = await import('@/lib/aiModerator');
+                    moderationResult = await moderateContent(newItem.title, newItem.content, board);
+                    if (moderationResult === "SEVERE") {
+                        console.log("AI Moderator blocked post before save:", newItem.title);
+                        return NextResponse.json(
+                            {
+                                success: false,
+                                blocked: true,
+                                deleted: true,
+                                error: '금지된 주제(바둑·게임·불법 홍보 등)는 게시할 수 없습니다.'
+                            },
+                            { status: 400 }
+                        );
+                    }
+                } catch (e) {
+                    console.error("AI Moderator Pre-check Error:", e);
+                }
+            }
+
             const { data, error } = await supabase
                 .from(getSupabaseTableName(board))
                 .insert([newItem])
@@ -310,37 +334,26 @@ export async function handlePost(request: NextRequest, board: string) {
             // SEND EMAIL NOTIFICATION
             await sendEmailNotification(board, newItem);
             
-            // AI Moderator for specific boards
-            let moderationResult = "SAFE";
-            if (['job-openings', 'job-seekers', 'qna', 'review'].includes(board)) {
+            if (isModeratedBoard && moderationResult === "MILD") {
                 try {
-                    const { moderateContent } = await import('@/lib/aiModerator');
-                    moderationResult = await moderateContent(newItem.title, newItem.content, board);
+                    const warnedTitle = `[경고] ${newItem.title}`;
+                    const warningReplies = [{
+                        id: Date.now(),
+                        content: "[경고] 해당 게시글은 정책 위반 소지가 있어 1일(24시간) 뒤 자동 삭제될 예정입니다. 직접 수정하시거나 삭제해 주세요.",
+                        author: "AI 시스템",
+                        date: new Date().toISOString().split('T')[0]
+                    }];
+                    const encoded = JSON.stringify(warningReplies).replace(/'/g, "&#39;");
+                    const warningMark = `<!-- WARN_TIME:${Date.now()} -->`;
+                    newItem.title = warnedTitle;
+                    newItem.content = `${newItem.content || ''}${warningMark}<div data-replies='${encoded}' style="display:none"></div>`;
                     
-                    if (moderationResult === "SEVERE") {
-                        console.log("AI Moderator deleted post:", data[0].id);
-                        await supabase.from(getSupabaseTableName(board)).delete().eq('id', data[0].id);
-                        return NextResponse.json({ success: true, item: null, deleted: true }); // Stop processing
-                    } else if (moderationResult === "MILD") {
-                        const warnedTitle = `[경고] ${newItem.title}`;
-                        const warningReplies = [{
-                            id: Date.now(),
-                            content: "[경고] 해당 게시글은 정책 위반 소지가 있어 1일(24시간) 뒤 자동 삭제될 예정입니다. 직접 수정하시거나 삭제해 주세요.",
-                            author: "AI 시스템",
-                            date: new Date().toISOString().split('T')[0]
-                        }];
-                        const encoded = JSON.stringify(warningReplies).replace(/'/g, "&#39;");
-                        const warningMark = `<!-- WARN_TIME:${Date.now()} -->`;
-                        newItem.title = warnedTitle;
-                        newItem.content = `${newItem.content || ''}${warningMark}<div data-replies='${encoded}' style="display:none"></div>`;
-                        
-                        await supabase
-                            .from(getSupabaseTableName(board))
-                            .update({ title: newItem.title, content: newItem.content })
-                            .eq('id', data[0].id);
-                    }
+                    await supabase
+                        .from(getSupabaseTableName(board))
+                        .update({ title: newItem.title, content: newItem.content })
+                        .eq('id', data[0].id);
                 } catch (e) {
-                    console.error("AI Moderator Error:", e);
+                    console.error("AI Moderator MILD update Error:", e);
                 }
             }
 
@@ -468,6 +481,25 @@ export async function handlePut(request: NextRequest, board: string) {
                 updateData.hits = parseInt(hit || hits, 10) || 0;
             } else {
                 updateData.hit = String(hit || hits || "0");
+            }
+
+            if (isNewReply && replyAuthor === '작성자' && ['job-openings', 'job-seekers', 'qna', 'review'].includes(board)) {
+                try {
+                    const { moderateContent } = await import('@/lib/aiModerator');
+                    const replyModeration = await moderateContent(String(title || ''), String(replyContent || ''), board);
+                    if (replyModeration === 'SEVERE') {
+                        return NextResponse.json(
+                            {
+                                success: false,
+                                blocked: true,
+                                error: '금지된 주제(바둑·게임·불법 홍보 등)가 포함된 댓글은 등록할 수 없습니다.'
+                            },
+                            { status: 400 }
+                        );
+                    }
+                } catch (e) {
+                    console.error('AI Moderator reply check error:', e);
+                }
             }
 
             const { data, error } = await supabase
