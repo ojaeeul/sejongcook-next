@@ -30,22 +30,8 @@ export default function ContentProtectionGuard() {
     const [settings, setSettings] = useState<ContentProtectionSettings>(DEFAULT_CONTENT_PROTECTION);
     const [adminDetected, setAdminDetected] = useState(false);
     const [isPrivacyShieldVisible, setIsPrivacyShieldVisible] = useState(false);
-    const [toastMessage, setToastMessage] = useState('');
 
-    const lastToastAtRef = useRef(0);
-    const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const shieldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-    const showToast = (msg: string) => {
-        const now = Date.now();
-        if (now - lastToastAtRef.current < 2200) return;
-        lastToastAtRef.current = now;
-        setToastMessage(msg);
-        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-        toastTimerRef.current = setTimeout(() => {
-            setToastMessage('');
-        }, 2200);
-    };
 
     const flashPrivacyShield = (durationMs = 1800) => {
         setIsPrivacyShieldVisible(true);
@@ -124,7 +110,6 @@ export default function ContentProtectionGuard() {
             const isImg = target instanceof HTMLElement && Boolean(target.closest('img, picture, video'));
             if (!isImg && isEditableTarget(target)) return;
             e.preventDefault();
-            showToast('오른쪽 마우스 및 이미지 저장이 제한되어 있습니다.');
         };
 
         const handleDragStart = (e: DragEvent) => {
@@ -143,7 +128,6 @@ export default function ContentProtectionGuard() {
             if (!settings.blockCopyAndSelect) return;
             if (isEditableTarget(e.target)) return;
             e.preventDefault();
-            showToast('홈페이지 내용 복사가 제한되어 있습니다.');
         };
 
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -155,7 +139,6 @@ export default function ContentProtectionGuard() {
                 e.preventDefault();
                 navigator.clipboard?.writeText?.('').catch(() => { });
                 flashPrivacyShield();
-                showToast('화면 캡처가 제한되어 있습니다.');
                 return;
             }
 
@@ -166,13 +149,11 @@ export default function ContentProtectionGuard() {
                 ['3', '4', '5', '$', '%', '#'].includes(e.key)
             ) {
                 flashPrivacyShield();
-                showToast('화면 캡처가 제한되어 있습니다.');
                 return;
             }
 
             if (settings.blockPrintAndCapture && hasCtrlOrCmd && key === 'p') {
                 e.preventDefault();
-                showToast('화면 인쇄 및 PDF 저장이 제한되어 있습니다.');
                 return;
             }
 
@@ -185,19 +166,16 @@ export default function ContentProtectionGuard() {
 
             if (isDevToolsKey) {
                 e.preventDefault();
-                showToast('콘텐츠 보호 설정이 적용되어 있습니다.');
                 return;
             }
 
             if (hasCtrlOrCmd && ['s', 'u'].includes(key)) {
                 e.preventDefault();
-                showToast('페이지 저장 및 소스 보기가 제한되어 있습니다.');
                 return;
             }
 
             if (!editable && hasCtrlOrCmd && ['c', 'x', 'a'].includes(key)) {
                 e.preventDefault();
-                showToast('홈페이지 내용 복사가 제한되어 있습니다.');
             }
         };
 
@@ -275,15 +253,6 @@ export default function ContentProtectionGuard() {
                     <p className="text-sm text-slate-300 mt-1">
                         화면 캡처 및 무단 복사가 제한되어 있습니다.
                     </p>
-                </div>
-            )}
-
-            {toastMessage && (
-                <div
-                    role="status"
-                    className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[99998] px-4 py-2.5 rounded-full bg-slate-900/90 text-white text-xs sm:text-sm font-medium shadow-lg pointer-events-none whitespace-nowrap"
-                >
-                    {toastMessage}
                 </div>
             )}
         </>
