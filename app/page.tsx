@@ -14,7 +14,12 @@ import {
   DEFAULT_BOARD_VISIBILITY,
   fetchBoardVisibilitySettings,
 } from "@/lib/boardVisibility";
-import { JobRecruitStatus, parseJobStatus } from "@/lib/jobStatus";
+import {
+  JobRecruitStatus,
+  parseJobStatus,
+  getJobStatusLabel,
+  getJobStatusBadgeClass,
+} from "@/lib/jobStatus";
 
 const ActionCardSlider = dynamic(() => import("../components/ActionCardSlider"), {
   loading: () => <div className="w-full h-full bg-gray-100 animate-pulse" />,
@@ -537,13 +542,9 @@ export default function Home() {
                   return (
                     <li key={item.id} className="flex justify-between items-center group cursor-pointer gap-2" style={{ borderBottom: '1px solid #f0f0f0', paddingBottom: '10px' }}>
                       <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border flex-shrink-0 ${
-                          status === 'recruiting'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                            : 'bg-gray-100 text-gray-500 border-gray-300'
-                        }`}
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border flex-shrink-0 ${getJobStatusBadgeClass(status)}`}
                       >
-                        {status === 'recruiting' ? '모집중' : '종료'}
+                        {getJobStatusLabel(status)}
                       </span>
                       <Link href={`/community/notice/view?id=${item.id}`} className={`hover:text-[#f5a623] transition-colors truncate flex-1 text-sm font-medium block ${status === 'ended' ? 'text-gray-400' : 'text-gray-700'}`}>
                         {item.title}

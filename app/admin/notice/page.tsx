@@ -7,7 +7,7 @@ import AdminTable from '../components/AdminTable';
 import SuccessModal from '@/components/SuccessModal';
 import ConfirmModal from '@/components/ConfirmModal';
 import { useAdminData } from '@/lib/hooks/useAdminData';
-import { JobRecruitStatus, parseJobStatus } from '@/lib/jobStatus';
+import { JobRecruitStatus, parseJobStatus, getJobStatusBadgeClass } from '@/lib/jobStatus';
 
 interface NoticeItem {
     id: string | number;
@@ -98,13 +98,10 @@ export default function NoticeList() {
                         value={status}
                         disabled={savingStatusId === String(item.id)}
                         onChange={(e) => handleStatusChange(item.id, e.target.value as JobRecruitStatus)}
-                        className={`text-xs font-bold px-2.5 py-1 rounded-full border outline-none cursor-pointer ${
-                            status === 'recruiting'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                                : 'bg-gray-100 text-gray-600 border-gray-300'
-                        }`}
+                        className={`text-xs font-bold px-2.5 py-1 rounded-full border outline-none cursor-pointer ${getJobStatusBadgeClass(status, true)}`}
                     >
                         <option value="recruiting">모집중</option>
+                        <option value="ongoing">진행중</option>
                         <option value="ended">종료</option>
                     </select>
                 );

@@ -13,7 +13,13 @@ import {
     isJobOrCommunityBoard,
     fetchBoardVisibilitySettings,
 } from "@/lib/boardVisibility";
-import { JobRecruitStatus, parseJobStatus, applyJobStatusToContent } from "@/lib/jobStatus";
+import {
+    JobRecruitStatus,
+    parseJobStatus,
+    applyJobStatusToContent,
+    getJobStatusLabel,
+    getJobStatusBadgeClass,
+} from "@/lib/jobStatus";
 
 // Reusing Post interface (should ideally be shared)
 export interface Post {
@@ -452,25 +458,18 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                                             value={recruitStatus}
                                             disabled={savingStatus}
                                             onChange={(e) => handleJobStatusChange(e.target.value as JobRecruitStatus)}
-                                            title="모집중 / 종료 선택"
-                                            className={`text-sm font-bold px-3 py-1 rounded-full border outline-none cursor-pointer flex-shrink-0 ${
-                                                recruitStatus === 'recruiting'
-                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                                                    : 'bg-gray-100 text-gray-600 border-gray-300'
-                                            }`}
+                                            title="상태 선택"
+                                            className={`text-sm font-bold px-3 py-1 rounded-full border outline-none cursor-pointer flex-shrink-0 ${getJobStatusBadgeClass(recruitStatus, true)}`}
                                         >
                                             <option value="recruiting">모집중</option>
+                                            {boardCode === 'notice' && <option value="ongoing">진행중</option>}
                                             <option value="ended">종료</option>
                                         </select>
                                     ) : (
                                         <span
-                                            className={`text-sm font-bold px-3 py-1 rounded-full border flex-shrink-0 ${
-                                                recruitStatus === 'recruiting'
-                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                                                    : 'bg-gray-100 text-gray-500 border-gray-300'
-                                            }`}
+                                            className={`text-sm font-bold px-3 py-1 rounded-full border flex-shrink-0 ${getJobStatusBadgeClass(recruitStatus)}`}
                                         >
-                                            {recruitStatus === 'recruiting' ? '모집중' : '종료'}
+                                            {getJobStatusLabel(recruitStatus)}
                                         </span>
                                     )
                                 )}

@@ -231,6 +231,7 @@ export default function DataEditor({ title, initialData, type, backLink }: DataE
                                     className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 >
                                     <option value="recruiting">모집중</option>
+                                    {type === 'notice' && <option value="ongoing">진행중</option>}
                                     <option value="ended">종료</option>
                                 </select>
                             </div>

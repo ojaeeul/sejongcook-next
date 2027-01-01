@@ -25,7 +25,12 @@ import {
     isJobOrCommunityBoard,
     fetchBoardVisibilitySettings,
 } from "@/lib/boardVisibility";
-import { JobRecruitStatus, parseJobStatus } from "@/lib/jobStatus";
+import {
+    JobRecruitStatus,
+    parseJobStatus,
+    getJobStatusLabel,
+    getJobStatusBadgeClass,
+} from "@/lib/jobStatus";
 
 export default function BoardList({ boardCode, boardName, posts, basePath = '/community', showWriteButton = true }: { boardCode: string, boardName: string, posts: Post[], basePath?: string, showWriteButton?: boolean }) {
     const router = useRouter();
@@ -255,6 +260,9 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                     {([
                         { key: 'all', label: `전체 (${posts.length})` },
                         { key: 'recruiting', label: `모집중 (${posts.filter((p) => getPostStatus(p) === 'recruiting').length})` },
+                        ...(boardCode === 'notice'
+                            ? [{ key: 'ongoing' as const, label: `진행중 (${posts.filter((p) => getPostStatus(p) === 'ongoing').length})` }]
+                            : []),
                         { key: 'ended', label: `종료 (${posts.filter((p) => getPostStatus(p) === 'ended').length})` },
                     ] as const).map((tab) => (
                         <button
@@ -268,6 +276,8 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                                 statusFilter === tab.key
                                     ? tab.key === 'recruiting'
                                         ? 'bg-emerald-600 text-white border-emerald-600'
+                                        : tab.key === 'ongoing'
+                                        ? 'bg-sky-600 text-white border-sky-600'
                                         : tab.key === 'ended'
                                         ? 'bg-gray-700 text-white border-gray-700'
                                         : 'bg-black text-white border-black'
@@ -331,25 +341,18 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                                                                 disabled={savingStatusId === String(post.id)}
                                                                 onClick={(e) => e.stopPropagation()}
                                                                 onChange={(e) => handleJobStatusChange(e, post.id)}
-                                                                title="모집중 / 종료 선택"
-                                                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border outline-none cursor-pointer flex-shrink-0 ${
-                                                                    getPostStatus(post) === 'recruiting'
-                                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                                                                        : 'bg-gray-100 text-gray-600 border-gray-300'
-                                                                }`}
+                                                                title="상태 선택"
+                                                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border outline-none cursor-pointer flex-shrink-0 ${getJobStatusBadgeClass(getPostStatus(post), true)}`}
                                                             >
                                                                 <option value="recruiting">모집중</option>
+                                                                {boardCode === 'notice' && <option value="ongoing">진행중</option>}
                                                                 <option value="ended">종료</option>
                                                             </select>
                                                         ) : (
                                                             <span
-                                                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border flex-shrink-0 ${
-                                                                    getPostStatus(post) === 'recruiting'
-                                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                                                                        : 'bg-gray-100 text-gray-500 border-gray-300'
-                                                                }`}
+                                                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border flex-shrink-0 ${getJobStatusBadgeClass(getPostStatus(post))}`}
                                                             >
-                                                                {getPostStatus(post) === 'recruiting' ? '모집중' : '종료'}
+                                                                {getJobStatusLabel(getPostStatus(post))}
                                                             </span>
                                                         )
                                                     )}
