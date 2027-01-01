@@ -397,71 +397,84 @@ html.sejong-protect-select .sejong-image-shield {
   margin: 0.5rem 0 1rem 0;
 }
 
-/* Homepage 4 Quick-Action Icon Animations (~3.85s active motion + ~1.65s rest = 5.5s cycle) */
-@keyframes quickIconKakao {
-  0%, 70%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
-  8%  { transform: translateY(-4px) scale(1.10) rotate(-9deg); }
-  18% { transform: translateY(0) scale(0.97) rotate(8deg); }
-  28% { transform: translateY(-4px) scale(1.09) rotate(-7deg); }
-  39% { transform: translateY(0) scale(1.00) rotate(6deg); }
-  50% { transform: translateY(-3px) scale(1.07) rotate(-5deg); }
-  61% { transform: translateY(0) scale(1.02) rotate(3deg); }
+/* Homepage 4 Quick-Action Sequential Relay Animations (1 -> 2 -> 3 -> 4 -> 1 continuous, 4.8s cycle = 1.2s per item) */
+/* Icon Box: spins 2 full turns (720deg) with lift & elastic bounce */
+@keyframes quickBoxSpin2 {
+  0%        { transform: translateY(0) scale(1) rotate(0deg); }
+  2%        { transform: translateY(-5px) scale(1.12) rotate(90deg); }
+  12%       { transform: translateY(-7px) scale(1.16) rotate(720deg); }
+  15%       { transform: translateY(2px) scale(0.95) rotate(720deg); }
+  19%       { transform: translateY(-3px) scale(1.07) rotate(720deg); }
+  24%, 100% { transform: translateY(0) scale(1) rotate(720deg); }
 }
 
-@keyframes quickIconCalendar {
-  0%, 70%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
-  10% { transform: translateY(-3px) rotate(-8deg) scale(1.07); }
-  22% { transform: translateY(1px) rotate(8deg) scale(1.02); }
-  34% { transform: translateY(-3px) rotate(-6deg) scale(1.08); }
-  46% { transform: translateY(0) rotate(6deg) scale(1.02); }
-  58% { transform: translateY(-2px) rotate(-3deg) scale(1.05); }
+/* Inner Icon: bursts HUGE out of the box with lively double pop right after the 2 spins */
+@keyframes quickIconPopKakao {
+  0%, 11%, 25%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+  14.5% { transform: translateY(-14px) scale(1.75) rotate(-18deg); }
+  17.5% { transform: translateY(2px) scale(0.92) rotate(14deg); }
+  20.5% { transform: translateY(-11px) scale(1.58) rotate(-12deg); }
+  23%   { transform: translateY(1px) scale(0.98) rotate(6deg); }
 }
 
-@keyframes quickIconPin {
-  0%, 70%, 100% { transform: translateY(0) scale(1, 1); }
-  10% { transform: translateY(-6px) scale(1.08, 0.96); }
-  20% { transform: translateY(1px) scale(0.95, 1.05); }
-  32% { transform: translateY(-5px) scale(1.07, 0.97); }
-  42% { transform: translateY(1px) scale(0.97, 1.03); }
-  54% { transform: translateY(-4px) scale(1.05, 0.98); }
-  64% { transform: translateY(0) scale(1, 1); }
+@keyframes quickIconPopCalendar {
+  0%, 11%, 25%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+  14.5% { transform: translateY(-14px) scale(1.72) rotate(-16deg); }
+  17.5% { transform: translateY(2px) scale(0.93) rotate(16deg); }
+  20.5% { transform: translateY(-11px) scale(1.55) rotate(-10deg); }
+  23%   { transform: translateY(1px) scale(0.98) rotate(5deg); }
 }
 
-@keyframes quickIconEdit {
-  0%, 70%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
-  9%  { transform: translate(2px, -3px) rotate(-11deg) scale(1.09); }
-  20% { transform: translate(-2px, 1px) rotate(6deg) scale(1.03); }
-  31% { transform: translate(2px, -3px) rotate(-9deg) scale(1.08); }
-  42% { transform: translate(-1px, 1px) rotate(5deg) scale(1.03); }
-  54% { transform: translate(2px, -2px) rotate(-6deg) scale(1.06); }
-  64% { transform: translate(0, 0) rotate(0deg) scale(1); }
+@keyframes quickIconPopPin {
+  0%, 11%, 25%, 100% { transform: translateY(0) scale(1, 1); }
+  14.5% { transform: translateY(-16px) scale(1.78, 1.65); }
+  17.5% { transform: translateY(3px) scale(1.12, 0.85); }
+  20.5% { transform: translateY(-12px) scale(1.60, 1.52); }
+  23%   { transform: translateY(1px) scale(1.04, 0.96); }
 }
+
+@keyframes quickIconPopEdit {
+  0%, 11%, 25%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  14.5% { transform: translate(4px, -14px) scale(1.75) rotate(-20deg); }
+  17.5% { transform: translate(-3px, 2px) scale(0.94) rotate(12deg); }
+  20.5% { transform: translate(3px, -11px) scale(1.58) rotate(-14deg); }
+  23%   { transform: translate(-1px, 1px) scale(0.98) rotate(5deg); }
+}
+
+.quick-box-1 { animation: quickBoxSpin2 4.8s cubic-bezier(0.4, 0, 0.2, 1) 0s infinite; will-change: transform; }
+.quick-box-2 { animation: quickBoxSpin2 4.8s cubic-bezier(0.4, 0, 0.2, 1) 1.2s infinite; will-change: transform; }
+.quick-box-3 { animation: quickBoxSpin2 4.8s cubic-bezier(0.4, 0, 0.2, 1) 2.4s infinite; will-change: transform; }
+.quick-box-4 { animation: quickBoxSpin2 4.8s cubic-bezier(0.4, 0, 0.2, 1) 3.6s infinite; will-change: transform; }
 
 .quick-icon-kakao {
-  animation: quickIconKakao 5.5s ease-in-out 0s infinite;
+  animation: quickIconPopKakao 4.8s ease-in-out 0s infinite;
   transform-origin: center;
   will-change: transform;
 }
 
 .quick-icon-calendar {
-  animation: quickIconCalendar 5.5s ease-in-out 0.35s infinite;
-  transform-origin: center top;
+  animation: quickIconPopCalendar 4.8s ease-in-out 1.2s infinite;
+  transform-origin: center;
   will-change: transform;
 }
 
 .quick-icon-pin {
-  animation: quickIconPin 5.5s ease-in-out 0.7s infinite;
+  animation: quickIconPopPin 4.8s ease-in-out 2.4s infinite;
   transform-origin: center bottom;
   will-change: transform;
 }
 
 .quick-icon-edit {
-  animation: quickIconEdit 5.5s ease-in-out 1.05s infinite;
+  animation: quickIconPopEdit 4.8s ease-in-out 3.6s infinite;
   transform-origin: center bottom;
   will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .quick-box-1,
+  .quick-box-2,
+  .quick-box-3,
+  .quick-box-4,
   .quick-icon-kakao,
   .quick-icon-calendar,
   .quick-icon-pin,
