@@ -3,7 +3,29 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/sejongDataHandler';
 
 const SETTINGS_KEY = 'board_meta_visibility';
-const DEFAULT_VALUE = { hideDateAndHitsForPublic: true };
+const DEFAULT_VALUE = {
+    hideDateAndHitsForPublic: true,
+    hideAuthorForPublic: true,
+    hideHomeNewsDateForPublic: true,
+};
+
+function normalizeSettings(raw: unknown) {
+    const val = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+    return {
+        hideDateAndHitsForPublic:
+            typeof val.hideDateAndHitsForPublic === 'boolean'
+                ? val.hideDateAndHitsForPublic
+                : DEFAULT_VALUE.hideDateAndHitsForPublic,
+        hideAuthorForPublic:
+            typeof val.hideAuthorForPublic === 'boolean'
+                ? val.hideAuthorForPublic
+                : DEFAULT_VALUE.hideAuthorForPublic,
+        hideHomeNewsDateForPublic:
+            typeof val.hideHomeNewsDateForPublic === 'boolean'
+                ? val.hideHomeNewsDateForPublic
+                : DEFAULT_VALUE.hideHomeNewsDateForPublic,
+    };
+}
 
 export async function GET() {
     try {
@@ -18,16 +40,9 @@ export async function GET() {
             return NextResponse.json(DEFAULT_VALUE, { headers: { 'Cache-Control': 'no-store' } });
         }
 
-        const val = data?.value && typeof data.value === 'object' ? data.value : DEFAULT_VALUE;
-        const hideDateAndHitsForPublic =
-            typeof (val as { hideDateAndHitsForPublic?: unknown }).hideDateAndHitsForPublic === 'boolean'
-                ? (val as { hideDateAndHitsForPublic: boolean }).hideDateAndHitsForPublic
-                : true;
+        const normalized = normalizeSettings(data?.value);
 
-        return NextResponse.json(
-            { hideDateAndHitsForPublic },
-            { headers: { 'Cache-Control': 'no-store' } }
-        );
+        return NextResponse.json(normalized, { headers: { 'Cache-Control': 'no-store' } });
     } catch (e) {
         console.error('GET board-visibility exception:', e);
         return NextResponse.json(DEFAULT_VALUE, { headers: { 'Cache-Control': 'no-store' } });
@@ -37,18 +52,39 @@ export async function GET() {
 export async function POST(req: NextRequest) {
     try {
         const body = await req.json();
-        const hideDateAndHitsForPublic = Boolean(body?.hideDateAndHitsForPublic);
+
+        const { data: existing } = await supabase
+            .from('settings')
+            .select('value')
+            .eq('key', SETTINGS_KEY)
+            .maybeSingle();
+
+        const current = normalizeSettings(existing?.value);
+        const nextValue = {
+            hideDateAndHitsForPublic:
+                typeof body?.hideDateAndHitsForPublic === 'boolean'
+                    ? body.hideDateAndHitsForPublic
+                    : current.hideDateAndHitsForPublic,
+            hideAuthorForPublic:
+                typeof body?.hideAuthorForPublic === 'boolean'
+                    ? body.hideAuthorForPublic
+                    : current.hideAuthorForPublic,
+            hideHomeNewsDateForPublic:
+                typeof body?.hideHomeNewsDateForPublic === 'boolean'
+                    ? body.hideHomeNewsDateForPublic
+                    : current.hideHomeNewsDateForPublic,
+        };
 
         const { error } = await supabase
             .from('settings')
             .upsert(
-                { key: SETTINGS_KEY, value: { hideDateAndHitsForPublic } },
+                { key: SETTINGS_KEY, value: nextValue },
                 { onConflict: 'key' }
             );
 
         if (error) throw error;
 
-        return NextResponse.json({ success: true, hideDateAndHitsForPublic });
+        return NextResponse.json({ success: true, ...nextValue });
     } catch (e: unknown) {
         const message = e instanceof Error ? e.message : 'Unknown error';
         console.error('POST board-visibility error:', e);

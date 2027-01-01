@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useState, useEffect } from 'react';
 import ShinyLaurelBanner from "@/components/ShinyLaurelBanner";
 import { useAuth } from '@/context/AuthContext';
-import { fetchBoardMetaVisibility } from '@/lib/boardVisibility';
+import {
+    BoardVisibilitySettings,
+    DEFAULT_BOARD_VISIBILITY,
+    fetchBoardVisibilitySettings,
+    saveBoardVisibilitySettings,
+} from '@/lib/boardVisibility';
 import initialHonorData from '../../../public/data/honor_data.json';
 
 interface Post {
@@ -28,12 +33,27 @@ export default function HonorPage() {
     const [itemsPerPage, setItemsPerPage] = useState(8);
 
     const [sortOption, setSortOption] = useState<'date' | 'stars'>('date');
-    const [hideDateAndHitsForPublic, setHideDateAndHitsForPublic] = useState(true);
-    const showDateAndHits = isAdmin || !hideDateAndHitsForPublic;
+    const [visibility, setVisibility] = useState<BoardVisibilitySettings>(DEFAULT_BOARD_VISIBILITY);
+    const [savingVisibility, setSavingVisibility] = useState(false);
+    const showDateAndHits = isAdmin || !visibility.hideDateAndHitsForPublic;
+    const showAuthor = isAdmin || !visibility.hideAuthorForPublic;
 
     useEffect(() => {
-        fetchBoardMetaVisibility().then(setHideDateAndHitsForPublic);
+        fetchBoardVisibilitySettings().then(setVisibility);
     }, []);
+
+    const handleToggleVisibility = async (field: 'hideDateAndHitsForPublic' | 'hideAuthorForPublic') => {
+        if (savingVisibility) return;
+        setSavingVisibility(true);
+        try {
+            const saved = await saveBoardVisibilitySettings({ [field]: !visibility[field] });
+            setVisibility(saved);
+        } catch {
+            alert('설정 저장에 실패했습니다.');
+        } finally {
+            setSavingVisibility(false);
+        }
+    };
 
     const maskName = (name: string) => {
         if (!name) return '게스트';
@@ -100,6 +120,34 @@ export default function HonorPage() {
                 <div>
                     <h1 className="text-2xl font-bold text-black">명예의 전당</h1>
                 </div>
+                {isAdmin && (
+                    <div className="flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            onClick={() => handleToggleVisibility('hideAuthorForPublic')}
+                            disabled={savingVisibility}
+                            className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
+                                visibility.hideAuthorForPublic
+                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100'
+                                    : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
+                            }`}
+                        >
+                            {visibility.hideAuthorForPublic ? '🔒 이름 관리자만 보기' : '👁 이름 전체 공개중'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => handleToggleVisibility('hideDateAndHitsForPublic')}
+                            disabled={savingVisibility}
+                            className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
+                                visibility.hideDateAndHitsForPublic
+                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100'
+                                    : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
+                            }`}
+                        >
+                            {visibility.hideDateAndHitsForPublic ? '🔒 날짜·조회수 관리자만 보기' : '👁 날짜·조회수 전체 공개중'}
+                        </button>
+                    </div>
+                )}
             </div>
 
             <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
@@ -162,10 +210,12 @@ export default function HonorPage() {
                                 </div>
                                 <div className="px-2.5 py-2">
                                     <h3 className="font-bold text-sm text-gray-800 truncate group-hover:text-blue-600 transition-colors">{post.title}</h3>
-                                    <div className="flex justify-between text-[11px] text-gray-500 mt-1">
-                                        <span>{isAdmin ? post.author : maskName(post.author)}</span>
-                                        {showDateAndHits && <span>{post.date}</span>}
-                                    </div>
+                                    {(showAuthor || showDateAndHits) && (
+                                        <div className="flex justify-between text-[11px] text-gray-500 mt-1">
+                                            {showAuthor && <span>{isAdmin ? post.author : maskName(post.author)}</span>}
+                                            {showDateAndHits && <span>{post.date}</span>}
+                                        </div>
+                                    )}
                                 </div>
                             </Link>
                         ))}

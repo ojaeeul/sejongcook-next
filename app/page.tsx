@@ -9,6 +9,12 @@ import { useEffect, useState, useMemo } from "react";
 import dynamic from "next/dynamic";
 import HeroBackground from "../components/HeroBackground";
 import { fetchPreviewBoardPopups, resolvePreviewStatus } from "@/lib/popupPreview";
+import { useAuth } from "@/context/AuthContext";
+import {
+  DEFAULT_BOARD_VISIBILITY,
+  fetchBoardVisibilitySettings,
+  saveBoardVisibilitySettings,
+} from "@/lib/boardVisibility";
 
 const ActionCardSlider = dynamic(() => import("../components/ActionCardSlider"), {
   loading: () => <div className="w-full h-full bg-gray-100 animate-pulse" />,
@@ -60,6 +66,7 @@ interface BoardItem {
 }
 
 export default function Home() {
+  const { isAdmin } = useAuth();
   // const [currentSlide, setCurrentSlide] = useState(0); // REMOVED: Managed in HeroBackground
   // Use imported data as initial state for immediate render
   const [heroData, setHeroData] = useState<HeroData>(initialHeroData || DEFAULT_HERO_DATA);
@@ -67,6 +74,27 @@ export default function Home() {
   const [noticeData, setNoticeData] = useState<BoardItem[]>([]);
   const [jobData, setJobData] = useState<BoardItem[]>([]);
   const [previewData, setPreviewData] = useState<BoardItem[]>([]);
+  const [hideHomeNewsDateForPublic, setHideHomeNewsDateForPublic] = useState(
+    DEFAULT_BOARD_VISIBILITY.hideHomeNewsDateForPublic
+  );
+  const [savingHomeNewsDate, setSavingHomeNewsDate] = useState(false);
+
+  const showHomeNewsDate = isAdmin || !hideHomeNewsDateForPublic;
+
+  const handleToggleHomeNewsDate = async () => {
+    if (savingHomeNewsDate) return;
+    setSavingHomeNewsDate(true);
+    try {
+      const saved = await saveBoardVisibilitySettings({
+        hideHomeNewsDateForPublic: !hideHomeNewsDateForPublic,
+      });
+      setHideHomeNewsDateForPublic(saved.hideHomeNewsDateForPublic);
+    } catch {
+      alert('날짜 표시 설정 저장에 실패했습니다.');
+    } finally {
+      setSavingHomeNewsDate(false);
+    }
+  };
 
   useEffect(() => {
     // Optional: Re-fetch to get any admin updates since build
@@ -89,6 +117,9 @@ export default function Home() {
     };
 
     fetchHeroData();
+    fetchBoardVisibilitySettings().then((s) =>
+      setHideHomeNewsDateForPublic(s.hideHomeNewsDateForPublic)
+    );
 
     // Load Q&A Data dynamically
     const fetchDashboardData = async () => {
@@ -412,6 +443,23 @@ export default function Home() {
           <div style={{ textAlign: 'center', marginBottom: '50px' }}>
             <h2 style={{ fontSize: '2.5rem', fontWeight: 800, color: '#1a1a1a', marginBottom: '15px' }}>새로운 소식</h2>
             <p style={{ fontSize: '1.1rem', color: '#666' }}>김포요리학원 세종요리제과기술학원의 새로운 소식입니다.</p>
+            {isAdmin && (
+              <div style={{ marginTop: '14px' }}>
+                <button
+                  type="button"
+                  onClick={handleToggleHomeNewsDate}
+                  disabled={savingHomeNewsDate}
+                  title="새로운 소식 날짜 공개 여부 전환 (관리자 설정)"
+                  className={`text-xs font-bold px-3 py-1.5 rounded-full border transition-colors cursor-pointer ${
+                    hideHomeNewsDateForPublic
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100'
+                      : 'bg-white/90 text-gray-700 border-gray-300 hover:bg-gray-100'
+                  }`}
+                >
+                  {hideHomeNewsDateForPublic ? '🔒 날짜 관리자만 보기 (클릭 시 전체 공개)' : '👁 날짜 전체 공개중 (클릭 시 관리자만 보기)'}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="updates-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px', minHeight: '300px' }}>
@@ -427,7 +475,9 @@ export default function Home() {
                     <Link href={`/community/notice/view?id=${item.id}`} className="text-gray-700 hover:text-[#f5a623] transition-colors truncate flex-1 text-sm font-medium block">
                       {item.title}
                     </Link>
-                    <span className="text-xs text-gray-400 ml-2 whitespace-nowrap">{item.date}</span>
+                    {showHomeNewsDate && (
+                      <span className="text-xs text-gray-400 ml-2 whitespace-nowrap">{item.date}</span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -445,7 +495,9 @@ export default function Home() {
                     <Link href={`/community/qna/view?id=${item.id}`} className="text-gray-700 hover:text-[#f5a623] transition-colors truncate flex-1 text-sm font-medium block">
                       {item.title}
                     </Link>
-                    <span className="text-xs text-gray-400 ml-2 whitespace-nowrap">{item.date}</span>
+                    {showHomeNewsDate && (
+                      <span className="text-xs text-gray-400 ml-2 whitespace-nowrap">{item.date}</span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -463,7 +515,9 @@ export default function Home() {
                     <Link href={`/job/openings/view?id=${item.id}`} className="text-gray-700 hover:text-[#f5a623] transition-colors truncate flex-1 text-sm font-medium block">
                       {item.title}
                     </Link>
-                    <span className="text-xs text-gray-400 ml-2 whitespace-nowrap">{item.date}</span>
+                    {showHomeNewsDate && (
+                      <span className="text-xs text-gray-400 ml-2 whitespace-nowrap">{item.date}</span>
+                    )}
                   </li>
                 ))}
               </ul>

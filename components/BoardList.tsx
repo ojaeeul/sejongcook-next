@@ -19,9 +19,11 @@ export interface Post {
 
 import { useAuth } from "@/context/AuthContext";
 import {
+    BoardVisibilitySettings,
+    DEFAULT_BOARD_VISIBILITY,
     isJobOrCommunityBoard,
-    fetchBoardMetaVisibility,
-    saveBoardMetaVisibility,
+    fetchBoardVisibilitySettings,
+    saveBoardVisibilitySettings,
 } from "@/lib/boardVisibility";
 
 export default function BoardList({ boardCode, boardName, posts, basePath = '/community', showWriteButton = true }: { boardCode: string, boardName: string, posts: Post[], basePath?: string, showWriteButton?: boolean }) {
@@ -31,11 +33,12 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const [myPosts, setMyPosts] = useState<string[]>([]);
     const [dynamicHits, setDynamicHits] = useState<Record<string, number>>({});
-    const [hideDateAndHitsForPublic, setHideDateAndHitsForPublic] = useState(true);
+    const [visibility, setVisibility] = useState<BoardVisibilitySettings>(DEFAULT_BOARD_VISIBILITY);
     const [savingVisibility, setSavingVisibility] = useState(false);
 
     const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
-    const showDateAndHits = !managedVisibilityBoard || isAdmin || !hideDateAndHitsForPublic;
+    const showDateAndHits = !managedVisibilityBoard || isAdmin || !visibility.hideDateAndHitsForPublic;
+    const showAuthor = !managedVisibilityBoard || isAdmin || !visibility.hideAuthorForPublic;
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
@@ -46,17 +49,17 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
             .then(data => setDynamicHits(data))
             .catch(e => console.error(e));
         if (managedVisibilityBoard) {
-            fetchBoardMetaVisibility().then(setHideDateAndHitsForPublic);
+            fetchBoardVisibilitySettings().then(setVisibility);
         }
     }, [boardCode, managedVisibilityBoard]);
 
-    const handleToggleVisibility = async () => {
+    const handleToggleVisibility = async (field: 'hideDateAndHitsForPublic' | 'hideAuthorForPublic') => {
         if (savingVisibility) return;
-        const nextVal = !hideDateAndHitsForPublic;
+        const nextVal = !visibility[field];
         setSavingVisibility(true);
         try {
-            const saved = await saveBoardMetaVisibility(nextVal);
-            setHideDateAndHitsForPublic(saved);
+            const saved = await saveBoardVisibilitySettings({ [field]: nextVal });
+            setVisibility(saved);
         } catch {
             alert('설정 저장에 실패했습니다.');
         } finally {
@@ -162,19 +165,34 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                 {/* Search, Write, and Limit Selector */}
                 <div className="flex gap-3 md:gap-4 text-gray-400 items-center flex-wrap justify-end">
                     {isAdmin && managedVisibilityBoard && (
-                        <button
-                            type="button"
-                            onClick={handleToggleVisibility}
-                            disabled={savingVisibility}
-                            title="취업정보·커뮤니티 모든 게시판의 날짜/조회수 공개 여부 전환"
-                            className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
-                                hideDateAndHitsForPublic
-                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100'
-                                    : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
-                            }`}
-                        >
-                            {hideDateAndHitsForPublic ? '🔒 날짜·조회수 관리자만 보기' : '👁 날짜·조회수 전체 공개중'}
-                        </button>
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => handleToggleVisibility('hideAuthorForPublic')}
+                                disabled={savingVisibility}
+                                title="취업정보·커뮤니티 모든 게시판의 이름(작성자) 공개 여부 전환"
+                                className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
+                                    visibility.hideAuthorForPublic
+                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100'
+                                        : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
+                                }`}
+                            >
+                                {visibility.hideAuthorForPublic ? '🔒 이름 관리자만 보기' : '👁 이름 전체 공개중'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleToggleVisibility('hideDateAndHitsForPublic')}
+                                disabled={savingVisibility}
+                                title="취업정보·커뮤니티 모든 게시판의 날짜/조회수 공개 여부 전환"
+                                className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors cursor-pointer ${
+                                    visibility.hideDateAndHitsForPublic
+                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-300 hover:bg-indigo-100'
+                                        : 'bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200'
+                                }`}
+                            >
+                                {visibility.hideDateAndHitsForPublic ? '🔒 날짜·조회수 관리자만 보기' : '👁 날짜·조회수 전체 공개중'}
+                            </button>
+                        </>
                     )}
                     <select
                         value={itemsPerPage}
@@ -210,7 +228,7 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                         <tr className="bg-[#f5f5f5] text-gray-700 font-bold border-b border-gray-300">
                             <th className="py-3 w-[80px] hidden md:table-cell">번호</th>
                             <th className="py-3 px-2">제목</th>
-                            <th className="py-3 w-[100px] hidden md:table-cell">이름</th>
+                            {showAuthor && <th className="py-3 w-[100px] hidden md:table-cell">이름</th>}
                             {showDateAndHits && <th className="py-3 w-[120px] hidden md:table-cell">날짜</th>}
                             {showDateAndHits && <th className="py-3 w-[80px] hidden md:table-cell">조회수</th>}
                             {isAdmin && <th className="py-3 w-[60px]">관리</th>}
@@ -218,7 +236,7 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                     </thead>
                     <tbody>
                         {currentPosts.length === 0 ? (
-                            <tr><td colSpan={3 + (showDateAndHits ? 2 : 0) + (isAdmin ? 1 : 0)} className="py-10 text-gray-500">게시물이 없습니다.</td></tr>
+                            <tr><td colSpan={2 + (showAuthor ? 1 : 0) + (showDateAndHits ? 2 : 0) + (isAdmin ? 1 : 0)} className="py-10 text-gray-500">게시물이 없습니다.</td></tr>
                         ) : (
                             currentPosts.map((post, index) => (
                                 <tr
@@ -260,21 +278,27 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                                                     </span>
                                                 </div>
                                                 {/* Mobile-only Meta Info */}
-                                                <div className="md:hidden text-xs text-gray-400 mt-1 flex gap-2 flex-wrap">
-                                                    <span>{isAdmin ? post.author : (post.author && post.author.length > 1 ? post.author[0] + '**' : post.author)}</span>
-                                                    {showDateAndHits && (
-                                                        <>
-                                                            <span>|</span>
-                                                            <span>{post.date}</span>
-                                                            <span>|</span>
-                                                            <span>조회 {Number(post.hit) + (dynamicHits[post.id] || 0)}</span>
-                                                        </>
-                                                    )}
-                                                </div>
+                                                {(showAuthor || showDateAndHits) && (
+                                                    <div className="md:hidden text-xs text-gray-400 mt-1 flex gap-2 flex-wrap">
+                                                        {showAuthor && (
+                                                            <span>{isAdmin ? post.author : (post.author && post.author.length > 1 ? post.author[0] + '**' : post.author)}</span>
+                                                        )}
+                                                        {showDateAndHits && (
+                                                            <>
+                                                                {showAuthor && <span>|</span>}
+                                                                <span>{post.date}</span>
+                                                                <span>|</span>
+                                                                <span>조회 {Number(post.hit) + (dynamicHits[post.id] || 0)}</span>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="py-4 text-gray-500 hidden md:table-cell">{isAdmin ? post.author : (post.author && post.author.length > 1 ? post.author[0] + '**' : post.author)}</td>
+                                    {showAuthor && (
+                                        <td className="py-4 text-gray-500 hidden md:table-cell">{isAdmin ? post.author : (post.author && post.author.length > 1 ? post.author[0] + '**' : post.author)}</td>
+                                    )}
                                     {showDateAndHits && <td className="py-4 text-gray-500 font-sans hidden md:table-cell">{post.date}</td>}
                                     {showDateAndHits && <td className="py-4 text-gray-500 font-sans hidden md:table-cell">{Number(post.hit) + (dynamicHits[post.id] || 0)}</td>}
                                     {isAdmin && (

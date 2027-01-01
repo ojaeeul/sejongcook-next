@@ -2,7 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { Settings, Save, EyeOff, ShieldCheck } from 'lucide-react';
-import { fetchBoardMetaVisibility, saveBoardMetaVisibility } from '@/lib/boardVisibility';
+import {
+    BoardVisibilitySettings,
+    DEFAULT_BOARD_VISIBILITY,
+    fetchBoardVisibilitySettings,
+    saveBoardVisibilitySettings,
+} from '@/lib/boardVisibility';
 import {
     ContentProtectionSettings,
     DEFAULT_CONTENT_PROTECTION,
@@ -28,7 +33,9 @@ export default function SettingsPage() {
         return '';
     });
 
-    const [hideBoardMeta, setHideBoardMeta] = useState(true);
+    const [boardVisibility, setBoardVisibility] = useState<BoardVisibilitySettings>(
+        DEFAULT_BOARD_VISIBILITY
+    );
     const [savingBoardMeta, setSavingBoardMeta] = useState(false);
 
     const [contentProtection, setContentProtection] = useState<ContentProtectionSettings>(
@@ -38,7 +45,7 @@ export default function SettingsPage() {
     const [protectionStatus, setProtectionStatus] = useState('');
 
     useEffect(() => {
-        fetchBoardMetaVisibility().then(setHideBoardMeta);
+        fetchBoardVisibilitySettings().then(setBoardVisibility);
         fetchContentProtectionSettings().then(setContentProtection);
     }, []);
 
@@ -59,11 +66,11 @@ export default function SettingsPage() {
         }
     };
 
-    const handleToggleBoardMeta = async (checked: boolean) => {
+    const handleUpdateBoardVisibility = async (patch: Partial<BoardVisibilitySettings>) => {
         setSavingBoardMeta(true);
         try {
-            const saved = await saveBoardMetaVisibility(checked);
-            setHideBoardMeta(saved);
+            const saved = await saveBoardVisibilitySettings(patch);
+            setBoardVisibility(saved);
         } catch {
             alert('게시판 공개 설정 저장에 실패했습니다.');
         } finally {
@@ -112,29 +119,86 @@ export default function SettingsPage() {
             </div>
 
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 mb-6">
-                <div className="flex items-start justify-between gap-4">
-                    <div>
-                        <h2 className="text-lg font-semibold text-gray-800 border-l-4 border-amber-500 pl-3 flex items-center gap-2">
-                            <EyeOff size={18} className="text-amber-600" />
-                            취업정보 · 커뮤니티 게시판 표시 설정
-                        </h2>
-                        <p className="text-sm text-gray-500 mt-2">
-                            취업정보(구인·구직) 및 커뮤니티(공지사항·수강후기·질문오토봇·관련사이트·명예의 전당) 게시판에서
-                            <strong> 날짜와 조회수</strong>를 로그인한 관리자에게만 표시할지 설정합니다.
-                        </p>
+                <div>
+                    <h2 className="text-lg font-semibold text-gray-800 border-l-4 border-amber-500 pl-3 flex items-center gap-2">
+                        <EyeOff size={18} className="text-amber-600" />
+                        홈페이지 · 게시판 표시 설정
+                    </h2>
+                    <p className="text-sm text-gray-500 mt-2">
+                        홈페이지 하단 <strong>새로운 소식</strong> 날짜와 <strong>취업정보 · 커뮤니티 게시판</strong>의 이름(작성자), 날짜·조회수를
+                        로그인한 관리자에게만 표시할지 또는 전체 방문자에게 공개할지 각각 설정합니다.
+                    </p>
+                </div>
+
+                <div className="mt-5 space-y-3 pt-4 border-t border-gray-100">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-gray-200 bg-gray-50/70">
+                        <div>
+                            <div className="text-sm font-bold text-gray-800">홈페이지 하단 &apos;새로운 소식&apos; 날짜 표시</div>
+                            <div className="text-xs text-gray-500 mt-0.5">
+                                메인 화면 새로운 소식(공지사항 · 질문오토봇 · 취업정보)의 작성 날짜 표시 여부
+                            </div>
+                        </div>
+                        <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-gray-200 bg-white cursor-pointer select-none flex-shrink-0">
+                            <input
+                                type="checkbox"
+                                checked={boardVisibility.hideHomeNewsDateForPublic}
+                                disabled={savingBoardMeta}
+                                onChange={(e) =>
+                                    handleUpdateBoardVisibility({ hideHomeNewsDateForPublic: e.target.checked })
+                                }
+                                className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                            />
+                            <span className="text-sm font-bold text-gray-800">
+                                {boardVisibility.hideHomeNewsDateForPublic ? '관리자만 보기 (숨김 중)' : '전체 공개'}
+                            </span>
+                        </label>
                     </div>
-                    <label className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg border border-gray-200 bg-gray-50 cursor-pointer select-none flex-shrink-0">
-                        <input
-                            type="checkbox"
-                            checked={hideBoardMeta}
-                            disabled={savingBoardMeta}
-                            onChange={(e) => handleToggleBoardMeta(e.target.checked)}
-                            className="w-4 h-4 accent-indigo-600 cursor-pointer"
-                        />
-                        <span className="text-sm font-bold text-gray-800">
-                            {hideBoardMeta ? '관리자만 보기 (숨김 중)' : '전체 공개'}
-                        </span>
-                    </label>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-gray-200 bg-gray-50/70">
+                        <div>
+                            <div className="text-sm font-bold text-gray-800">취업정보 · 커뮤니티 게시판 &apos;이름(작성자)&apos; 표시</div>
+                            <div className="text-xs text-gray-500 mt-0.5">
+                                구인·구직 및 공지사항·수강후기·질문오토봇·관련사이트·명예의 전당 목록/상세의 이름 표시 여부
+                            </div>
+                        </div>
+                        <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-gray-200 bg-white cursor-pointer select-none flex-shrink-0">
+                            <input
+                                type="checkbox"
+                                checked={boardVisibility.hideAuthorForPublic}
+                                disabled={savingBoardMeta}
+                                onChange={(e) =>
+                                    handleUpdateBoardVisibility({ hideAuthorForPublic: e.target.checked })
+                                }
+                                className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                            />
+                            <span className="text-sm font-bold text-gray-800">
+                                {boardVisibility.hideAuthorForPublic ? '관리자만 보기 (숨김 중)' : '전체 공개 (지금처럼 표시)'}
+                            </span>
+                        </label>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-gray-200 bg-gray-50/70">
+                        <div>
+                            <div className="text-sm font-bold text-gray-800">취업정보 · 커뮤니티 게시판 &apos;날짜 · 조회수&apos; 표시</div>
+                            <div className="text-xs text-gray-500 mt-0.5">
+                                구인·구직 및 커뮤니티 게시판의 날짜와 조회수 표시 여부
+                            </div>
+                        </div>
+                        <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-gray-200 bg-white cursor-pointer select-none flex-shrink-0">
+                            <input
+                                type="checkbox"
+                                checked={boardVisibility.hideDateAndHitsForPublic}
+                                disabled={savingBoardMeta}
+                                onChange={(e) =>
+                                    handleUpdateBoardVisibility({ hideDateAndHitsForPublic: e.target.checked })
+                                }
+                                className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                            />
+                            <span className="text-sm font-bold text-gray-800">
+                                {boardVisibility.hideDateAndHitsForPublic ? '관리자만 보기 (숨김 중)' : '전체 공개'}
+                            </span>
+                        </label>
+                    </div>
                 </div>
             </div>
 

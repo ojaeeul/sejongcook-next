@@ -7,7 +7,12 @@ import Editor from "./Editor";
 import { useAuth } from "@/context/AuthContext";
 import ShinyLaurelBanner from "./ShinyLaurelBanner";
 import AlertModal from "./AlertModal";
-import { isJobOrCommunityBoard, fetchBoardMetaVisibility } from "@/lib/boardVisibility";
+import {
+    BoardVisibilitySettings,
+    DEFAULT_BOARD_VISIBILITY,
+    isJobOrCommunityBoard,
+    fetchBoardVisibilitySettings,
+} from "@/lib/boardVisibility";
 
 // Reusing Post interface (should ideally be shared)
 export interface Post {
@@ -46,13 +51,14 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
     };
 
     const [post, setPost] = useState<Post>(initialPost);
-    const [hideDateAndHitsForPublic, setHideDateAndHitsForPublic] = useState(true);
+    const [visibility, setVisibility] = useState<BoardVisibilitySettings>(DEFAULT_BOARD_VISIBILITY);
     const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
-    const showDateAndHits = !managedVisibilityBoard || isAdmin || !hideDateAndHitsForPublic;
+    const showDateAndHits = !managedVisibilityBoard || isAdmin || !visibility.hideDateAndHitsForPublic;
+    const showAuthor = !managedVisibilityBoard || isAdmin || !visibility.hideAuthorForPublic;
 
     useEffect(() => {
         if (managedVisibilityBoard) {
-            fetchBoardMetaVisibility().then(setHideDateAndHitsForPublic);
+            fetchBoardVisibilitySettings().then(setVisibility);
         }
     }, [managedVisibilityBoard]);
     const [isEdit, setIsEdit] = useState(false);
@@ -385,41 +391,49 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                                 </div>
                             </h3>
                             {/* Mobile Minimal Meta */}
-                            <div className="lg:hidden flex items-center gap-3 text-xs text-gray-400 mt-2">
-                                <span>{isAdmin ? post.author : maskName(post.author)}</span>
-                                {showDateAndHits && (
-                                    <>
-                                        <span className="w-[1px] h-3 bg-gray-300"></span>
-                                        <span className="font-sans">{post.date}</span>
-                                        <span className="w-[1px] h-3 bg-gray-300"></span>
-                                        <span className="font-sans">조회 {Number(post.hit) + dynamicHit}</span>
-                                    </>
-                                )}
-                            </div>
+                            {(showAuthor || showDateAndHits) && (
+                                <div className="lg:hidden flex items-center gap-3 text-xs text-gray-400 mt-2">
+                                    {showAuthor && (
+                                        <span>{isAdmin ? post.author : maskName(post.author)}</span>
+                                    )}
+                                    {showDateAndHits && (
+                                        <>
+                                            {showAuthor && <span className="w-[1px] h-3 bg-gray-300"></span>}
+                                            <span className="font-sans">{post.date}</span>
+                                            <span className="w-[1px] h-3 bg-gray-300"></span>
+                                            <span className="font-sans">조회 {Number(post.hit) + dynamicHit}</span>
+                                        </>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>
             </div>
 
             {/* Meta Info - Desktop Only */}
-            <div className="hidden lg:flex border-b border-gray-300 bg-gray-50 text-sm py-3 px-4 text-gray-600 gap-8">
-                <div className="flex gap-2">
-                    <span className="font-bold text-gray-700">작성자</span>
-                    <span>{isAdmin ? post.author : (post.author && post.author.length > 1 ? post.author[0] + '**' : post.author)}</span>
+            {(showAuthor || showDateAndHits) && (
+                <div className="hidden lg:flex border-b border-gray-300 bg-gray-50 text-sm py-3 px-4 text-gray-600 gap-8">
+                    {showAuthor && (
+                        <div className="flex gap-2">
+                            <span className="font-bold text-gray-700">작성자</span>
+                            <span>{isAdmin ? post.author : (post.author && post.author.length > 1 ? post.author[0] + '**' : post.author)}</span>
+                        </div>
+                    )}
+                    {showDateAndHits && (
+                        <>
+                            <div className="flex gap-2">
+                                <span className="font-bold text-gray-700">등록일</span>
+                                <span className="font-sans">{post.date}</span>
+                            </div>
+                            <div className="flex gap-2">
+                                <span className="font-bold text-gray-700">조회수</span>
+                                <span className="font-sans">{Number(post.hit) + dynamicHit}</span>
+                            </div>
+                        </>
+                    )}
                 </div>
-                {showDateAndHits && (
-                    <>
-                        <div className="flex gap-2">
-                            <span className="font-bold text-gray-700">등록일</span>
-                            <span className="font-sans">{post.date}</span>
-                        </div>
-                        <div className="flex gap-2">
-                            <span className="font-bold text-gray-700">조회수</span>
-                            <span className="font-sans">{Number(post.hit) + dynamicHit}</span>
-                        </div>
-                    </>
-                )}
-            </div>
+            )}
 
             {/* Content Area */}
             <div className="min-h-[400px] p-8 text-gray-800 leading-relaxed border-b border-gray-300 overflow-x-hidden">
