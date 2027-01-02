@@ -1952,6 +1952,30 @@
             return { scheduledDays: scheduledDays, isSimulated: isSimulated, hasAnyAttendance: hasAnyAttendance, foundSimulatedDay: foundSimulatedDay };
         }
 
+        function renderYouthCourseTabs(allCourseRows) {
+            const courseTabsContainer = document.getElementById('sheetCourseTabs');
+            if (!courseTabsContainer) return;
+
+            const youthRows = Array.isArray(allCourseRows) && typeof window.isMemberAdult === 'function'
+                ? allCourseRows.filter(r => !window.isMemberAdult(r.member))
+                : (Array.isArray(allCourseRows) ? allCourseRows : []);
+
+            const options = Array.isArray(window.global_course_options) && window.global_course_options.length > 0
+                ? window.global_course_options
+                : [];
+            const availableCourses = options.filter(course => {
+                const searchKey = String(course).replace(/\s/g, '');
+                return youthRows.some(r => String(r.courseName || '').replace(/\s/g, '').includes(searchKey));
+            });
+
+            let html = `<button class="tab-btn ${!sheetAdultOnly && sheetFilter === 'all' ? 'active' : ''}" onclick="filterCourse('all')">전체</button>`;
+            availableCourses.forEach(course => {
+                const isActive = !sheetAdultOnly && sheetFilter === course ? 'active' : '';
+                html += `<button class="tab-btn ${isActive}" onclick="filterCourse('${course}')">${course}</button>`;
+            });
+            courseTabsContainer.innerHTML = html;
+        }
+
         function renderAdultCourseTabs(allCourseRows) {
             const adultTabsContainer = document.getElementById('sheetAdultCourseTabs');
             if (!adultTabsContainer) return;
@@ -1994,15 +2018,7 @@
         }
 
         function renderDynamicTabs() {
-            const courseTabsContainer = document.getElementById('sheetCourseTabs');
-            if (courseTabsContainer && window.global_course_options && window.global_course_options.length > 0) {
-                let html = `<button class="tab-btn active" onclick="filterCourse('all')">전체</button>`;
-                window.global_course_options.forEach(course => {
-                    html += `<button class="tab-btn" onclick="filterCourse('${course}')">${course}</button>`;
-                });
-                courseTabsContainer.innerHTML = html;
-            }
-
+            renderYouthCourseTabs([]);
             renderAdultCourseTabs([]);
 
             const timeTabsContainer = document.getElementById('sheetTimeTabs');
@@ -2410,7 +2426,10 @@
                     }
                 });
 
-                // Keep adult course tabs strictly synced to courses that actually have 만 19세+ adults this month
+                // Keep youth & adult course tabs strictly synced to courses that have students this month
+                if (typeof renderYouthCourseTabs === 'function') {
+                    renderYouthCourseTabs(allCourseRows);
+                }
                 if (typeof renderAdultCourseTabs === 'function') {
                     renderAdultCourseTabs(allCourseRows);
                 }
@@ -2424,8 +2443,13 @@
                         return normalizedCourseName.includes(searchKey);
                     });
                 }
-                if (sheetAdultOnly && typeof window.isMemberAdult === 'function') {
-                    filteredRows = filteredRows.filter(r => window.isMemberAdult(r.member));
+                if (typeof window.isMemberAdult === 'function') {
+                    if (sheetAdultOnly) {
+                        filteredRows = filteredRows.filter(r => window.isMemberAdult(r.member));
+                    } else if (sheetFilter !== 'all') {
+                        // Top course tabs show youth (< 만 19세) only when a specific course is selected
+                        filteredRows = filteredRows.filter(r => !window.isMemberAdult(r.member));
+                    }
                 }
                 if (sheetTimeFilter !== 'all') {
                     filteredRows = filteredRows.filter(r => r.courseFull.includes(sheetTimeFilter));
