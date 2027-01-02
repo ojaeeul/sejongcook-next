@@ -30,30 +30,39 @@ export async function POST(request: Request) {
         const posts = Array.isArray(current) ? [...current] : [];
         const body = await request.json();
 
-        const newPost: PostItem = {
-            ...body,
-            id: body.id || Date.now().toString(),
-            category: body.category || '갤러리',
-            title: body.title,
-            author: body.author || '관리자',
-            date: body.date || new Date().toISOString().split('T')[0],
-            hit: body.hit || '0',
-            content: body.content || '',
-        };
-
+        let savedPost: PostItem;
         if (body.id) {
             const index = posts.findIndex((p) => String(p.id) === String(body.id));
             if (index !== -1) {
-                posts[index] = { ...posts[index], ...newPost };
+                savedPost = { ...posts[index], ...body };
+                posts[index] = savedPost;
             } else {
-                posts.unshift(newPost);
+                savedPost = {
+                    ...body,
+                    id: String(body.id),
+                    category: body.category || '갤러리',
+                    author: body.author || '관리자',
+                    date: body.date || new Date().toISOString().split('T')[0],
+                    hit: body.hit || '0',
+                    content: body.content || '',
+                };
+                posts.unshift(savedPost);
             }
         } else {
-            posts.unshift(newPost);
+            savedPost = {
+                ...body,
+                id: Date.now().toString(),
+                category: body.category || '갤러리',
+                author: body.author || '관리자',
+                date: body.date || new Date().toISOString().split('T')[0],
+                hit: body.hit || '0',
+                content: body.content || '',
+            };
+            posts.unshift(savedPost);
         }
 
         await writeSupabaseJson(SETTINGS_KEY, posts, FALLBACK_FILE);
-        return NextResponse.json({ success: true, post: newPost });
+        return NextResponse.json({ success: true, post: savedPost });
     } catch (error) {
         console.error('Failed to save baking post', error);
         return NextResponse.json({ success: false, error: 'Failed to save data' }, { status: 500 });
