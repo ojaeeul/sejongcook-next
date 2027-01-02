@@ -210,9 +210,28 @@ window.calculateRedBoxesForMonth = function (member, targetYear, targetMonth, al
         }
     }
 
-    // [핵심 변경] 결제일 이전의 모든 수기출석 기록은 강제로 무시 (자잘한 누적치 삭제 효과)
-    if (lastPaymentDateStr) {
-        uniqueLogs = uniqueLogs.filter(l => l.date >= lastPaymentDateStr);
+    // [핵심 변경] 가장 최근 첫출석('[') 날짜를 1회차 시작점으로 리셋
+    // (DB의 과거 출석 기록은 3~5년 법적 보관을 위해 그대로 유지하고, 계산에서만 제외)
+    const lastDayOfTargetMonth = new Date(Number(targetYear), Number(targetMonth), 0).getDate();
+    const targetMonthEndStr = `${Number(targetYear)}-${String(Number(targetMonth)).padStart(2, '0')}-${String(lastDayOfTargetMonth).padStart(2, '0')}`;
+    let latestEntryDateStr = null;
+    uniqueLogs.forEach(l => {
+        if (!l.date || l.date > targetMonthEndStr) return;
+        const st = String(l.status || '').trim();
+        const isEntry = st === '[' || st === 'entry' || st === '첫출석' || st === '진입출석' || st.includes('첫');
+        if (isEntry && (!latestEntryDateStr || l.date > latestEntryDateStr)) {
+            latestEntryDateStr = l.date;
+        }
+    });
+
+    // 결제일과 첫출석('[') 날짜 중 더 최근 날짜를 최종 1회차 시작점으로 사용
+    let effectiveStartDate = lastPaymentDateStr;
+    if (latestEntryDateStr && (!effectiveStartDate || latestEntryDateStr > effectiveStartDate)) {
+        effectiveStartDate = latestEntryDateStr;
+    }
+
+    if (effectiveStartDate) {
+        uniqueLogs = uniqueLogs.filter(l => l.date >= effectiveStartDate);
     }
 
     const hasAnyAttendance = uniqueLogs.length > 0;
@@ -220,7 +239,7 @@ window.calculateRedBoxesForMonth = function (member, targetYear, targetMonth, al
     let earliestYear = Number(targetYear);
     let earliestMonth = Number(targetMonth);
 
-    let displayStartDate = lastPaymentDateStr; 
+    let displayStartDate = effectiveStartDate;
     if (!displayStartDate) {
         displayStartDate = member ? (member.start_date || member.registeredDate) : null;
     }
