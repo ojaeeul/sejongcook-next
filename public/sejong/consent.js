@@ -923,6 +923,50 @@
         }
     }
 
+    async function loadKioskVisibility() {
+        const chk = document.getElementById('chkKioskConsentVisible');
+        const label = document.getElementById('kioskConsentVisibleLabel');
+        if (!chk) return;
+        try {
+            const res = await fetch(`/api/sejong/consent-visibility?t=${Date.now()}`, { cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            const visible = Boolean(data?.visible);
+            chk.checked = visible;
+            if (label) label.textContent = visible ? '키오스크 아이콘 표시중' : '키오스크 아이콘 숨김';
+        } catch (e) {
+            console.warn('loadKioskVisibility failed:', e);
+        }
+    }
+
+    async function saveKioskVisibility(visible) {
+        const chk = document.getElementById('chkKioskConsentVisible');
+        const label = document.getElementById('kioskConsentVisibleLabel');
+        try {
+            const res = await fetch('/api/sejong/consent-visibility', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ visible }),
+            });
+            if (res.status === 401) {
+                if (chk) chk.checked = !visible;
+                window.openConsentUnlockModal();
+                return;
+            }
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                if (chk) chk.checked = !visible;
+                alert(json.error || '설정 저장 실패');
+                return;
+            }
+            if (label) label.textContent = json.visible ? '키오스크 아이콘 표시중' : '키오스크 아이콘 숨김';
+        } catch {
+            if (chk) chk.checked = !visible;
+            alert('통신 오류가 발생했습니다.');
+        }
+    }
+
     window.reloadConsentData = () => loadAllData(!isSignMode);
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -960,6 +1004,16 @@
             if (e.key === 'Enter') window.runPadSearch();
         });
 
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('from') === 'kiosk') {
+            const backKioskBtn = document.getElementById('btnBackToKiosk');
+            if (backKioskBtn) backKioskBtn.style.display = 'inline-flex';
+        }
+        document.getElementById('chkKioskConsentVisible')?.addEventListener('change', (e) => {
+            saveKioskVisibility(Boolean(e.target.checked));
+        });
+
+        loadKioskVisibility();
         loadAllData(false);
     });
 })();

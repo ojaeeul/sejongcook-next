@@ -867,9 +867,14 @@
             <div class="consent-page-wrap">
                 <!-- Tablet Sign Mode Mini Header -->
                 <div class="sign-mode-header no-print">
-                    <button type="button" id="btnPadBackToSearch" onclick="window.resetPadToSearch()" class="btn-consent" style="background: #f1f5f9; color: #0f172a; padding: 8px 12px; font-size: 0.84rem; display: none;">
-                        ← 다른 수강생 검색
-                    </button>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <a id="btnBackToKiosk" href="monitor.html" class="btn-consent" style="display: none; background: #0f172a; color: #fde68a; text-decoration: none; padding: 8px 12px; font-size: 0.82rem;">
+                            ← 키오스크로
+                        </a>
+                        <button type="button" id="btnPadBackToSearch" onclick="window.resetPadToSearch()" class="btn-consent" style="background: #f1f5f9; color: #0f172a; padding: 8px 12px; font-size: 0.84rem; display: none;">
+                            ← 다른 수강생 검색
+                        </button>
+                    </div>
                     <div class="sign-mode-brand">
                         <span class="dot"></span>
                         <span>세종요리제과기술학원 · 전자동의서</span>
@@ -915,7 +920,12 @@
                         <h1>✍️ 수강생 개인정보·생체정보·마케팅 동의서</h1>
                         <p>관리자 보관함 모드 · 검색·필터·서명 열람·인쇄/PDF 출력</p>
                     </div>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                        <label for="chkKioskConsentVisible" title="체크하면 출석 키오스크 화면 우측 하단에 동의서 아이콘이 보입니다"
+                            style="display: inline-flex; align-items: center; gap: 6px; background: #fffbeb; border: 1.5px solid #fcd34d; color: #92400e; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 800; cursor: pointer; user-select: none;">
+                            <input type="checkbox" id="chkKioskConsentVisible" checked style="width: 17px; height: 17px; accent-color: #2563eb; cursor: pointer;">
+                            <span id="kioskConsentVisibleLabel">키오스크 아이콘 표시</span>
+                        </label>
                         <button type="button" onclick="window.switchToSignMode()" class="btn-consent" style="background: #2563eb; color: #fff; padding: 9px 14px; font-size: 0.85rem;">📱 패드 서명 모드</button>
                         <button type="button" id="btnConsentLockToggle" onclick="window.openConsentUnlockModal()" class="btn-consent" style="background: #1e293b; color: #fff; padding: 9px 14px; font-size: 0.85rem;">🔒 보관함 잠그기</button>
                         <a href="register.html" class="btn-consent" style="background: #10b981; color: #fff; text-decoration: none; padding: 9px 14px; font-size: 0.85rem;">+ 수강생 등록</a>
@@ -1296,7 +1306,7 @@
         </div>
     </div>
 
-    <script src="consent.js?v=20270102-7"></script>
+    <script src="consent.js?v=20270102-8"></script>
 </body>
 
 </html>
