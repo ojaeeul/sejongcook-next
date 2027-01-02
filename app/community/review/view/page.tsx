@@ -2,6 +2,7 @@
 'use client';
 
 import BoardView from "@/components/BoardView";
+import ReviewGuard from "@/components/ReviewGuard";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, Suspense } from "react";
 
@@ -69,8 +70,10 @@ function ReviewViewContent() {
 
 export default function ReviewViewPage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
-            <ReviewViewContent />
-        </Suspense>
+        <ReviewGuard>
+            <Suspense fallback={<div>Loading...</div>}>
+                <ReviewViewContent />
+            </Suspense>
+        </ReviewGuard>
     );
 }

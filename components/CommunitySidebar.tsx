@@ -13,14 +13,20 @@ export default function CommunitySidebar() {
     const [hideQnaForPublic, setHideQnaForPublic] = useState(
         DEFAULT_BOARD_VISIBILITY.hideQnaForPublic
     );
+    const [hideReviewForPublic, setHideReviewForPublic] = useState(
+        DEFAULT_BOARD_VISIBILITY.hideReviewForPublic
+    );
 
     useEffect(() => {
-        fetchBoardVisibilitySettings().then((s) => setHideQnaForPublic(s.hideQnaForPublic));
+        fetchBoardVisibilitySettings().then((s) => {
+            setHideQnaForPublic(s.hideQnaForPublic);
+            setHideReviewForPublic(s.hideReviewForPublic);
+        });
     }, []);
 
     const menuItems = [
         { name: '공지사항', path: '/community/notice' },
-        { name: '수강후기', path: '/community/review' },
+        ...(isAdmin || !hideReviewForPublic ? [{ name: '수강후기', path: '/community/review' }] : []),
         ...(isAdmin || !hideQnaForPublic ? [{ name: '질문오토봇', path: '/community/qna' }] : []),
         { name: '관련사이트', path: '/community/sites' },
         { name: '명예의 전당', path: '/community/honor' },

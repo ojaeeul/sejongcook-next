@@ -556,7 +556,7 @@ export async function handlePut(request: NextRequest, board: string) {
                 updateData.hit = String(hit || hits || "0");
             }
 
-            if ((board === 'job-openings' || board === 'notice' || board === 'qna') && isNewReply && replyAuthor === '작성자') {
+            if ((board === 'job-openings' || board === 'notice' || board === 'qna' || board === 'review') && isNewReply && replyAuthor === '작성자') {
                 try {
                     const { data: visRow } = await supabase
                         .from('settings')
@@ -568,13 +568,17 @@ export async function handlePut(request: NextRequest, board: string) {
                             ? 'noticeAdminOnlyReplies'
                             : board === 'qna'
                               ? 'qnaAdminOnlyReplies'
-                              : 'jobOpeningsAdminOnlyReplies';
+                              : board === 'review'
+                                ? 'reviewAdminOnlyReplies'
+                                : 'jobOpeningsAdminOnlyReplies';
                     const boardLabel =
                         board === 'notice'
                             ? '공지사항'
                             : board === 'qna'
                               ? '질문오토봇'
-                              : '구인정보';
+                              : board === 'review'
+                                ? '수강후기'
+                                : '구인정보';
                     const adminOnlyReplies =
                         typeof visRow?.value?.[settingKey] === 'boolean'
                             ? visRow.value[settingKey]

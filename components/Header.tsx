@@ -18,6 +18,9 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
     const [hideQnaForPublic, setHideQnaForPublic] = useState(
         DEFAULT_BOARD_VISIBILITY.hideQnaForPublic
     );
+    const [hideReviewForPublic, setHideReviewForPublic] = useState(
+        DEFAULT_BOARD_VISIBILITY.hideReviewForPublic
+    );
 
     useEffect(() => {
         // Fetch global settings on mount to ensure client is in sync if navigation happened
@@ -35,6 +38,7 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
         fetchBoardVisibilitySettings().then((s) => {
             setHideJobSeekersForPublic(s.hideJobSeekersForPublic);
             setHideQnaForPublic(s.hideQnaForPublic);
+            setHideReviewForPublic(s.hideReviewForPublic);
         });
     }, []);
 
@@ -97,7 +101,7 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
             href: '/community/notice',
             submenu: [
                 { label: '공지사항', href: '/community/notice' },
-                { label: '수강후기', href: '/community/review' },
+                ...(isAdmin || !hideReviewForPublic ? [{ label: '수강후기', href: '/community/review' }] : []),
                 ...(isAdmin || !hideQnaForPublic ? [{ label: '질문오토봇', href: '/community/qna' }] : []),
                 ...(isAdmin ? [{ label: '갤러리', href: '/community/gallery' }] : []),
                 { label: '관련사이트', href: '/community/sites' },

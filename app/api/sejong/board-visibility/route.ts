@@ -12,6 +12,8 @@ const DEFAULT_VALUE = {
     noticeAdminOnlyReplies: true,
     hideQnaForPublic: true,
     qnaAdminOnlyReplies: true,
+    hideReviewForPublic: true,
+    reviewAdminOnlyReplies: true,
 };
 
 function normalizeSettings(raw: unknown) {
@@ -49,6 +51,14 @@ function normalizeSettings(raw: unknown) {
             typeof val.qnaAdminOnlyReplies === 'boolean'
                 ? val.qnaAdminOnlyReplies
                 : DEFAULT_VALUE.qnaAdminOnlyReplies,
+        hideReviewForPublic:
+            typeof val.hideReviewForPublic === 'boolean'
+                ? val.hideReviewForPublic
+                : DEFAULT_VALUE.hideReviewForPublic,
+        reviewAdminOnlyReplies:
+            typeof val.reviewAdminOnlyReplies === 'boolean'
+                ? val.reviewAdminOnlyReplies
+                : DEFAULT_VALUE.reviewAdminOnlyReplies,
     };
 }
 
@@ -118,6 +128,14 @@ export async function POST(req: NextRequest) {
                 typeof body?.qnaAdminOnlyReplies === 'boolean'
                     ? body.qnaAdminOnlyReplies
                     : current.qnaAdminOnlyReplies,
+            hideReviewForPublic:
+                typeof body?.hideReviewForPublic === 'boolean'
+                    ? body.hideReviewForPublic
+                    : current.hideReviewForPublic,
+            reviewAdminOnlyReplies:
+                typeof body?.reviewAdminOnlyReplies === 'boolean'
+                    ? body.reviewAdminOnlyReplies
+                    : current.reviewAdminOnlyReplies,
         };
 
         const { error } = await supabase

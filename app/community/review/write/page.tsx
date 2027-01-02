@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import SuccessModal from "@/components/SuccessModal";
 import Editor from "@/components/Editor";
+import ReviewGuard from "@/components/ReviewGuard";
 
 function WriteForm() {
     const searchParams = useSearchParams();
@@ -212,8 +213,10 @@ function WriteForm() {
 
 export default function ReviewWritePage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
-            <WriteForm />
-        </Suspense>
+        <ReviewGuard>
+            <Suspense fallback={<div>Loading...</div>}>
+                <WriteForm />
+            </Suspense>
+        </ReviewGuard>
     );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import BoardList, { Post } from "@/components/BoardList";
+import ReviewGuard from "@/components/ReviewGuard";
 import { useEffect, useState } from "react";
 
 export default function ReviewPage() {
@@ -38,11 +39,13 @@ export default function ReviewPage() {
     if (loading) return <div className="p-10 text-center">Loading...</div>;
 
     return (
-        <BoardList
-            boardCode="review"
-            boardName="수강후기"
-            posts={posts}
-            showWriteButton={true}
-        />
+        <ReviewGuard>
+            <BoardList
+                boardCode="review"
+                boardName="수강후기"
+                posts={posts}
+                showWriteButton={true}
+            />
+        </ReviewGuard>
     );
 }

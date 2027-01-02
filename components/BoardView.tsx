@@ -562,19 +562,22 @@ export default function BoardView({ boardCode, boardName, initialPost, basePath 
                 )}
             </div>
 
-            {/* Reply Section (Visible only for Q&A/Job Openings/Review/Notice or Admins; hidden on openings/notice/qna when admin-only) */}
+            {/* Reply Section (Visible only for Q&A/Job Openings/Review/Notice or Admins; hidden on openings/notice/qna/review when admin-only) */}
             {(() => {
                 const isNoticeBoard = boardCode === 'notice';
                 const isQnaBoard = boardCode === 'qna';
+                const isReviewBoard = boardCode === 'review';
                 if (isJobOpenings && visibility.jobOpeningsAdminOnlyReplies && !isAdmin) return null;
                 if (isNoticeBoard && visibility.noticeAdminOnlyReplies && !isAdmin) return null;
                 if (isQnaBoard && visibility.qnaAdminOnlyReplies && !isAdmin) return null;
+                if (isReviewBoard && visibility.reviewAdminOnlyReplies && !isAdmin) return null;
                 const isPublicReplyBoard = ['qna', 'openings', 'review', 'notice'].includes(boardCode);
                 if (!isPublicReplyBoard && !isAdmin) return null;
                 const canWriteReply =
                     (!isJobOpenings || isAdmin || !visibility.jobOpeningsAdminOnlyReplies) &&
                     (!isNoticeBoard || isAdmin || !visibility.noticeAdminOnlyReplies) &&
-                    (!isQnaBoard || isAdmin || !visibility.qnaAdminOnlyReplies);
+                    (!isQnaBoard || isAdmin || !visibility.qnaAdminOnlyReplies) &&
+                    (!isReviewBoard || isAdmin || !visibility.reviewAdminOnlyReplies);
 
                 return (
                     <div className="mt-8 bg-gray-50 p-6 rounded-lg border border-gray-200">
