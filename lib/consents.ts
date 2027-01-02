@@ -32,6 +32,11 @@ export interface StudentConsentRecord {
     signedAt: string;
     updatedAt: string;
     userAgent: string;
+    marketingExpiredAt?: string;
+    disposed?: boolean;
+    disposedAt?: string;
+    disposedReason?: string;
+    retentionStage?: 'active' | '1y_disposed' | '3y_elapsed';
 }
 
 export type StudentConsentSummary = Omit<

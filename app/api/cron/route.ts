@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/sejongDataHandler';
 import { runAutoAbsent } from '@/lib/autoAbsent';
 import { checkAndAutoUpgradeHumanVersion } from '@/lib/humanVersionUpdater';
+import { runPrivacyRetentionDisposal } from '@/lib/privacyRetention';
 
 export async function GET() {
     try {
@@ -16,6 +17,9 @@ export async function GET() {
         // 3. Automatic safe @vladmandic/human upgrade check (every 4 months / 120 days)
         const humanAutoUpgrade = await checkAndAutoUpgradeHumanVersion(false);
 
+        // 4. Automatic legal privacy retention & disposal (0d face / 1y PII / 2y marketing / 3y dispute / 5y full purge)
+        const privacyDisposal = await runPrivacyRetentionDisposal();
+
         return NextResponse.json({
             status: 'ok',
             time: new Date().toISOString(),
@@ -27,6 +31,7 @@ export async function GET() {
                 pendingMajorVersion: humanAutoUpgrade.state.pendingMajorVersion ?? null,
                 reason: humanAutoUpgrade.reason,
             },
+            privacyDisposal,
         });
     } catch (e: unknown) {
         console.error('Cron Error:', e);

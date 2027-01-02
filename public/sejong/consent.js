@@ -217,24 +217,28 @@
         container.innerHTML = filtered.map(m => {
             const idStr = String(m.id);
             const c = consentMap.get(idStr);
+            const isDisposed = Boolean(c?.disposed || String(m.notes || '').includes('[자동파기완료:'));
             const selectedClass = selectedMember && String(selectedMember.id) === idStr ? ' selected' : '';
-            const statusBadge = c
-                ? '<span class="badge badge-signed">서명 완료</span>'
-                : '<span class="badge badge-unsigned">미서명</span>';
+            const statusBadge = isDisposed
+                ? '<span class="badge" style="background:#e2e8f0;color:#475569;">파기 완료</span>'
+                : (c
+                    ? '<span class="badge badge-signed">서명 완료</span>'
+                    : '<span class="badge badge-unsigned">미서명</span>');
             const extraBadges = [];
-            if (c?.consents?.biometricFace) extraBadges.push('<span class="badge badge-face">얼굴동의</span>');
-            if (c?.consents?.marketingOptional) extraBadges.push('<span class="badge badge-mkt">마케팅</span>');
-            if (isUnder14(m.resident_num)) extraBadges.push('<span class="badge badge-minor">만14세↓</span>');
+            if (!isDisposed && c?.consents?.biometricFace) extraBadges.push('<span class="badge badge-face">얼굴동의</span>');
+            if (!isDisposed && c?.consents?.marketingOptional) extraBadges.push('<span class="badge badge-mkt">마케팅</span>');
+            if (!isDisposed && c?.marketingExpiredAt) extraBadges.push('<span class="badge" style="background:#f1f5f9;color:#64748b;">마케팅만료</span>');
+            if (!isDisposed && isUnder14(m.resident_num)) extraBadges.push('<span class="badge badge-minor">만14세↓</span>');
 
             return `
                 <div class="member-item${selectedClass}" data-id="${escapeHtml(idStr)}">
                     <div class="member-item-top">
-                        <span class="member-item-name">${escapeHtml(m.name || '이름없음')}</span>
+                        <span class="member-item-name">${escapeHtml(isDisposed && c?.memberName ? c.memberName : (m.name || '이름없음'))}</span>
                         ${statusBadge}
                     </div>
-                    <div class="member-item-meta">${escapeHtml(m.phone || m.phone_guardian || '연락처 없음')} · ${escapeHtml(m.course || '과정 없음')}</div>
+                    <div class="member-item-meta">${isDisposed ? '보유기간 경과로 개인정보·서명 영구 파기됨' : `${escapeHtml(m.phone || m.phone_guardian || '연락처 없음')} · ${escapeHtml(m.course || '과정 없음')}`}</div>
                     <div class="member-item-badges">
-                        <span style="font-size:0.7rem;color:#94a3b8;">등록 ${escapeHtml(m.registeredDate || '-')}</span>
+                        <span style="font-size:0.7rem;color:#94a3b8;">${isDisposed ? `파기 ${escapeHtml(String(c?.disposedAt || '').slice(0, 10) || '-')}` : `등록 ${escapeHtml(m.registeredDate || '-')}`}</span>
                         ${extraBadges.join('')}
                     </div>
                 </div>
@@ -371,6 +375,9 @@
 
     function applyUnsignedStatus() {
         const strip = document.getElementById('signedStatusStrip');
+        strip.style.background = '';
+        strip.style.border = '';
+        strip.style.color = '';
         strip.className = 'status-strip unsigned';
         document.getElementById('signedStatusText').textContent = '미서명 상태 (작성 및 전자서명 대기)';
         document.getElementById('signedTimestampText').textContent = '';
@@ -400,6 +407,22 @@
         updateMinorVisibility();
 
         const strip = document.getElementById('signedStatusStrip');
+        if (c.disposed) {
+            strip.className = 'status-strip';
+            strip.style.background = '#f1f5f9';
+            strip.style.border = '1px solid #cbd5e1';
+            strip.style.color = '#334155';
+            document.getElementById('signedStatusText').textContent = '🗑️ 보유기간 경과로 자동 파기 완료 (개인정보·서명 영구 삭제됨)';
+            document.getElementById('signedTimestampText').textContent = `파기일시: ${formatKoreaDate(c.disposedAt)}`;
+            document.getElementById('signDateDisplay').textContent = formatKoreaDate(c.signedAt);
+            document.getElementById('signNameDisplay').textContent = `${c.memberName || '-'} (파기 완료)`;
+            document.getElementById('btnDeleteConsent').style.display = 'inline-flex';
+            setSignatureViewMode(false, '', '');
+            return;
+        }
+        strip.style.background = '';
+        strip.style.border = '';
+        strip.style.color = '';
         strip.className = 'status-strip signed';
         document.getElementById('signedStatusText').textContent = '✅ 서명 완료 · 안전 보관됨';
         document.getElementById('signedTimestampText').textContent = `서명일시: ${formatKoreaDate(c.signedAt)}`;
@@ -682,6 +705,10 @@
         const lowerQ = rawQ.toLowerCase();
 
         const matches = allMembers.filter(m => {
+            // Never show automatically disposed records in tablet sign search
+            if (String(m.notes || '').includes('[자동파기완료:')) return false;
+            const c = consentMap.get(String(m.id));
+            if (c?.disposed) return false;
             const name = String(m.name || '').toLowerCase();
             const phoneDigits = String(m.phone || '').replace(/[^0-9]/g, '');
             const gDigits = String(m.phone_guardian || '').replace(/[^0-9]/g, '');
