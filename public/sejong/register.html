@@ -277,8 +277,13 @@
                     <div class="search-section" style="margin-bottom: 15px; position: relative;">
                         <form id="regCalendarSearchForm" onsubmit="return false;" class="search-input-wrapper" style="position: relative; max-width: 100%; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-radius: 12px; margin-bottom: 0;">
                             <span class="material-icons" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 20px; pointer-events: none;">search</span>
-                            <input id="regCalendarSearchInput" type="text" name="search" autocomplete="off" placeholder="이름 · 전화번호 검색 (바로 아래 등록 서식에 불러오기)..." style="width: 100%; padding: 14px 92px 14px 45px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 16px; transition: all 0.2s; outline: none; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); background: white;" onfocus="this.style.borderColor='#3b82f6';" onblur="this.style.borderColor='#e2e8f0';">
-                            <button id="regCalendarSearchBtn" type="submit" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer;">검색</button>
+                            <input id="regCalendarSearchInput" type="text" name="search" autocomplete="off" placeholder="이름 · 전화번호 검색 (바로 아래 등록 서식에 불러오기)..." style="width: 100%; box-sizing: border-box; padding: 14px 168px 14px 45px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 16px; transition: all 0.2s; outline: none; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); background: white;" onfocus="this.style.borderColor='#3b82f6';" onblur="this.style.borderColor='#e2e8f0';">
+                            <div style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; gap: 6px; align-items: center;">
+                                <button id="regCalendarResetBtn" type="button" onclick="window.resetRegisterSearchAndForm()" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 11px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;" title="처음 상태로 비우기 / 새로고침">
+                                    <span class="material-icons" style="font-size: 15px;">refresh</span>처음으로
+                                </button>
+                                <button id="regCalendarSearchBtn" type="submit" style="background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap;">검색</button>
+                            </div>
                         </form>
                         <div id="regCalendarSearchResults" style="display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; box-shadow: 0 12px 28px rgba(15,23,42,0.16); z-index: 999; max-height: 320px; overflow-y: auto;"></div>
                     </div>
@@ -667,6 +672,25 @@
                     }
 
                     window.lastLoadedMemberFor3D = null;
+
+                    window.resetRegisterSearchAndForm = function() {
+                        const sInput = document.getElementById('regCalendarSearchInput');
+                        if (sInput) sInput.value = '';
+                        const resEl = document.getElementById('regCalendarSearchResults');
+                        if (resEl) { resEl.style.display = 'none'; resEl.innerHTML = ''; }
+                        window.clearLoadedMemberForm();
+                        const todayKst = (typeof window.getSejongNowKST === 'function')
+                            ? window.getSejongNowKST().ymd
+                            : `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}-${String(new Date().getDate()).padStart(2,'0')}`;
+                        if (inlineCalendarInstance) {
+                            inlineCalendarInstance.setDate(todayKst, false);
+                            inlineCalendarInstance.jumpToDate(todayKst);
+                        }
+                        if (masterInput) masterInput.value = todayKst;
+                        const countEl = document.getElementById('selectedDateRegCount');
+                        if (countEl) countEl.textContent = `등록 수강생: ${regCountsByDate[todayKst] || 0}명`;
+                        if (typeof window.refreshCalendarBadges === 'function') window.refreshCalendarBadges();
+                    };
 
                     window.openLoadedMember3DCard = function() {
                         const m = window.lastLoadedMemberFor3D;

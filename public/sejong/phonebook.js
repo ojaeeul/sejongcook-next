@@ -911,15 +911,33 @@ window.selectPrefix = function(inputId, prefix) {
     }
 };
 
+window.resetPhonebookFilters = function() {
+    ['phoneSearchInput', 'categoryFilter', 'courseFilter', 'yearFilter', 'monthFilter', 'dayFilter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    if (showingTrash) {
+        showingTrash = false;
+        const btn = document.getElementById('trashViewBtn');
+        if (btn) {
+            btn.innerHTML = `<span class="material-icons" style="font-size: 1rem;">delete_outline</span><span>휴지통</span>`;
+            btn.style.background = '#ef4444';
+        }
+    }
+    currentChosung = 'ㄱ';
+    currentPage = 0;
+    fetchMembers();
+};
+
 window.toggleTrashViewPhonebook = function() {
     showingTrash = !showingTrash;
     const btn = document.getElementById('trashViewBtn');
     if (showingTrash) {
-        if(btn) btn.innerHTML = `<span class="material-icons" style="font-size: 1.1rem;">arrow_back</span> 전화번호부로`;
+        if(btn) btn.innerHTML = `<span class="material-icons" style="font-size: 1rem;">arrow_back</span><span>전체보기</span>`;
         if(btn) btn.style.background = '#64748b'; // slate
         document.querySelector('.page-title').textContent = '전화번호부 휴지통';
     } else {
-        if(btn) btn.innerHTML = `<span class="material-icons" style="font-size: 1.1rem;">delete_outline</span> 휴지통`;
+        if(btn) btn.innerHTML = `<span class="material-icons" style="font-size: 1rem;">delete_outline</span><span>휴지통</span>`;
         if(btn) btn.style.background = '#ef4444'; // red
         document.querySelector('.page-title').textContent = '전화번호부';
     }
