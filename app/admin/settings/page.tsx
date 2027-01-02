@@ -44,10 +44,50 @@ export default function SettingsPage() {
     const [savingProtection, setSavingProtection] = useState(false);
     const [protectionStatus, setProtectionStatus] = useState('');
 
+    const [hideAuthLinks, setHideAuthLinks] = useState(false);
+    const [savingAuthLinks, setSavingAuthLinks] = useState(false);
+    const [rawSiteSettingsObj, setRawSiteSettingsObj] = useState<Record<string, unknown>>({ id: '1', autoApprove: false, showAuthLinks: true });
+
     useEffect(() => {
         fetchBoardVisibilitySettings().then(setBoardVisibility);
         fetchContentProtectionSettings().then(setContentProtection);
+        fetch('/api/admin/data/settings?_t=' + Date.now(), { cache: 'no-store' })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((items) => {
+                const data = Array.isArray(items) && items.length > 0 ? items[0] : items;
+                if (data && typeof data === 'object') {
+                    setRawSiteSettingsObj(data as Record<string, unknown>);
+                    if (typeof data.showAuthLinks === 'boolean') {
+                        setHideAuthLinks(!data.showAuthLinks);
+                    }
+                }
+            })
+            .catch(() => {});
     }, []);
+
+    const handleUpdateHideAuthLinks = async (shouldHide: boolean) => {
+        setHideAuthLinks(shouldHide);
+        setSavingAuthLinks(true);
+        try {
+            const payload = {
+                ...rawSiteSettingsObj,
+                id: '1',
+                showAuthLinks: !shouldHide,
+            };
+            const res = await fetch('/api/admin/data/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify([payload]),
+            });
+            if (!res.ok) throw new Error('Save failed');
+            setRawSiteSettingsObj(payload);
+        } catch {
+            setHideAuthLinks(!shouldHide);
+            alert('로그인/회원가입 표시 설정 저장에 실패했습니다.');
+        } finally {
+            setSavingAuthLinks(false);
+        }
+    };
 
     const handleUpdateProtection = async (patch: Partial<ContentProtectionSettings>) => {
         const next = { ...contentProtection, ...patch };
@@ -131,6 +171,27 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="mt-5 space-y-3 pt-4 border-t border-gray-100">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-amber-200 bg-amber-50/70">
+                        <div>
+                            <div className="text-sm font-bold text-gray-800">홈페이지 상단 &apos;로그인 · 회원가입&apos; 표시</div>
+                            <div className="text-xs text-gray-500 mt-0.5">
+                                체크하면 메인 오른쪽 상단의 &apos;로그인 · 회원가입&apos; 글자가 숨겨집니다. (숨겨도 /admin/login 또는 /login 주소로 로그인 가능)
+                            </div>
+                        </div>
+                        <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-gray-200 bg-white cursor-pointer select-none flex-shrink-0">
+                            <input
+                                type="checkbox"
+                                checked={hideAuthLinks}
+                                disabled={savingAuthLinks}
+                                onChange={(e) => handleUpdateHideAuthLinks(e.target.checked)}
+                                className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                            />
+                            <span className="text-sm font-bold text-gray-800">
+                                {hideAuthLinks ? '숨김 중' : '표시 중'}
+                            </span>
+                        </label>
+                    </div>
+
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-gray-200 bg-gray-50/70">
                         <div>
                             <div className="text-sm font-bold text-gray-800">홈페이지 하단 &apos;새로운 소식&apos; 날짜 표시</div>
