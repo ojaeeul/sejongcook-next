@@ -351,12 +351,12 @@ export default function DataEditor({ title, initialData, type, backLink }: DataE
 
 
                     <div className="space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-3">
                             <label className="text-sm font-medium text-gray-700">내용</label>
                             <button
                                 type="button"
                                 onClick={() => setShowGalleryPicker(true)}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-amber-100 px-3.5 py-1.5 text-xs font-bold text-amber-900 shadow-sm hover:bg-amber-200 transition-colors cursor-pointer"
                             >
                                 <ImageIcon size={15} />
                                 갤러리 사진 선택
