@@ -1,269 +1,203 @@
 /**
- * 대한민국 법정공휴일 · 대체공휴일 · 선거일 · 임시공휴일 통합 달력 (2025–2035)
+ * 대한민국 법정공휴일 · 대체공휴일 · 선거일 · 임시공휴일 영구 자동 생성 엔진
  *
- * 반영 사항:
- * - 5월 1일 노동절 법정공휴일 지정 및 대체공휴일(주말 겹침 시) 반영 (2026~)
- * - 7월 17일 제헌절 법정공휴일 재지정 및 대체공휴일(주말 겹침 시) 반영 (2026~)
- * - 설날·추석은 일요일 또는 다른 공휴일과 겹칠 때만 대체공휴일 적용 (토요일 제외)
- * - 현충일(6/6) · 신정(1/1)은 대체공휴일 미적용 대상
+ * - 내장 `Intl.DateTimeFormat('en-US-u-ca-dangi', { timeZone: 'Asia/Seoul' })` (한국 단기/음력)을
+ *   사용하여 별도 수동 업데이트나 외부 API 없이 2025년 이후 모든 연도(2036, 2040, 2099 등)의
+ *   설날 · 부처님오신날 · 추석 · 대체공휴일을 자동으로 계산합니다.
+ * - 5월 1일 노동절(2026~), 7월 17일 제헌절(2026~) 법정공휴일 및 대체공휴일 반영.
+ * - 공휴일에 관한 법률 시행령 제3조 준수: 중복 공휴일 날짜당 대체공휴일 1회 부여,
+ *   설날·추석은 일요일 또는 다른 공휴일과 겹칠 때만 대체공휴일 적용(토요일 제외),
+ *   신정(1/1)·현충일(6/6)은 대체공휴일 미적용.
  */
-export const KOREAN_HOLIDAYS_MAP: Record<string, string> = {
-    // 2025
-    '2025-01-01': '신정연휴',
+
+const SPECIAL_HOLIDAYS: Record<string, string> = {
     '2025-01-27': '임시공휴일',
-    '2025-01-28': '설날 전날',
-    '2025-01-29': '설날',
-    '2025-01-30': '설날 다음날',
-    '2025-03-01': '삼일절',
-    '2025-03-03': '삼일절 대체 휴일',
-    '2025-05-05': '부처님오신날; 어린이날',
-    '2025-05-06': '부처님오신날 대체 휴일; 어린이날 대체 휴일',
     '2025-06-03': '대통령 선거일',
-    '2025-06-06': '현충일',
-    '2025-08-15': '광복절',
-    '2025-10-03': '개천절',
-    '2025-10-05': '추석 전날',
-    '2025-10-06': '추석',
-    '2025-10-07': '추석 다음날',
-    '2025-10-08': '추석 대체 휴일',
-    '2025-10-09': '한글날',
-    '2025-12-25': '기독탄신일',
-
-    // 2026
-    '2026-01-01': '신정연휴',
-    '2026-02-16': '설날 전날',
-    '2026-02-17': '설날',
-    '2026-02-18': '설날 다음날',
-    '2026-03-01': '삼일절',
-    '2026-03-02': '삼일절 대체 휴일',
-    '2026-05-01': '노동절',
-    '2026-05-05': '어린이날',
-    '2026-05-24': '부처님오신날',
-    '2026-05-25': '부처님오신날 대체 휴일',
     '2026-06-03': '지방선거일',
-    '2026-06-06': '현충일',
-    '2026-07-17': '제헌절',
-    '2026-08-15': '광복절',
-    '2026-08-17': '광복절 대체 휴일',
-    '2026-09-24': '추석 전날',
-    '2026-09-25': '추석',
-    '2026-09-26': '추석 다음날',
-    '2026-10-03': '개천절',
-    '2026-10-05': '개천절 대체 휴일',
-    '2026-10-09': '한글날',
-    '2026-12-25': '기독탄신일',
-
-    // 2027
-    '2027-01-01': '신정연휴',
-    '2027-02-06': '설날 전날',
-    '2027-02-07': '설날',
-    '2027-02-08': '설날 다음날',
-    '2027-02-09': '설날 대체 휴일',
-    '2027-03-01': '삼일절',
-    '2027-05-01': '노동절',
-    '2027-05-03': '노동절 대체 휴일',
-    '2027-05-05': '어린이날',
-    '2027-05-13': '부처님오신날',
-    '2027-06-06': '현충일',
-    '2027-07-17': '제헌절',
-    '2027-07-19': '제헌절 대체 휴일',
-    '2027-08-15': '광복절',
-    '2027-08-16': '광복절 대체 휴일',
-    '2027-09-14': '추석 전날',
-    '2027-09-15': '추석',
-    '2027-09-16': '추석 다음날',
-    '2027-10-03': '개천절',
-    '2027-10-04': '개천절 대체 휴일',
-    '2027-10-09': '한글날',
-    '2027-10-11': '한글날 대체 휴일',
-    '2027-12-25': '기독탄신일',
-    '2027-12-27': '기독탄신일 대체 휴일',
-
-    // 2028
-    '2028-01-01': '신정연휴',
-    '2028-01-26': '설날 전날',
-    '2028-01-27': '설날',
-    '2028-01-28': '설날 다음날',
-    '2028-03-01': '삼일절',
     '2028-04-12': '국회의원 선거일',
-    '2028-05-01': '노동절',
-    '2028-05-02': '부처님오신날',
-    '2028-05-05': '어린이날',
-    '2028-06-06': '현충일',
-    '2028-07-17': '제헌절',
-    '2028-08-15': '광복절',
-    '2028-10-02': '추석 전날',
-    '2028-10-03': '개천절; 추석',
-    '2028-10-04': '추석 다음날',
-    '2028-10-05': '추석 대체 휴일',
-    '2028-10-09': '한글날',
-    '2028-12-25': '기독탄신일',
-
-    // 2029
-    '2029-01-01': '신정연휴',
-    '2029-02-12': '설날 전날',
-    '2029-02-13': '설날',
-    '2029-02-14': '설날 다음날',
-    '2029-03-01': '삼일절',
-    '2029-05-01': '노동절',
-    '2029-05-05': '어린이날',
-    '2029-05-07': '어린이날 대체 휴일',
-    '2029-05-20': '부처님오신날',
-    '2029-05-21': '부처님오신날 대체 휴일',
-    '2029-06-06': '현충일',
-    '2029-07-17': '제헌절',
-    '2029-08-15': '광복절',
-    '2029-09-21': '추석 전날',
-    '2029-09-22': '추석',
-    '2029-09-23': '추석 다음날',
-    '2029-09-24': '추석 대체 휴일',
-    '2029-10-03': '개천절',
-    '2029-10-09': '한글날',
-    '2029-12-25': '기독탄신일',
-
-    // 2030
-    '2030-01-01': '신정연휴',
-    '2030-02-02': '설날 전날',
-    '2030-02-03': '설날',
-    '2030-02-04': '설날 다음날',
-    '2030-02-05': '설날 대체 휴일',
-    '2030-03-01': '삼일절',
     '2030-04-03': '대통령 선거일',
-    '2030-05-01': '노동절',
-    '2030-05-05': '어린이날',
-    '2030-05-06': '어린이날 대체 휴일',
-    '2030-05-09': '부처님오신날',
-    '2030-06-06': '현충일',
     '2030-06-12': '지방선거일',
-    '2030-07-17': '제헌절',
-    '2030-08-15': '광복절',
-    '2030-09-11': '추석 전날',
-    '2030-09-12': '추석',
-    '2030-09-13': '추석 다음날',
-    '2030-10-03': '개천절',
-    '2030-10-09': '한글날',
-    '2030-12-25': '기독탄신일',
-
-    // 2031
-    '2031-01-01': '신정연휴',
-    '2031-01-22': '설날 전날',
-    '2031-01-23': '설날',
-    '2031-01-24': '설날 다음날',
-    '2031-03-01': '삼일절',
-    '2031-03-03': '삼일절 대체 휴일',
-    '2031-05-01': '노동절',
-    '2031-05-05': '어린이날',
-    '2031-05-28': '부처님오신날',
-    '2031-06-06': '현충일',
-    '2031-07-17': '제헌절',
-    '2031-08-15': '광복절',
-    '2031-09-30': '추석 전날',
-    '2031-10-01': '추석',
-    '2031-10-02': '추석 다음날',
-    '2031-10-03': '개천절',
-    '2031-10-09': '한글날',
-    '2031-12-25': '기독탄신일',
-
-    // 2032
-    '2032-01-01': '신정연휴',
-    '2032-02-10': '설날 전날',
-    '2032-02-11': '설날',
-    '2032-02-12': '설날 다음날',
-    '2032-03-01': '삼일절',
     '2032-04-14': '국회의원 선거일',
-    '2032-05-01': '노동절',
-    '2032-05-03': '노동절 대체 휴일',
-    '2032-05-05': '어린이날',
-    '2032-05-16': '부처님오신날',
-    '2032-05-17': '부처님오신날 대체 휴일',
-    '2032-06-06': '현충일',
-    '2032-07-17': '제헌절',
-    '2032-07-19': '제헌절 대체 휴일',
-    '2032-08-15': '광복절',
-    '2032-08-16': '광복절 대체 휴일',
-    '2032-09-18': '추석 전날',
-    '2032-09-19': '추석',
-    '2032-09-20': '추석 다음날',
-    '2032-09-21': '추석 대체 휴일',
-    '2032-10-03': '개천절',
-    '2032-10-04': '개천절 대체 휴일',
-    '2032-10-09': '한글날',
-    '2032-10-11': '한글날 대체 휴일',
-    '2032-12-25': '기독탄신일',
-    '2032-12-27': '기독탄신일 대체 휴일',
-
-    // 2033
-    '2033-01-01': '신정연휴',
-    '2033-01-30': '설날 전날',
-    '2033-01-31': '설날',
-    '2033-02-01': '설날 다음날',
-    '2033-02-02': '설날 대체 휴일',
-    '2033-03-01': '삼일절',
-    '2033-05-01': '노동절',
-    '2033-05-02': '노동절 대체 휴일',
-    '2033-05-05': '어린이날',
-    '2033-05-06': '부처님오신날',
-    '2033-06-06': '현충일',
-    '2033-07-17': '제헌절',
-    '2033-07-18': '제헌절 대체 휴일',
-    '2033-08-15': '광복절',
-    '2033-09-07': '추석 전날',
-    '2033-09-08': '추석',
-    '2033-09-09': '추석 다음날',
-    '2033-10-03': '개천절',
-    '2033-10-09': '한글날',
-    '2033-10-10': '한글날 대체 휴일',
-    '2033-12-25': '기독탄신일',
-    '2033-12-26': '기독탄신일 대체 휴일',
-
-    // 2034
-    '2034-01-01': '신정연휴',
-    '2034-02-18': '설날 전날',
-    '2034-02-19': '설날',
-    '2034-02-20': '설날 다음날',
-    '2034-02-21': '설날 대체 휴일',
-    '2034-03-01': '삼일절',
-    '2034-05-01': '노동절',
-    '2034-05-05': '어린이날',
-    '2034-05-25': '부처님오신날',
-    '2034-06-06': '현충일',
     '2034-06-14': '지방선거일',
-    '2034-07-17': '제헌절',
-    '2034-08-15': '광복절',
-    '2034-09-26': '추석 전날',
-    '2034-09-27': '추석',
-    '2034-09-28': '추석 다음날',
-    '2034-10-03': '개천절',
-    '2034-10-09': '한글날',
-    '2034-12-25': '기독탄신일',
-
-    // 2035
-    '2035-01-01': '신정연휴',
-    '2035-02-07': '설날 전날',
-    '2035-02-08': '설날',
-    '2035-02-09': '설날 다음날',
-    '2035-03-01': '삼일절',
     '2035-04-04': '대통령 선거일',
-    '2035-05-01': '노동절',
-    '2035-05-05': '어린이날',
-    '2035-05-07': '어린이날 대체 휴일',
-    '2035-05-15': '부처님오신날',
-    '2035-06-06': '현충일',
-    '2035-07-17': '제헌절',
-    '2035-08-15': '광복절',
-    '2035-09-15': '추석 전날',
-    '2035-09-16': '추석',
-    '2035-09-17': '추석 다음날',
-    '2035-09-18': '추석 대체 휴일',
-    '2035-10-03': '개천절',
-    '2035-10-09': '한글날',
-    '2035-12-25': '기독탄신일',
 };
 
+const lunarFormatter = new Intl.DateTimeFormat('en-US-u-ca-dangi', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+});
+
+const yearCache = new Map<number, Record<string, string>>();
+
+function formatDateLocal(dt: Date): string {
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function addDays(dateStr: string, delta: number): string {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + delta);
+    return formatDateLocal(dt);
+}
+
+function dayOfWeek(dateStr: string): number {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return new Date(y, m - 1, d).getDay();
+}
+
+export function getKoreanHolidaysForYear(year: number): Record<string, string> {
+    const cached = yearCache.get(year);
+    if (cached) return cached;
+
+    const map: Record<string, string> = {};
+    const addName = (ds: string, name: string) => {
+        map[ds] = map[ds] ? `${map[ds]}; ${name}` : name;
+    };
+
+    const singleSubList: { date: string; label: string }[] = [];
+    const multiSubList: { dates: string[]; label: string }[] = [];
+
+    // 1. Fixed solar statutory holidays
+    addName(`${year}-01-01`, '신정연휴');
+    addName(`${year}-03-01`, '삼일절');
+    singleSubList.push({ date: `${year}-03-01`, label: '삼일절 대체 휴일' });
+
+    if (year >= 2026) {
+        addName(`${year}-05-01`, '노동절');
+        singleSubList.push({ date: `${year}-05-01`, label: '노동절 대체 휴일' });
+    }
+
+    addName(`${year}-05-05`, '어린이날');
+    singleSubList.push({ date: `${year}-05-05`, label: '어린이날 대체 휴일' });
+
+    addName(`${year}-06-06`, '현충일');
+
+    if (year >= 2026) {
+        addName(`${year}-07-17`, '제헌절');
+        singleSubList.push({ date: `${year}-07-17`, label: '제헌절 대체 휴일' });
+    }
+
+    addName(`${year}-08-15`, '광복절');
+    singleSubList.push({ date: `${year}-08-15`, label: '광복절 대체 휴일' });
+
+    addName(`${year}-10-03`, '개천절');
+    singleSubList.push({ date: `${year}-10-03`, label: '개천절 대체 휴일' });
+
+    addName(`${year}-10-09`, '한글날');
+    singleSubList.push({ date: `${year}-10-09`, label: '한글날 대체 휴일' });
+
+    addName(`${year}-12-25`, '기독탄신일');
+    singleSubList.push({ date: `${year}-12-25`, label: '기독탄신일 대체 휴일' });
+
+    // 2. Lunar statutory holidays via Korean Dangi calendar
+    for (let month = 0; month < 12; month++) {
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        for (let day = 1; day <= daysInMonth; day++) {
+            const ds = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const parts = lunarFormatter.formatToParts(new Date(`${ds}T12:00:00+09:00`));
+            const lm = parts.find((p) => p.type === 'month')?.value;
+            const ld = parseInt(parts.find((p) => p.type === 'day')?.value || '0', 10);
+
+            if (lm === '1' && ld === 1) {
+                const d1 = addDays(ds, -1);
+                const d2 = ds;
+                const d3 = addDays(ds, 1);
+                addName(d1, '설날 전날');
+                addName(d2, '설날');
+                addName(d3, '설날 다음날');
+                multiSubList.push({ dates: [d1, d2, d3], label: '설날 대체 휴일' });
+            } else if (lm === '4' && ld === 8) {
+                addName(ds, '부처님오신날');
+                singleSubList.push({ date: ds, label: '부처님오신날 대체 휴일' });
+            } else if (lm === '8' && ld === 15) {
+                const d1 = addDays(ds, -1);
+                const d2 = ds;
+                const d3 = addDays(ds, 1);
+                addName(d1, '추석 전날');
+                addName(d2, '추석');
+                addName(d3, '추석 다음날');
+                multiSubList.push({ dates: [d1, d2, d3], label: '추석 대체 휴일' });
+            }
+        }
+    }
+
+    // 3. Known election & temporary holidays
+    for (const [ds, label] of Object.entries(SPECIAL_HOLIDAYS)) {
+        if (ds.startsWith(`${year}-`)) {
+            addName(ds, label);
+        }
+    }
+
+    // 4. Statutory substitute holidays (1 substitute day per overlapping holiday date)
+    const isOccupied = (ds: string) => Object.prototype.hasOwnProperty.call(map, ds);
+    const hasOverlap = (ds: string) => (map[ds] || '').includes('; ');
+    const nextFreeWeekday = (startDs: string) => {
+        let cur = addDays(startDs, 1);
+        while (dayOfWeek(cur) === 0 || dayOfWeek(cur) === 6 || isOccupied(cur)) {
+            cur = addDays(cur, 1);
+        }
+        return cur;
+    };
+
+    const usedOverlapDates = new Set<string>();
+    const pendingSubs: { anchor: string; label: string }[] = [];
+
+    for (const m of multiSubList) {
+        const overlapDate = m.dates.find((ds) => hasOverlap(ds));
+        const hasSunday = m.dates.some((ds) => dayOfWeek(ds) === 0);
+        if (overlapDate || hasSunday) {
+            if (overlapDate) usedOverlapDates.add(overlapDate);
+            pendingSubs.push({ anchor: m.dates[m.dates.length - 1], label: m.label });
+        }
+    }
+
+    for (const s of singleSubList) {
+        if (usedOverlapDates.has(s.date)) continue;
+        const dow = dayOfWeek(s.date);
+        if (dow === 0 || dow === 6 || hasOverlap(s.date)) {
+            if (hasOverlap(s.date)) usedOverlapDates.add(s.date);
+            pendingSubs.push({ anchor: s.date, label: s.label });
+        }
+    }
+
+    pendingSubs.sort((a, b) => a.anchor.localeCompare(b.anchor));
+    for (const sub of pendingSubs) {
+        addName(nextFreeWeekday(sub.anchor), sub.label);
+    }
+
+    yearCache.set(year, map);
+    return map;
+}
+
+export function getKoreanHolidaysRange(fromYear: number, toYear: number): Record<string, string> {
+    const merged: Record<string, string> = {};
+    for (let y = fromYear; y <= toYear; y++) {
+        Object.assign(merged, getKoreanHolidaysForYear(y));
+    }
+    return merged;
+}
+
+const currentYearNow = new Date().getFullYear();
+export const KOREAN_HOLIDAYS_MAP: Record<string, string> = getKoreanHolidaysRange(
+    Math.min(2025, currentYearNow - 2),
+    Math.max(2035, currentYearNow + 10)
+);
+
 export function isKoreanStatutoryHoliday(dateStr: string): boolean {
-    return Object.prototype.hasOwnProperty.call(KOREAN_HOLIDAYS_MAP, dateStr);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+    const year = parseInt(dateStr.slice(0, 4), 10);
+    if (Number.isNaN(year) || year < 1900 || year > 2200) return false;
+    return Object.prototype.hasOwnProperty.call(getKoreanHolidaysForYear(year), dateStr);
 }
 
 export function getKoreanHolidayName(dateStr: string): string | null {
-    return KOREAN_HOLIDAYS_MAP[dateStr] ?? null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+    const year = parseInt(dateStr.slice(0, 4), 10);
+    if (Number.isNaN(year) || year < 1900 || year > 2200) return null;
+    return getKoreanHolidaysForYear(year)[dateStr] ?? null;
 }
