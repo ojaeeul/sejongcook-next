@@ -359,8 +359,10 @@ function renderPage() {
                 const safeText = rawC.replace(/[<>&]/g, '');
                 return `
                     <div class="course-badge ${statusClass}" onclick="event.stopPropagation();">
-                        <i class="material-icons">menu_book</i>
-                        <span>${safeText}</span>
+                        <span style="display:inline-flex; align-items:center; gap:3px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
+                            <i class="material-icons" style="font-size:12px; color:#64748b; flex-shrink:0;">menu_book</i>
+                            <span>${safeText}</span>
+                        </span>
                         <select class="course-status-select" title="과정 상태 변경" onclick="event.stopPropagation();" onchange="updatePhonebookCourseStatus('${m.id}', ${cIdx}, this.value)">
                             <option value="수강중" ${cStatus === '수강중' ? 'selected' : ''}>수강중</option>
                             <option value="변경" ${cStatus === '변경' ? 'selected' : ''}>변경</option>
@@ -392,7 +394,7 @@ function renderPage() {
                 <div class="phone-card" style="display: flex; align-items: stretch; justify-content: flex-start; padding: 4px 0; min-height: 44px; height: auto; border-bottom: 1px dashed #e2e8f0;">
                     
                     <!-- Left Column: Name, Status Pill & Reg Date -->
-                    <div style="width: 96px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid #e2e8f0; padding: 2px 8px; flex-shrink: 0;">
+                    <div style="width: 86px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid #e2e8f0; padding: 2px 6px; flex-shrink: 0; box-sizing: border-box;">
                         <div style="display: flex; align-items: center; gap: 3px; flex-wrap: wrap;">
                             <span class="member-name" style="font-size: 0.78rem; line-height: 1.15; min-width: 0;">${m.name}</span>
                             ${statusPillHtml}
@@ -400,27 +402,27 @@ function renderPage() {
                         <span class="member-reg-date" style="margin-top: 2px; font-size: 0.6rem; line-height: 1;">${regDateText}</span>
                     </div>
                     
-                    <!-- Middle Column: Contact Info -->
-                    <div style="width: 158px; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; border-right: 1px solid #e2e8f0; padding: 2px 6px;">
-                        <div class="contact-box" style="display: flex; align-items: center; height: auto; width: 100%; gap: 2px;">
+                    <!-- Middle Column: Contact Info (wide enough so call/sms buttons never overlap courses) -->
+                    <div style="width: 174px; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; border-right: 1px solid #e2e8f0; padding: 2px 6px; box-sizing: border-box;">
+                        <div class="contact-box" style="display: flex; align-items: center; height: auto; width: 100%; gap: 3px;">
                             <span style="font-size: 0.66rem; font-weight: 700; color: #1e40af; width: 20px; flex-shrink: 0; line-height: 1;">(본)</span>
-                            <span class="phone-number" style="flex-shrink: 0; width: 88px; font-size: 0.73rem; line-height: 1.1; cursor: pointer; text-decoration: underline; text-decoration-color: #cbd5e1; text-underline-offset: 2px;" onclick="editPhonebookNumber('${m.id}', 'phone')" title="클릭하여 전화번호 수정">${m.phone || '-'}</span>
+                            <span class="phone-number" style="flex: 1; min-width: 0; font-size: 0.72rem; line-height: 1.1; cursor: pointer; text-decoration: underline; text-decoration-color: #cbd5e1; text-underline-offset: 2px; white-space: nowrap;" onclick="editPhonebookNumber('${m.id}', 'phone')" title="클릭하여 전화번호 수정">${m.phone || '-'}</span>
                             ${getPhoneButtons(m.phone, coursesStr)}
                         </div>
-                        <div class="contact-box" style="display: flex; align-items: center; height: auto; width: 100%; gap: 2px;">
+                        <div class="contact-box" style="display: flex; align-items: center; height: auto; width: 100%; gap: 3px;">
                             <span style="font-size: 0.66rem; font-weight: 700; color: #475569; width: 20px; flex-shrink: 0; line-height: 1;">(부)</span>
-                            <span class="phone-number" style="flex-shrink: 0; width: 88px; font-size: 0.73rem; line-height: 1.1; cursor: pointer; text-decoration: underline; text-decoration-color: #cbd5e1; text-underline-offset: 2px;" onclick="editPhonebookNumber('${m.id}', 'phone_guardian')" title="클릭하여 부모님 전화번호 수정">${m.phone_guardian || '-'}</span>
+                            <span class="phone-number" style="flex: 1; min-width: 0; font-size: 0.72rem; line-height: 1.1; cursor: pointer; text-decoration: underline; text-decoration-color: #cbd5e1; text-underline-offset: 2px; white-space: nowrap;" onclick="editPhonebookNumber('${m.id}', 'phone_guardian')" title="클릭하여 부모님 전화번호 수정">${m.phone_guardian || '-'}</span>
                             ${getPhoneButtons(m.phone_guardian, coursesStr)}
                         </div>
                     </div>
 
-                    <!-- Right Column: ALL Courses (no clipping!) + per-course status dropdown -->
-                    <div class="course-badge-list" style="flex: 1; min-width: 0; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: center; justify-content: flex-start; padding: 2px 6px; gap: 3px; margin-left: 0; cursor: pointer; border-right: 1px solid #e2e8f0;" onclick="showCourseOverlay(this, '${m.name}', '${coursesStr.replace(/'/g, '')}')" title="클릭하여 크게 보기">
+                    <!-- Right Column: ALL Courses stacked cleanly (zero clipping, zero overlap!) -->
+                    <div class="course-badge-list" style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 3px 6px; gap: 3px; margin-left: 0; cursor: pointer; border-right: 1px solid #e2e8f0; box-sizing: border-box;" onclick="showCourseOverlay(this, '${m.name}', '${coursesStr.replace(/'/g, '')}')" title="클릭하여 크게 보기">
                         ${courseBadges}
                     </div>
 
                     <!-- Action Column: Edit & Delete -->
-                    <div style="width: 56px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 4px; flex-shrink: 0;">
+                    <div style="width: 48px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 3px; flex-shrink: 0; box-sizing: border-box;">
                         ${m.__archived ? `
                             <span onclick="openEditMemberModal('${m.id}')" style="cursor: pointer; color: #3b82f6;" title="연락처 수정"><i class="material-icons" style="font-size: 1.05rem;">edit</i></span>
                         ` : showingTrash ? `

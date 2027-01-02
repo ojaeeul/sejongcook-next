@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap"
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <script src="phonebook.js?v=20270102-2" defer></script>
+    <script src="phonebook.js?v=20270102-3" defer></script>
     <style>
                 .notebook-wrapper {
             display: block;
@@ -24,8 +24,8 @@
         .notebook {
             display: flex;
             width: 100%;
-            max-width: 1220px;
-            min-width: 960px;
+            max-width: 1380px;
+            min-width: 1020px;
             min-height: 850px;
             height: auto;
             margin: 0 auto;
@@ -34,16 +34,18 @@
 
         .page {
             flex: 1;
+            min-width: 0;
             position: relative;
             background: #fffdf8;
             border: 1px solid #d1d5db;
             box-shadow: 20px 20px 40px rgba(0,0,0,0.1), -5px 5px 15px rgba(0,0,0,0.05);
             background-image: repeating-linear-gradient(transparent, transparent 39px, #e2e8f0 39px, #e2e8f0 40px);
             background-position: 0 40px;
-            overflow: hidden;
-            padding: 30px 40px 80px 40px;
+            overflow: visible;
+            padding: 24px 20px 76px 20px;
             display: flex;
             flex-direction: column;
+            box-sizing: border-box;
         }
 
         .page-left {
@@ -371,18 +373,21 @@
         }
 
         .course-badge {
-            font-size: 0.68rem;
+            font-size: 0.72rem;
             color: #1e293b;
-            background: rgba(248, 250, 252, 0.95);
-            padding: 2px 6px;
+            background: rgba(248, 250, 252, 0.98);
+            padding: 3px 6px;
             border-radius: 6px;
             border: 1px solid #cbd5e1;
             display: inline-flex;
             align-items: center;
-            gap: 4px;
+            justify-content: space-between;
+            gap: 5px;
             white-space: nowrap;
             text-align: left;
             line-height: 1.25;
+            width: 100%;
+            box-sizing: border-box;
         }
         .course-badge.status-completed {
             background: #dbeafe;
