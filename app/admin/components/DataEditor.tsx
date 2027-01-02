@@ -1,13 +1,14 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Save, Image as ImageIcon } from 'lucide-react';
 import Link from 'next/link';
 import SuccessModal from '@/components/SuccessModal';
 import ShinyLaurelBanner from '@/components/ShinyLaurelBanner';
+import GalleryPickerModal from '@/components/GalleryPickerModal';
 import { JobRecruitStatus, parseJobStatus, stripJobStatusMarker } from '@/lib/jobStatus';
 
 // Dynamically import SunEditor to avoid SSR issues
@@ -46,6 +47,25 @@ export default function DataEditor({ title, initialData, type, backLink }: DataE
     });
     const [loading, setLoading] = useState(false);
     const [showSuccessModal, setShowSuccessModal] = useState(false);
+    const [showGalleryPicker, setShowGalleryPicker] = useState(false);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const editorInstanceRef = useRef<any>(null);
+
+    const handleInsertGalleryPhoto = (photo: { url: string; name: string }) => {
+        const safeAlt = photo.name.replace(/"/g, '&quot;');
+        const imgHtml = `<p><img src="${photo.url}" alt="${safeAlt}" style="max-width: 100%; height: auto;" /></p>`;
+        if (editorInstanceRef.current && typeof editorInstanceRef.current.insertHTML === 'function') {
+            editorInstanceRef.current.insertHTML(imgHtml, true, true);
+            const updated = typeof editorInstanceRef.current.getContents === 'function'
+                ? editorInstanceRef.current.getContents()
+                : `${formData.content || ''}${imgHtml}`;
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            setFormData((prev: any) => ({ ...prev, content: updated }));
+        } else {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            setFormData((prev: any) => ({ ...prev, content: `${prev.content || ''}${imgHtml}` }));
+        }
+    };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const onImageUploadBefore = (files: File[], _info: object, uploadHandler: (response: any) => void) => {
@@ -331,8 +351,21 @@ export default function DataEditor({ title, initialData, type, backLink }: DataE
 
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">내용</label>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label className="text-sm font-medium text-gray-700">내용</label>
+                            <button
+                                type="button"
+                                onClick={() => setShowGalleryPicker(true)}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer"
+                            >
+                                <ImageIcon size={15} />
+                                갤러리 사진 선택
+                            </button>
+                        </div>
                         <SunEditor
+                            getSunEditorInstance={(sunEditor) => {
+                                editorInstanceRef.current = sunEditor;
+                            }}
                             setContents={formData.content}
                             // eslint-disable-next-line @typescript-eslint/no-explicit-any
                             onChange={(content) => setFormData((prev: any) => ({ ...prev, content: content }))}
@@ -376,6 +409,13 @@ export default function DataEditor({ title, initialData, type, backLink }: DataE
                     </div>
                 </form>
             </div>
+
+            {/* Gallery Picker Modal */}
+            <GalleryPickerModal
+                isOpen={showGalleryPicker}
+                onClose={() => setShowGalleryPicker(false)}
+                onSelect={handleInsertGalleryPhoto}
+            />
 
             {/* Success Modal */}
             <SuccessModal

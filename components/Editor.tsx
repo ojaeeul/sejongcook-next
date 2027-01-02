@@ -1,6 +1,9 @@
 'use client';
 
+import { useState, useRef } from 'react';
 import dynamic from "next/dynamic";
+import { Image as ImageIcon } from 'lucide-react';
+import GalleryPickerModal from '@/components/GalleryPickerModal';
 import 'suneditor/dist/css/suneditor.min.css'; // Import Sun Editor's CSS File
 import ko from 'suneditor/src/lang/ko';
 
@@ -14,14 +17,74 @@ interface EditorProps {
 }
 
 export default function Editor({ onChange, content = "" }: EditorProps) {
+    const [showGalleryPicker, setShowGalleryPicker] = useState(false);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const editorInstanceRef = useRef<any>(null);
+
+    const handleInsertGalleryPhoto = (photo: { url: string; name: string }) => {
+        const safeAlt = photo.name.replace(/"/g, '&quot;');
+        const imgHtml = `<p><img src="${photo.url}" alt="${safeAlt}" style="max-width: 100%; height: auto;" /></p>`;
+        if (editorInstanceRef.current && typeof editorInstanceRef.current.insertHTML === 'function') {
+            editorInstanceRef.current.insertHTML(imgHtml, true, true);
+            if (typeof editorInstanceRef.current.getContents === 'function') {
+                onChange(editorInstanceRef.current.getContents());
+                return;
+            }
+        }
+        onChange(`${content || ''}${imgHtml}`);
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const onImageUploadBefore = (files: File[], _info: object, uploadHandler: (response: any) => void) => {
+        const file = files?.[0];
+        if (!file) {
+            uploadHandler({ errorMessage: '업로드할 파일이 없습니다.' });
+            return undefined;
+        }
+        const uploadForm = new FormData();
+        uploadForm.append('file', file);
+        fetch('/api/admin/upload', { method: 'POST', body: uploadForm })
+            .then(async (res) => {
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.error || !data.url) {
+                    const msg = data.error || '이미지 업로드에 실패했습니다.';
+                    alert('업로드 실패: ' + msg);
+                    uploadHandler({ errorMessage: msg });
+                    return;
+                }
+                uploadHandler({
+                    result: [{ url: data.url, name: file.name, size: file.size }],
+                });
+            })
+            .catch(() => {
+                alert('이미지 업로드 중 네트워크 오류가 발생했습니다.');
+                uploadHandler({ errorMessage: 'Network Error' });
+            });
+        return undefined;
+    };
+
     return (
         <div style={{ minHeight: '400px' }}>
+            <div className="mb-2 flex justify-end">
+                <button
+                    type="button"
+                    onClick={() => setShowGalleryPicker(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer"
+                >
+                    <ImageIcon size={15} />
+                    갤러리 사진 선택
+                </button>
+            </div>
             <SunEditor
+                getSunEditorInstance={(sunEditor) => {
+                    editorInstanceRef.current = sunEditor;
+                }}
                 width="100%"
                 height="400px"
                 placeholder="내용을 입력해주세요..."
                 defaultValue={content}
                 onChange={onChange}
+                onImageUploadBefore={onImageUploadBefore}
                 setOptions={{
                     lang: ko,
                     defaultStyle: "font-family: 'Pretendard', sans-serif; font-size: 16px; line-height: 1.6;",
@@ -161,6 +224,11 @@ export default function Editor({ onChange, content = "" }: EditorProps) {
                         'Georgia', 'Tahoma', 'Trebuchet MS', 'Verdana', 'Noto Sans KR', 'Pretendard'
                     ]
                 }}
+            />
+            <GalleryPickerModal
+                isOpen={showGalleryPicker}
+                onClose={() => setShowGalleryPicker(false)}
+                onSelect={handleInsertGalleryPhoto}
             />
         </div>
     );
