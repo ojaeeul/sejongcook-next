@@ -634,6 +634,62 @@
             color: #475569;
         }
 
+        .pad-unsigned-box {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px dashed #cbd5e1;
+            text-align: left;
+            display: none;
+        }
+        .pad-unsigned-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #92400e;
+        }
+        .pad-unsigned-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .pad-unsigned-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 12px;
+            border: 1.5px solid #fde68a;
+            border-radius: 11px;
+            background: #fffbeb;
+            cursor: pointer;
+            transition: all 0.12s ease;
+            text-align: left;
+        }
+        .pad-unsigned-item:hover {
+            border-color: #f59e0b;
+            background: #fef3c7;
+            transform: translateY(-1px);
+        }
+        .pad-unsigned-name {
+            font-size: 0.94rem;
+            font-weight: 900;
+            color: #0f172a;
+            white-space: nowrap;
+        }
+        .pad-unsigned-date {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #92400e;
+            white-space: nowrap;
+        }
+        @media (max-width: 480px) {
+            .pad-unsigned-grid { grid-template-columns: 1fr; }
+        }
+
         /* Completion Card after Signing on Tablet */
         .pad-done-card {
             display: none;
@@ -897,6 +953,16 @@
                     </div>
                     <div id="padSearchStatus" style="margin-top: 12px; font-size: 0.84rem; color: #64748b;"></div>
                     <div id="padResultList" class="pad-result-list"></div>
+
+                    <!-- Recent 30-day Unsigned New Students (Name + Registered Date only) -->
+                    <div id="padRecentUnsignedBox" class="pad-unsigned-box">
+                        <div class="pad-unsigned-title">
+                            <span>📝 최근 1개월 · 동의서 미작성 수강생</span>
+                            <span id="padRecentUnsignedCount" class="badge badge-unsigned">0명</span>
+                        </div>
+                        <div id="padRecentUnsignedList" class="pad-unsigned-grid"></div>
+                    </div>
+
                     <div style="margin-top: 22px; padding-top: 16px; border-top: 1px dashed #e2e8f0; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
                         <a href="register.html" style="font-size: 0.84rem; font-weight: 700; color: #059669; text-decoration: none;">+ 신규 수강생 등록하러 가기</a>
                         <span style="color: #cbd5e1;">|</span>
@@ -1305,7 +1371,7 @@
         </div>
     </div>
 
-    <script src="consent.js?v=20270102-9"></script>
+    <script src="consent.js?v=20270102-10"></script>
 </body>
 
 </html>

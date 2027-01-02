@@ -545,6 +545,7 @@
             lastSavedMember = selectedMember;
             updateKPIs();
             renderMemberList();
+            renderRecentUnsignedList();
 
             if (isSignMode) {
                 // Hide personal form right away so next student cannot view prior student's data
@@ -589,6 +590,7 @@
             consentMap.delete(String(selectedMember.id));
             updateKPIs();
             renderMemberList();
+            renderRecentUnsignedList();
             await selectMember(selectedMember, false);
             alert('동의서가 삭제되었습니다.');
         } catch (e) {
@@ -645,10 +647,73 @@
         }
     }
 
+    function isInactiveForUnsignedList(m) {
+        const s = String(m?.status || '').trim().toLowerCase();
+        if (!s) return false;
+        return ['수료', '종강', '퇴원', '환불', '휴지통', '삭제', 'completed', 'trash', 'delete', 'deleted', 'refund', 'withdrawn'].some(
+            tok => s === tok || s.includes(tok)
+        );
+    }
+
+    function renderRecentUnsignedList() {
+        const box = document.getElementById('padRecentUnsignedBox');
+        const listEl = document.getElementById('padRecentUnsignedList');
+        const countEl = document.getElementById('padRecentUnsignedCount');
+        if (!box || !listEl || !countEl) return;
+
+        const now = new Date();
+        now.setHours(23, 59, 59, 999);
+        const thirtyDaysAgoMs = now.getTime() - 30 * 24 * 60 * 60 * 1000;
+
+        const recentUnsigned = allMembers.filter(m => {
+            if (!m || !m.id || !m.name) return false;
+            if (isInactiveForUnsignedList(m)) return false;
+            if (String(m.notes || '').includes('[자동파기완료:')) return false;
+            if (consentMap.has(String(m.id))) return false;
+
+            const dateStr = String(m.registeredDate || '').trim();
+            if (!dateStr) return false;
+            const dMs = new Date(`${dateStr}T00:00:00`).getTime();
+            if (!Number.isFinite(dMs)) return false;
+            return dMs >= thirtyDaysAgoMs && dMs <= now.getTime() + 24 * 60 * 60 * 1000;
+        });
+
+        countEl.textContent = `${recentUnsigned.length}명`;
+        if (recentUnsigned.length === 0) {
+            box.style.display = 'none';
+            listEl.innerHTML = '';
+            return;
+        }
+
+        box.style.display = 'block';
+        listEl.innerHTML = recentUnsigned.map(m => {
+            const idStr = String(m.id);
+            return `
+                <button type="button" class="pad-unsigned-item" data-unsigned-id="${escapeHtml(idStr)}">
+                    <span class="pad-unsigned-name">${escapeHtml(m.name)}</span>
+                    <span class="pad-unsigned-date">${escapeHtml(m.registeredDate || '-')}</span>
+                </button>
+            `;
+        }).join('');
+
+        listEl.querySelectorAll('.pad-unsigned-item').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const id = btn.getAttribute('data-unsigned-id');
+                const found = allMembers.find(x => String(x.id) === id);
+                if (found) {
+                    await selectMember(found, true);
+                    applyViewMode('sign');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            });
+        });
+    }
+
     window.switchToSignMode = () => {
         selectedMember = null;
         selectedConsent = null;
         applyViewMode('sign');
+        renderRecentUnsignedList();
         const searchEl = document.getElementById('padSearchInput');
         const resEl = document.getElementById('padResultList');
         const statusEl = document.getElementById('padSearchStatus');
@@ -671,6 +736,7 @@
         if (resEl) resEl.innerHTML = '';
         if (statusEl) statusEl.textContent = '';
         applyViewMode('sign');
+        renderRecentUnsignedList();
         setTimeout(() => searchEl?.focus(), 60);
     };
 
@@ -865,6 +931,7 @@
 
             updateKPIs();
             renderMemberList();
+            renderRecentUnsignedList();
 
             const params = new URLSearchParams(window.location.search);
             const targetId = params.get('memberId');
