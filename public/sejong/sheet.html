@@ -16,7 +16,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap"
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <script src="auto_calendar.js?v=20270102-1"></script>
+    <script src="auto_calendar.js?v=20270102-2"></script>
     <script src="shared_calc.js?v=20261221-0"></script>
     <script src="script.js?v=20261221-0" defer></script>
     <style>
@@ -3119,20 +3119,36 @@
         }
 
         async function toggleHoliday(dateStr) {
+            if (typeof window.requireCalendarLock === 'function') {
+                const unlocked = await window.requireCalendarLock('공휴일 변경 비밀번호 확인');
+                if (!unlocked) return;
+            }
             const isHoliday = !!holidaysData.find(h => h.date === dateStr);
-            await saveHoliday(dateStr, !isHoliday);
+            const ok = await saveHoliday(dateStr, !isHoliday);
+            if (!ok) return;
             await fetchHolidays();
             renderSheet();
         }
 
         async function saveHoliday(dateStr, isHoliday) {
             try {
-                await fetch(`${SHEET_API_BASE}/holidays`, {
+                const res = await fetch(`${SHEET_API_BASE}/holidays`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
                     body: JSON.stringify({ date: dateStr, isHoliday })
                 });
-            } catch (e) { console.error(e); }
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    alert(errData.error || '휴일 변경에 실패했습니다.');
+                    return false;
+                }
+                return true;
+            } catch (e) {
+                console.error(e);
+                alert('휴일 변경 중 오류가 발생했습니다.');
+                return false;
+            }
         }
 
         function setCellSymbol(td, status) {
@@ -3673,6 +3689,10 @@
         }
 
         window.saveSettings = async function () {
+            if (typeof window.requireCalendarLock === 'function') {
+                const unlocked = await window.requireCalendarLock('수업 요일 설정 비밀번호 확인');
+                if (!unlocked) return;
+            }
             const newTimetable = {};
             const rows = document.querySelectorAll('.course-row');
             rows.forEach(row => {

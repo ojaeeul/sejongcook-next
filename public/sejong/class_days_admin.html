@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>수업 요일 설정</title>
     <link rel="stylesheet" href="style.css">
+    <script src="auto_calendar.js?v=20270102-2"></script>
     <script src="tuition_v4.js" defer></script>
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <style>
@@ -543,10 +544,15 @@
 
         const payload = { date: dateInput, isHoliday: true, name: nameInput };
         
+        if (typeof window.requireCalendarLock === 'function') {
+            const unlocked = await window.requireCalendarLock('휴일 등록 비밀번호 확인');
+            if (!unlocked) return;
+        }
         try {
             const res = await fetch(`${SHEET_API_BASE}/holidays`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
                 body: JSON.stringify(payload)
             });
             if (res.ok) {
@@ -566,6 +572,10 @@
 
     async function removeHoliday(dateStr) {
         if (!confirm(`${dateStr} 휴일을 삭제하시겠습니까?`)) return;
+        if (typeof window.requireCalendarLock === 'function') {
+            const unlocked = await window.requireCalendarLock('휴일 삭제 비밀번호 확인');
+            if (!unlocked) return;
+        }
 
         const payload = { date: dateStr, isHoliday: false };
         
@@ -573,6 +583,7 @@
             const res = await fetch(`${SHEET_API_BASE}/holidays`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
                 body: JSON.stringify(payload)
             });
             if (res.ok) {
@@ -657,6 +668,10 @@
     }
 
     async function saveSettings(silent = false) {
+        if (typeof window.requireCalendarLock === 'function') {
+            const unlocked = await window.requireCalendarLock('수업 요일 설정 비밀번호 확인');
+            if (!unlocked) return;
+        }
         // [UX 개선] 입력 필드에 날짜가 있는데 휴일 등록을 안 누르고 저장하기를 누른 경우 자동 등록
         const pendingDate = document.getElementById('newHolidayDate').value;
         if (pendingDate) {

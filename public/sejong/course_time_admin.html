@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>수업 요일 설정</title>
     <link rel="stylesheet" href="style.css">
+    <script src="auto_calendar.js?v=20270102-2"></script>
     <script src="tuition_v4.js" defer></script>
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
@@ -672,11 +673,20 @@
                         if (Object.keys(ttData).length !== totalCourses) changed = true;
                         
                         if (changed) {
-                            await fetch("/api/sejong/timetable", {
+                            const unlocked = (typeof window.requireCalendarLock === 'function')
+                                ? await window.requireCalendarLock('수업 요일 설정 비밀번호 확인')
+                                : true;
+                            if (!unlocked) return;
+                            const ttSaveRes = await fetch("/api/sejong/timetable", {
                                 method: "POST",
                                 headers: { "Content-Type": "application/json" },
+                                credentials: "same-origin",
                                 body: JSON.stringify(newTimetable)
                             });
+                            if (!ttSaveRes.ok) {
+                                alert("수업 요일 저장 권한이 없거나 실패했습니다.");
+                                return;
+                            }
                         }
                     } catch(e) {
                         console.error("Timetable sync failed", e);

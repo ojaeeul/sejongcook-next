@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/sejongDataHandler';
+import { calendarLockedResponse, isCalendarUnlocked } from '@/lib/calendarLock';
 
 
 export async function GET() {
@@ -15,6 +16,9 @@ export async function GET() {
 
 export async function POST(request: Request) {
     try {
+        if (!(await isCalendarUnlocked(request))) {
+            return calendarLockedResponse();
+        }
         const body = await request.json();
         const { error } = await supabase.from('settings').upsert(
             { key: 'timetable', value: body },

@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { runAutoAbsent } from '@/lib/autoAbsent';
+import { calendarLockedResponse, isCalendarUnlocked } from '@/lib/calendarLock';
 
 export async function POST(req: NextRequest) {
     try {
@@ -10,6 +11,11 @@ export async function POST(req: NextRequest) {
             if (text) body = JSON.parse(text);
         } catch {
             // Optional JSON body
+        }
+
+        // Manual date-range backfill requires unlock password; automatic Cron/daily checks run freely
+        if ((body.startDate || body.endDate) && !(await isCalendarUnlocked(req))) {
+            return calendarLockedResponse();
         }
 
         const result = await runAutoAbsent({

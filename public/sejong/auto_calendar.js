@@ -310,6 +310,122 @@
         }
     }
 
+    // --- Password Lock UI for modifying auto-calendar, holidays, and class-day rules ---
+    function openCalendarLockModal(customTitle) {
+        return new Promise(function (resolve) {
+            var existing = document.getElementById('sejongCalendarLockModal');
+            if (existing) existing.remove();
+
+            var overlay = document.createElement('div');
+            overlay.id = 'sejongCalendarLockModal';
+            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.6);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Noto Sans KR",sans-serif;';
+
+            var card = document.createElement('div');
+            card.style.cssText = 'width:100%;max-width:360px;background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,0.28);padding:24px;color:#0f172a;';
+            card.innerHTML =
+                '<div style="font-size:1.1rem;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:8px;">' +
+                '<span>🔒</span><span>' + (customTitle || '설정 변경 비밀번호 확인') + '</span></div>' +
+                '<div style="font-size:0.86rem;color:#475569;margin-bottom:14px;line-height:1.45;">' +
+                '자동 달력 · 공휴일 · 수업 요일 설정을 변경하려면 비밀번호를 입력해 주세요.<br>' +
+                '<span style="color:#64748b;font-size:0.8rem;">(힌트: 원장님 성함 · 해제 후 30분 유지)</span></div>' +
+                '<div style="position:relative;margin-bottom:8px;">' +
+                '<input id="sejongCalLockInput" type="password" placeholder="비밀번호 입력" autocomplete="off" ' +
+                'style="width:100%;box-sizing:border-box;padding:11px 44px 11px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:0.95rem;outline:none;">' +
+                '<button id="sejongCalLockEye" type="button" title="표시/숨기기" ' +
+                'style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:transparent;cursor:pointer;font-size:1rem;color:#64748b;">👁</button></div>' +
+                '<div id="sejongCalLockErr" style="min-height:18px;font-size:0.8rem;color:#dc2626;font-weight:600;margin-bottom:12px;"></div>' +
+                '<div style="display:flex;gap:8px;">' +
+                '<button id="sejongCalLockCancel" type="button" style="flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#334155;font-weight:700;cursor:pointer;">취소</button>' +
+                '<button id="sejongCalLockSubmit" type="button" style="flex:1;padding:10px;border:none;border-radius:10px;background:#1e3a8a;color:#fff;font-weight:700;cursor:pointer;">잠금 해제</button></div>';
+
+            overlay.appendChild(card);
+            document.body.appendChild(overlay);
+
+            var input = card.querySelector('#sejongCalLockInput');
+            var eye = card.querySelector('#sejongCalLockEye');
+            var err = card.querySelector('#sejongCalLockErr');
+            var cancelBtn = card.querySelector('#sejongCalLockCancel');
+            var submitBtn = card.querySelector('#sejongCalLockSubmit');
+
+            var done = function (result) {
+                overlay.remove();
+                resolve(result);
+            };
+
+            eye.addEventListener('click', function () {
+                input.type = input.type === 'password' ? 'text' : 'password';
+                input.focus();
+            });
+            cancelBtn.addEventListener('click', function () { done(false); });
+            overlay.addEventListener('click', function (e) { if (e.target === overlay) done(false); });
+
+            var submit = async function () {
+                var pw = input.value.trim();
+                if (!pw) {
+                    err.textContent = '비밀번호를 입력해 주세요.';
+                    input.focus();
+                    return;
+                }
+                submitBtn.disabled = true;
+                submitBtn.textContent = '확인 중...';
+                err.textContent = '';
+                try {
+                    var res = await fetch('/api/sejong/calendar-lock', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ action: 'unlock', password: pw })
+                    });
+                    var data = await res.json();
+                    if (res.ok && data.unlocked) {
+                        done(true);
+                        return;
+                    }
+                    err.textContent = data.error || '비밀번호가 일치하지 않습니다. (힌트: 원장님 성함)';
+                    input.select();
+                } catch (e) {
+                    err.textContent = '서버 확인 중 오류가 발생했습니다.';
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '잠금 해제';
+                }
+            };
+
+            submitBtn.addEventListener('click', submit);
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') submit();
+                if (e.key === 'Escape') done(false);
+            });
+            setTimeout(function () { input.focus(); }, 30);
+        });
+    }
+
+    async function requireCalendarLock(customTitle) {
+        try {
+            var res = await fetch('/api/sejong/calendar-lock?t=' + Date.now(), { credentials: 'same-origin' });
+            if (res.ok) {
+                var data = await res.json();
+                if (data && data.unlocked) return true;
+            }
+        } catch (e) {
+            // Fall through to modal
+        }
+        return openCalendarLockModal(customTitle);
+    }
+
+    async function lockCalendarSettings() {
+        try {
+            await fetch('/api/sejong/calendar-lock', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ action: 'lock' })
+            });
+        } catch (e) {
+            // Ignore
+        }
+    }
+
     global.getSejongNowKST = getSejongNowKST;
     global.getKoreanHolidaysForYear = getKoreanHolidaysForYear;
     global.buildKoreanHolidaysMap = buildKoreanHolidaysMap;
@@ -317,6 +433,8 @@
     global.hydrateKoreanHolidaysFromServer = hydrateKoreanHolidaysFromServer;
     global.resolveSejongDefaultYearMonth = resolveSejongDefaultYearMonth;
     global.syncSejongRolloverState = syncSejongRolloverState;
+    global.requireCalendarLock = requireCalendarLock;
+    global.lockCalendarSettings = lockCalendarSettings;
 
     // Run rollover check immediately on load for all /sejong/ pages that include this script
     try {

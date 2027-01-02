@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/sejongDataHandler';
+import { calendarLockedResponse, isCalendarUnlocked } from '@/lib/calendarLock';
 
 
 export async function GET() {
@@ -15,6 +16,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
     try {
+        if (!(await isCalendarUnlocked(req))) {
+            return calendarLockedResponse();
+        }
         const payload = await req.json(); // { date, isHoliday }
 
         // Fetch current
