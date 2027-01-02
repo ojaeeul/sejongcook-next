@@ -868,12 +868,12 @@
             .clause-card {
                 break-inside: avoid !important;
                 page-break-inside: avoid !important;
-                margin-bottom: 14px !important;
+                margin-bottom: 9px !important;
             }
-            .clause-header { padding: 8px 12px !important; }
-            .clause-header h3 { font-size: 13px !important; }
-            .clause-body { padding: 10px 12px !important; font-size: 11px !important; line-height: 1.65 !important; }
-            .clause-check { padding: 9px 12px !important; font-size: 12px !important; }
+            .clause-header { padding: 6px 10px !important; }
+            .clause-header h3 { font-size: 12px !important; }
+            .clause-body { padding: 7px 10px !important; font-size: 10.2px !important; line-height: 1.5 !important; }
+            .clause-check { padding: 7px 10px !important; font-size: 11px !important; }
             .all-agree-box {
                 padding: 9px 12px !important;
                 font-size: 12px !important;
@@ -1276,6 +1276,30 @@
                                 </label>
                             </div>
 
+                            <!-- Clause 6: Q-Net Registration & Exam Application Assistance (Optional, Art. 17 Third-party) -->
+                            <div class="clause-card">
+                                <div class="clause-header">
+                                    <h3>6. 국가기술자격시험(Q-Net) 회원가입·원서접수 보조 동의</h3>
+                                    <span class="clause-tag opt">선택 · 제3자 제공</span>
+                                </div>
+                                <div class="clause-body">
+                                    <p style="margin: 0 0 5px; padding: 5px 8px; background: #fff7ed; border-radius: 5px; color: #9a3412; font-weight: 700;">
+                                        ※ 주민등록번호·본인인증 정보는 학원이 절대 수집·저장하지 않으며, Q-Net 공식 화면에서 <strong>수강생 본인이 직접 입력</strong>합니다.
+                                    </p>
+                                    <ul>
+                                        <li><strong>제공·입력 대상:</strong> 한국산업인력공단 (Q-Net)</li>
+                                        <li><strong>이용 목적:</strong> 수강생 본인 요청에 따른 Q-Net 회원가입 및 국가기술자격시험 원서접수 절차 안내·입력 보조</li>
+                                        <li><strong>취급 항목:</strong> 성명, 주소, 연락처, <strong>원서접수용 증명사진</strong> (임시 아이디·비번 등 인증정보 미보관)</li>
+                                        <li><strong>보유·이용 기간:</strong> 가입·원서접수 완료 <strong>즉시 파기</strong> (증명사진 파일 포함 학원 PC·서버·휴대폰에 미보관)</li>
+                                        <li><strong>동의 거부권:</strong> 거부하셔도 수강에는 불이익이 없으며, 본인이 직접 Q-Net에서 가입·접수하시면 됩니다.</li>
+                                    </ul>
+                                </div>
+                                <label class="clause-check" for="chkQnet">
+                                    <input type="checkbox" id="chkQnet" class="consent-item">
+                                    <span>Q-Net 회원가입·원서접수 안내·입력 보조 및 증명사진 일시 취급에 동의합니다. (선택)</span>
+                                </label>
+                            </div>
+
                             <!-- ===== PRINT PAGE 3 START ===== -->
                             <div class="print-page-break"></div>
                             <div class="print-only print-mini-header">
@@ -1286,7 +1310,7 @@
                                 <strong style="font-size: 13px; display: block; margin-bottom: 6px;">[최종 동의 및 확인]</strong>
                                 · 본인은 1~2페이지에 기재된 개인정보 수집·이용, 수강료 반환기준(학원법 시행령 별표 4), 실습 위생·안전수칙, 시설안전용 CCTV 안내를 충분히 읽고 이해하였습니다.<br>
                                 · 얼굴인식 정보는 CCTV나 사진·영상(미디어·홍보)이 아닌 <strong>출석 키오스크 로그인·출결 체크 전용</strong>임을 확인하였습니다.<br>
-                                · 마케팅·광고 수신 동의 및 초상권 촬영 동의는 <strong>선택 사항</strong>이며, 언제든 무료로 철회할 수 있음을 안내받았습니다.
+                                · 마케팅·광고 수신 동의, 초상권 촬영 동의 및 Q-Net 보조 동의는 <strong>선택 사항</strong>이며, 언제든 무료로 철회할 수 있음을 안내받았습니다.
                             </div>
 
                             <!-- Minor (Under 14) Guardian Consent Section -->
@@ -1407,7 +1431,7 @@
         </div>
     </div>
 
-    <script src="consent.js?v=20270102-14"></script>
+    <script src="consent.js?v=20270102-15"></script>
 </body>
 
 </html>

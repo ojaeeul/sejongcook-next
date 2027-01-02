@@ -258,6 +258,7 @@ export async function runPrivacyRetentionDisposal(): Promise<PrivacyDisposalSumm
                     biometricFace: false,
                     marketingOptional: false,
                     portraitOptional: false,
+                    qnetOptional: false,
                     minorGuardianConsent: Boolean(nextRecord.consents.minorGuardianConsent),
                 },
                 guardianName: '',

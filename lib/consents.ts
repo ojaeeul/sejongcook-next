@@ -10,6 +10,7 @@ export interface ConsentFlags {
     biometricFace: boolean;
     marketingOptional: boolean;
     portraitOptional: boolean;
+    qnetOptional?: boolean;
     minorGuardianConsent: boolean;
 }
 

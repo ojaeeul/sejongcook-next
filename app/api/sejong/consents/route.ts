@@ -60,6 +60,7 @@ export async function POST(req: NextRequest) {
             biometricFace: false,
             marketingOptional: false,
             portraitOptional: false,
+            qnetOptional: false,
             minorGuardianConsent: false,
         };
 
@@ -120,6 +121,7 @@ export async function POST(req: NextRequest) {
                 biometricFace: Boolean(consents.biometricFace),
                 marketingOptional: Boolean(consents.marketingOptional),
                 portraitOptional: Boolean(consents.portraitOptional),
+                qnetOptional: Boolean(consents.qnetOptional),
                 minorGuardianConsent: isMinor ? Boolean(consents.minorGuardianConsent) : false,
             },
             guardianName,

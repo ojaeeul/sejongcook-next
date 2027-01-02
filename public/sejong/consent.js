@@ -230,6 +230,7 @@
             const extraBadges = [];
             if (!isDisposed && c?.consents?.biometricFace) extraBadges.push('<span class="badge badge-face">얼굴동의</span>');
             if (!isDisposed && c?.consents?.marketingOptional) extraBadges.push('<span class="badge badge-mkt">마케팅</span>');
+            if (!isDisposed && c?.consents?.qnetOptional) extraBadges.push('<span class="badge" style="background:#ffedd5;color:#9a3412;">Q-Net</span>');
             if (!isDisposed && c?.marketingExpiredAt) extraBadges.push('<span class="badge" style="background:#f1f5f9;color:#64748b;">마케팅만료</span>');
             if (!isDisposed && isUnder14(m.resident_num)) extraBadges.push('<span class="badge badge-minor">만14세↓</span>');
 
@@ -343,6 +344,7 @@
         document.getElementById('chkFace').checked = false;
         document.getElementById('chkMarketing').checked = false;
         document.getElementById('chkPortrait').checked = false;
+        document.getElementById('chkQnet').checked = false;
         document.getElementById('chkMinorGuardian').checked = false;
         document.getElementById('fieldGuardianName').value = '';
         document.getElementById('fieldGuardianRelation').value = '';
@@ -405,6 +407,7 @@
         document.getElementById('chkFace').checked = Boolean(c.consents?.biometricFace);
         document.getElementById('chkMarketing').checked = Boolean(c.consents?.marketingOptional);
         document.getElementById('chkPortrait').checked = Boolean(c.consents?.portraitOptional);
+        document.getElementById('chkQnet').checked = Boolean(c.consents?.qnetOptional);
         document.getElementById('chkMinorGuardian').checked = Boolean(c.consents?.minorGuardianConsent);
         document.getElementById('fieldGuardianName').value = c.guardianName || '';
         document.getElementById('fieldGuardianRelation').value = c.guardianRelation || '';
@@ -529,6 +532,7 @@
                     biometricFace: document.getElementById('chkFace').checked,
                     marketingOptional: document.getElementById('chkMarketing').checked,
                     portraitOptional: document.getElementById('chkPortrait').checked,
+                    qnetOptional: document.getElementById('chkQnet').checked,
                     minorGuardianConsent,
                 },
                 guardianName,
@@ -793,6 +797,7 @@
         document.getElementById('chkFace').checked = false;
         document.getElementById('chkMarketing').checked = false;
         document.getElementById('chkPortrait').checked = false;
+        document.getElementById('chkQnet').checked = false;
         document.getElementById('chkMinorGuardian').checked = false;
         document.getElementById('fieldGuardianName').value = '';
         document.getElementById('fieldGuardianRelation').value = '';
