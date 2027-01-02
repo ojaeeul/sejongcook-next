@@ -48,6 +48,26 @@ interface MemberRow {
 }
 
 const EXIT_STATUSES = [']', 'exit', '종료출석', '마감출석'];
+const ENTRY_STATUSES = ['[', 'entry', '첫출석', '진입출석'];
+
+async function fetchAttendanceMarkersByStatus(statuses: string[]): Promise<Array<{ memberId: string; date: string; course?: string | null }>> {
+    const out: Array<{ memberId: string; date: string; course?: string | null }> = [];
+    let from = 0;
+    const step = 1000;
+    while (true) {
+        const { data, error } = await supabase
+            .from('attendance')
+            .select('memberId,date,course,status')
+            .in('status', statuses)
+            .range(from, from + step - 1);
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+        out.push(...(data as Array<{ memberId: string; date: string; course?: string | null }>));
+        if (data.length < step) break;
+        from += step;
+    }
+    return out;
+}
 
 function extractLatestCompletedDate(notes?: string | null): string | null {
     if (!notes) return null;
@@ -202,12 +222,14 @@ export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<Au
         }
     }
 
-    // Fetch 종료출석 (`]`) markers so students do NOT receive auto-absent marks
-    // between their exit date and the end of that month (before next-month auto-graduation).
-    const { data: exitRows } = await supabase
-        .from('attendance')
-        .select('memberId,date,course,status')
-        .in('status', EXIT_STATUSES);
+    // Fetch 첫출석 (`[`) and 종료출석 (`]`) markers:
+    // - Auto-absent ONLY runs starting the DAY AFTER the student's latest 첫출석 (`[`) marker (td.date > entryDate).
+    // - If a student/course has NO active 첫출석 (`[`) marker (including re-enrolled students before new `[`), skip auto-absent completely.
+    // - Auto-absent stops on/after 종료출석 (`]`) date through month-end before next-month auto-graduation.
+    const [entryRows, exitRows] = await Promise.all([
+        fetchAttendanceMarkersByStatus(ENTRY_STATUSES),
+        fetchAttendanceMarkersByStatus(EXIT_STATUSES),
+    ]);
 
     const lastCompletedByMember = new Map<string, string>();
     for (const m of activeMembers) {
@@ -215,9 +237,29 @@ export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<Au
         if (lcd) lastCompletedByMember.set(String(m.id), lcd);
     }
 
+    const latestEntryGlobal = new Map<string, string>();
+    const latestEntryByCourse = new Map<string, string>();
+    for (const r of entryRows) {
+        const mid = String(r.memberId || '').trim();
+        const d = String(r.date || '').split('T')[0];
+        if (!mid || !d) continue;
+        const prevCompleted = lastCompletedByMember.get(mid);
+        if (prevCompleted && d <= prevCompleted) continue; // ignore old entry markers before re-enrollment
+
+        if (!r.course || r.course === 'ALL') {
+            const prev = latestEntryGlobal.get(mid);
+            if (!prev || d > prev) latestEntryGlobal.set(mid, d);
+        } else {
+            const base = getCanonicalCourseBase(normalizeCourseName(r.course).replace(/\(.*\)$/, '').trim());
+            const key = `${mid}_${base}`;
+            const prev = latestEntryByCourse.get(key);
+            if (!prev || d > prev) latestEntryByCourse.set(key, d);
+        }
+    }
+
     const earliestExitGlobal = new Map<string, string>();
     const earliestExitByCourse = new Map<string, string>();
-    for (const r of (exitRows || []) as Array<{ memberId: string; date: string; course?: string | null }>) {
+    for (const r of exitRows) {
         const mid = String(r.memberId || '').trim();
         const d = String(r.date || '').split('T')[0];
         if (!mid || !d) continue;
@@ -245,11 +287,11 @@ export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<Au
             .filter(Boolean);
         if (memberCourses.length === 0) continue;
 
+        const globalEntryDate = latestEntryGlobal.get(String(m.id));
         const globalExitDate = earliestExitGlobal.get(String(m.id));
 
         for (const td of targetDates) {
             if (m.registeredDate && td.date < m.registeredDate) continue;
-            if (globalExitDate && td.date >= globalExitDate) continue;
 
             for (const rawCourseScope of memberCourses) {
                 // Skip individual courses marked finished/closed/changed in phonebook
@@ -257,8 +299,19 @@ export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<Au
                 const courseNameScope = normalizeCourseName(rawCourseScope);
                 const match = courseNameScope.match(/(.*?)\((.*?)\)/);
                 const cleanCourseName = getCanonicalCourseBase(match ? match[1] : courseNameScope);
+
+                // Require an active 첫출석 (`[`) marker on this course (or global);
+                // auto-absent starts the NEXT day after `[` (td.date > entryDate).
+                const courseEntryDate = latestEntryByCourse.get(`${m.id}_${cleanCourseName}`);
+                const effectiveEntryDate =
+                    courseEntryDate && globalEntryDate
+                        ? (courseEntryDate > globalEntryDate ? courseEntryDate : globalEntryDate)
+                        : (courseEntryDate || globalEntryDate || null);
+                if (!effectiveEntryDate || td.date <= effectiveEntryDate) continue;
+
                 const courseExitDate = earliestExitByCourse.get(`${m.id}_${cleanCourseName}`);
-                if (courseExitDate && td.date >= courseExitDate) continue;
+                if (globalExitDate && globalExitDate >= effectiveEntryDate && td.date >= globalExitDate) continue;
+                if (courseExitDate && courseExitDate >= effectiveEntryDate && td.date >= courseExitDate) continue;
 
                 let courseAllowedDays: number[] = [];
                 if (Array.isArray(timetableData[cleanCourseName])) {
