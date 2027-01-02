@@ -1,0 +1,616 @@
+(() => {
+    const CONSENT_VERSION = '2027-01-v1';
+
+    let allMembers = [];
+    let consentMap = new Map(); // memberId -> consent summary
+    let currentFilter = 'all';
+    let selectedMember = null;
+    let selectedConsent = null;
+    let isViewingSavedSign = false;
+
+    function createSignaturePad(canvasId, placeholderId) {
+        const canvas = document.getElementById(canvasId);
+        const placeholder = document.getElementById(placeholderId);
+        if (!canvas) return null;
+        const ctx = canvas.getContext('2d');
+        let drawing = false;
+        let hasDrawn = false;
+
+        function resetStrokeStyle() {
+            ctx.lineWidth = 2.6;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#0f172a';
+        }
+        resetStrokeStyle();
+
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const point = e.touches && e.touches[0] ? e.touches[0] : e;
+            return {
+                x: (point.clientX - rect.left) * scaleX,
+                y: (point.clientY - rect.top) * scaleY,
+            };
+        }
+
+        function start(e) {
+            if (isViewingSavedSign && canvasId === 'studentSignCanvas') return;
+            e.preventDefault();
+            drawing = true;
+            hasDrawn = true;
+            if (placeholder) placeholder.style.display = 'none';
+            const p = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+        }
+
+        function move(e) {
+            if (!drawing) return;
+            e.preventDefault();
+            const p = getPos(e);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+        }
+
+        function end() {
+            drawing = false;
+        }
+
+        canvas.addEventListener('mousedown', start);
+        canvas.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', end);
+
+        canvas.addEventListener('touchstart', start, { passive: false });
+        canvas.addEventListener('touchmove', move, { passive: false });
+        canvas.addEventListener('touchend', end);
+
+        return {
+            clear() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                resetStrokeStyle();
+                hasDrawn = false;
+                if (placeholder) placeholder.style.display = 'flex';
+            },
+            isEmpty() {
+                return !hasDrawn;
+            },
+            toDataUrl() {
+                // Use compact white-backed JPEG so storage stays lightweight
+                const tmp = document.createElement('canvas');
+                tmp.width = 480;
+                tmp.height = Math.round((canvas.height / canvas.width) * 480);
+                const tctx = tmp.getContext('2d');
+                tctx.fillStyle = '#ffffff';
+                tctx.fillRect(0, 0, tmp.width, tmp.height);
+                tctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
+                return tmp.toDataURL('image/png');
+            },
+        };
+    }
+
+    const studentPad = createSignaturePad('studentSignCanvas', 'studentSignPlaceholder');
+    const guardianPad = createSignaturePad('guardianSignCanvas', 'guardianSignPlaceholder');
+
+    function parseBirthDate(raw) {
+        const str = String(raw || '').trim();
+        if (!str) return '';
+        const ymd = str.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$/);
+        if (ymd) {
+            return `${ymd[1]}-${String(ymd[2]).padStart(2, '0')}-${String(ymd[3]).padStart(2, '0')}`;
+        }
+        const digits = str.replace(/[^0-9]/g, '');
+        if (digits.length >= 6) {
+            const yy = Number(digits.slice(0, 2));
+            const mm = digits.slice(2, 4);
+            const dd = digits.slice(4, 6);
+            const genderDigit = digits.length >= 7 ? digits[6] : '';
+            let century = 1900;
+            if (genderDigit === '3' || genderDigit === '4' || genderDigit === '7' || genderDigit === '8') {
+                century = 2000;
+            } else if (genderDigit === '1' || genderDigit === '2' || genderDigit === '5' || genderDigit === '6') {
+                century = 1900;
+            } else {
+                const curYY = new Date().getFullYear() % 100;
+                century = yy <= curYY ? 2000 : 1900;
+            }
+            const mmNum = Number(mm);
+            const ddNum = Number(dd);
+            if (mmNum >= 1 && mmNum <= 12 && ddNum >= 1 && ddNum <= 31) {
+                return `${century + yy}-${mm}-${dd}`;
+            }
+        }
+        return '';
+    }
+
+    function isUnder14(birthDateStr) {
+        const parsed = parseBirthDate(birthDateStr);
+        if (!parsed) return false;
+        const [y, m, d] = parsed.split('-').map(Number);
+        const now = new Date();
+        let age = now.getFullYear() - y;
+        const beforeBirthday = (now.getMonth() + 1 < m) || (now.getMonth() + 1 === m && now.getDate() < d);
+        if (beforeBirthday) age -= 1;
+        return age >= 0 && age < 14;
+    }
+
+    function formatKoreaDate(iso) {
+        const d = iso ? new Date(iso) : new Date();
+        if (Number.isNaN(d.getTime())) return '-';
+        return d.toLocaleString('ko-KR', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    }
+
+    function updateAllCheckboxState() {
+        const items = Array.from(document.querySelectorAll('.consent-item'));
+        const chkAll = document.getElementById('chkAll');
+        if (chkAll) {
+            chkAll.checked = items.length > 0 && items.every(el => el.checked);
+        }
+    }
+
+    function updateMinorVisibility() {
+        const birthVal = document.getElementById('fieldBirthDate')?.value || '';
+        const box = document.getElementById('minorGuardianBox');
+        if (box) {
+            box.style.display = isUnder14(birthVal) ? 'block' : 'none';
+        }
+    }
+
+    function updateKPIs() {
+        const total = allMembers.length;
+        let signed = 0;
+        let face = 0;
+        let mkt = 0;
+        allMembers.forEach(m => {
+            const c = consentMap.get(String(m.id));
+            if (c) {
+                signed += 1;
+                if (c.consents?.biometricFace) face += 1;
+                if (c.consents?.marketingOptional) mkt += 1;
+            }
+        });
+        document.getElementById('kpiTotal').textContent = String(total);
+        document.getElementById('kpiSigned').textContent = String(signed);
+        document.getElementById('kpiUnsigned').textContent = String(Math.max(0, total - signed));
+        document.getElementById('kpiFace').textContent = String(face);
+        document.getElementById('kpiMarketing').textContent = String(mkt);
+    }
+
+    function escapeHtml(s) {
+        return String(s || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function renderMemberList() {
+        const container = document.getElementById('memberListContainer');
+        const q = (document.getElementById('memberSearchInput')?.value || '').trim().toLowerCase();
+
+        const filtered = allMembers.filter(m => {
+            const c = consentMap.get(String(m.id));
+            if (currentFilter === 'unsigned' && c) return false;
+            if (currentFilter === 'signed' && !c) return false;
+            if (currentFilter === 'face' && !c?.consents?.biometricFace) return false;
+            if (currentFilter === 'marketing' && !c?.consents?.marketingOptional) return false;
+
+            if (q) {
+                const hay = `${m.name || ''} ${m.phone || ''} ${m.phone_guardian || ''} ${m.course || ''}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        if (filtered.length === 0) {
+            container.innerHTML = '<div class="empty-state" style="padding: 30px 10px; font-size: 0.85rem;">조건에 맞는 수강생이 없습니다.</div>';
+            return;
+        }
+
+        container.innerHTML = filtered.map(m => {
+            const idStr = String(m.id);
+            const c = consentMap.get(idStr);
+            const selectedClass = selectedMember && String(selectedMember.id) === idStr ? ' selected' : '';
+            const statusBadge = c
+                ? '<span class="badge badge-signed">서명 완료</span>'
+                : '<span class="badge badge-unsigned">미서명</span>';
+            const extraBadges = [];
+            if (c?.consents?.biometricFace) extraBadges.push('<span class="badge badge-face">얼굴동의</span>');
+            if (c?.consents?.marketingOptional) extraBadges.push('<span class="badge badge-mkt">마케팅</span>');
+            if (isUnder14(m.resident_num)) extraBadges.push('<span class="badge badge-minor">만14세↓</span>');
+
+            return `
+                <div class="member-item${selectedClass}" data-id="${escapeHtml(idStr)}">
+                    <div class="member-item-top">
+                        <span class="member-item-name">${escapeHtml(m.name || '이름없음')}</span>
+                        ${statusBadge}
+                    </div>
+                    <div class="member-item-meta">${escapeHtml(m.phone || m.phone_guardian || '연락처 없음')} · ${escapeHtml(m.course || '과정 없음')}</div>
+                    <div class="member-item-badges">
+                        <span style="font-size:0.7rem;color:#94a3b8;">등록 ${escapeHtml(m.registeredDate || '-')}</span>
+                        ${extraBadges.join('')}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        container.querySelectorAll('.member-item').forEach(el => {
+            el.addEventListener('click', () => {
+                const id = el.getAttribute('data-id');
+                const m = allMembers.find(item => String(item.id) === id);
+                if (m) selectMember(m, false);
+            });
+        });
+    }
+
+    function setSignatureViewMode(showSaved, studentImgUrl, guardianImgUrl) {
+        isViewingSavedSign = showSaved;
+        const sCanvas = document.getElementById('studentSignCanvas');
+        const sImg = document.getElementById('studentSavedSignImg');
+        const sPh = document.getElementById('studentSignPlaceholder');
+        const btnRedraw = document.getElementById('btnRedrawSign');
+        const btnClear = document.getElementById('btnClearSign');
+
+        if (showSaved && studentImgUrl) {
+            sCanvas.style.display = 'none';
+            sPh.style.display = 'none';
+            sImg.src = studentImgUrl;
+            sImg.style.display = 'block';
+            btnRedraw.style.display = 'inline-flex';
+            btnClear.style.display = 'none';
+        } else {
+            sCanvas.style.display = 'block';
+            sImg.style.display = 'none';
+            sImg.src = '';
+            btnRedraw.style.display = 'none';
+            btnClear.style.display = 'inline-flex';
+            if (studentPad) studentPad.clear();
+        }
+
+        const gCanvas = document.getElementById('guardianSignCanvas');
+        const gImg = document.getElementById('guardianSavedSignImg');
+        const gPh = document.getElementById('guardianSignPlaceholder');
+        if (showSaved && guardianImgUrl) {
+            gCanvas.style.display = 'none';
+            gPh.style.display = 'none';
+            gImg.src = guardianImgUrl;
+            gImg.style.display = 'block';
+        } else {
+            gCanvas.style.display = 'block';
+            gImg.style.display = 'none';
+            gImg.src = '';
+            if (guardianPad) guardianPad.clear();
+        }
+    }
+
+    async function selectMember(member, fromAutoRegister) {
+        selectedMember = member;
+        selectedConsent = null;
+
+        document.getElementById('emptySelectionView').style.display = 'none';
+        document.getElementById('consentFormWrap').style.display = 'block';
+        document.getElementById('autoLoadedBanner').style.display = fromAutoRegister ? 'flex' : 'none';
+
+        renderMemberList();
+
+        // Fill base info from members table
+        const birth = parseBirthDate(member.resident_num);
+        const fullAddr = [member.address, member.address_detail].filter(Boolean).join(' ').trim();
+        const hasFace = Boolean(
+            (Array.isArray(member.faceDescriptor) && member.faceDescriptor.length > 0) ||
+            (typeof member.faceDescriptor === 'string' && member.faceDescriptor.length > 20)
+        );
+
+        document.getElementById('docMemberIdText').textContent = String(member.id);
+        document.getElementById('docVersionText').textContent = CONSENT_VERSION;
+        document.getElementById('fieldName').value = member.name || '';
+        document.getElementById('fieldBirthDate').value = birth;
+        document.getElementById('fieldPhone').value = member.phone || '';
+        document.getElementById('fieldGuardianPhone').value = member.phone_guardian || '';
+        document.getElementById('fieldAddress').value = fullAddr;
+        document.getElementById('fieldCourse').value = member.course || '';
+        document.getElementById('fieldRegisteredDate').value = member.registeredDate || '';
+
+        const faceBadge = document.getElementById('fieldFaceBadge');
+        faceBadge.textContent = hasFace ? '얼굴 등록됨' : '얼굴 미등록';
+        faceBadge.className = hasFace ? 'badge badge-face' : 'badge badge-unsigned';
+
+        document.getElementById('signNameDisplay').textContent = member.name || '-';
+        document.getElementById('signDateDisplay').textContent = formatKoreaDate();
+
+        // Reset checkboxes & guardian inputs
+        document.getElementById('chkAll').checked = false;
+        document.getElementById('chkPrivacy').checked = false;
+        document.getElementById('chkPolicy').checked = false;
+        document.getElementById('chkFace').checked = false;
+        document.getElementById('chkMarketing').checked = false;
+        document.getElementById('chkPortrait').checked = false;
+        document.getElementById('chkMinorGuardian').checked = false;
+        document.getElementById('fieldGuardianName').value = '';
+        document.getElementById('fieldGuardianRelation').value = '';
+
+        setSignatureViewMode(false, '', '');
+        updateMinorVisibility();
+
+        // Fetch full consent record (including signature image) if signed
+        try {
+            const res = await fetch(`/api/sejong/consents?memberId=${encodeURIComponent(String(member.id))}&t=${Date.now()}`, {
+                cache: 'no-store',
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json && json.consent) {
+                    selectedConsent = json.consent;
+                    applySavedConsent(json.consent);
+                } else {
+                    applyUnsignedStatus();
+                }
+            }
+        } catch (e) {
+            console.error('Failed to load member consent:', e);
+            applyUnsignedStatus();
+        }
+    }
+
+    function applyUnsignedStatus() {
+        const strip = document.getElementById('signedStatusStrip');
+        strip.className = 'status-strip unsigned';
+        document.getElementById('signedStatusText').textContent = '미서명 상태 (작성 및 전자서명 대기)';
+        document.getElementById('signedTimestampText').textContent = '';
+        document.getElementById('btnDeleteConsent').style.display = 'none';
+    }
+
+    function applySavedConsent(c) {
+        if (c.memberName) document.getElementById('fieldName').value = c.memberName;
+        if (c.birthDate) document.getElementById('fieldBirthDate').value = c.birthDate;
+        if (c.phone) document.getElementById('fieldPhone').value = c.phone;
+        if (c.guardianPhone) document.getElementById('fieldGuardianPhone').value = c.guardianPhone;
+        if (c.address) document.getElementById('fieldAddress').value = c.address;
+        if (c.course) document.getElementById('fieldCourse').value = c.course;
+        if (c.registeredDate) document.getElementById('fieldRegisteredDate').value = c.registeredDate;
+
+        document.getElementById('chkPrivacy').checked = Boolean(c.consents?.privacyRequired);
+        document.getElementById('chkPolicy').checked = Boolean(c.consents?.academyPolicyRequired);
+        document.getElementById('chkFace').checked = Boolean(c.consents?.biometricFace);
+        document.getElementById('chkMarketing').checked = Boolean(c.consents?.marketingOptional);
+        document.getElementById('chkPortrait').checked = Boolean(c.consents?.portraitOptional);
+        document.getElementById('chkMinorGuardian').checked = Boolean(c.consents?.minorGuardianConsent);
+        document.getElementById('fieldGuardianName').value = c.guardianName || '';
+        document.getElementById('fieldGuardianRelation').value = c.guardianRelation || '';
+        document.getElementById('docVersionText').textContent = c.consentVersion || CONSENT_VERSION;
+
+        updateAllCheckboxState();
+        updateMinorVisibility();
+
+        const strip = document.getElementById('signedStatusStrip');
+        strip.className = 'status-strip signed';
+        document.getElementById('signedStatusText').textContent = '✅ 서명 완료 · 안전 보관됨';
+        document.getElementById('signedTimestampText').textContent = `서명일시: ${formatKoreaDate(c.signedAt)}`;
+        document.getElementById('signDateDisplay').textContent = formatKoreaDate(c.signedAt);
+        document.getElementById('signNameDisplay').textContent = c.memberName || '-';
+        document.getElementById('btnDeleteConsent').style.display = 'inline-flex';
+
+        setSignatureViewMode(true, c.signatureDataUrl, c.guardianSignatureDataUrl);
+    }
+
+    window.clearStudentSign = () => {
+        if (studentPad) studentPad.clear();
+    };
+    window.clearGuardianSign = () => {
+        if (guardianPad) guardianPad.clear();
+    };
+    window.enableResign = () => {
+        setSignatureViewMode(false, '', '');
+    };
+
+    window.saveCurrentConsent = async () => {
+        if (!selectedMember) {
+            alert('먼저 수강생을 선택해 주세요.');
+            return;
+        }
+
+        const privacyRequired = document.getElementById('chkPrivacy').checked;
+        const academyPolicyRequired = document.getElementById('chkPolicy').checked;
+        if (!privacyRequired || !academyPolicyRequired) {
+            alert('필수 동의 항목(1번 개인정보 수집·이용, 2번 운영규정·수강료 반환·안전·CCTV)에 모두 동의해 주세요.');
+            return;
+        }
+
+        const memberName = document.getElementById('fieldName').value.trim();
+        const birthDate = document.getElementById('fieldBirthDate').value.trim();
+        if (!memberName) {
+            alert('수강생 성명을 확인해 주세요.');
+            return;
+        }
+
+        const isMinor = isUnder14(birthDate);
+        let signatureDataUrl = '';
+        if (isViewingSavedSign && selectedConsent?.signatureDataUrl) {
+            signatureDataUrl = selectedConsent.signatureDataUrl;
+        } else {
+            if (!studentPad || studentPad.isEmpty()) {
+                alert('수강생 본인 전자서명을 입력해 주세요.');
+                return;
+            }
+            signatureDataUrl = studentPad.toDataUrl();
+        }
+
+        let guardianName = '';
+        let guardianRelation = '';
+        let guardianSignatureDataUrl = '';
+        let minorGuardianConsent = false;
+
+        if (isMinor) {
+            guardianName = document.getElementById('fieldGuardianName').value.trim();
+            guardianRelation = document.getElementById('fieldGuardianRelation').value.trim();
+            minorGuardianConsent = document.getElementById('chkMinorGuardian').checked;
+            if (!guardianName || !minorGuardianConsent) {
+                alert('만 14세 미만 수강생은 법정대리인 성명과 동의 체크가 필요합니다.');
+                return;
+            }
+            if (isViewingSavedSign && selectedConsent?.guardianSignatureDataUrl) {
+                guardianSignatureDataUrl = selectedConsent.guardianSignatureDataUrl;
+            } else {
+                if (!guardianPad || guardianPad.isEmpty()) {
+                    alert('만 14세 미만 수강생은 법정대리인 전자서명이 필요합니다.');
+                    return;
+                }
+                guardianSignatureDataUrl = guardianPad.toDataUrl();
+            }
+        }
+
+        const btn = document.getElementById('btnSaveConsent');
+        btn.disabled = true;
+        btn.textContent = '저장 중...';
+
+        try {
+            const payload = {
+                memberId: String(selectedMember.id),
+                memberName,
+                birthDate,
+                phone: document.getElementById('fieldPhone').value.trim(),
+                guardianPhone: document.getElementById('fieldGuardianPhone').value.trim(),
+                address: document.getElementById('fieldAddress').value.trim(),
+                course: document.getElementById('fieldCourse').value.trim(),
+                registeredDate: document.getElementById('fieldRegisteredDate').value.trim(),
+                hasFaceData: Boolean(selectedMember.faceDescriptor && String(selectedMember.faceDescriptor).length > 20),
+                isMinor,
+                consents: {
+                    privacyRequired,
+                    academyPolicyRequired,
+                    biometricFace: document.getElementById('chkFace').checked,
+                    marketingOptional: document.getElementById('chkMarketing').checked,
+                    portraitOptional: document.getElementById('chkPortrait').checked,
+                    minorGuardianConsent,
+                },
+                guardianName,
+                guardianRelation,
+                signatureDataUrl,
+                guardianSignatureDataUrl,
+            };
+
+            const res = await fetch('/api/sejong/consents', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) {
+                throw new Error(json.error || '저장 실패');
+            }
+
+            selectedConsent = json.consent;
+            consentMap.set(String(selectedMember.id), json.consent);
+            applySavedConsent(json.consent);
+            updateKPIs();
+            renderMemberList();
+            alert(`${memberName} 수강생 동의서가 저장 및 보관되었습니다.`);
+        } catch (e) {
+            alert(`동의서 저장 오류: ${e.message || e}`);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<span class="material-icons" style="font-size: 19px;">save</span> 동의서 저장 및 보관';
+        }
+    };
+
+    window.deleteCurrentConsent = async () => {
+        if (!selectedMember) return;
+        if (!confirm(`${selectedMember.name} 수강생의 보관된 동의서를 삭제(철회)하시겠습니까?`)) return;
+
+        try {
+            const res = await fetch(`/api/sejong/consents?memberId=${encodeURIComponent(String(selectedMember.id))}`, {
+                method: 'DELETE',
+            });
+            const json = await res.json();
+            if (!res.ok || !json.success) throw new Error(json.error || '삭제 실패');
+
+            selectedConsent = null;
+            consentMap.delete(String(selectedMember.id));
+            updateKPIs();
+            renderMemberList();
+            await selectMember(selectedMember, false);
+            alert('동의서가 삭제되었습니다.');
+        } catch (e) {
+            alert(`삭제 오류: ${e.message || e}`);
+        }
+    };
+
+    async function loadAllData() {
+        try {
+            const [mRes, cRes] = await Promise.all([
+                fetch(`/api/sejong/members?t=${Date.now()}`, { cache: 'no-store' }),
+                fetch(`/api/sejong/consents?summary=true&t=${Date.now()}`, { cache: 'no-store' }),
+            ]);
+            const members = await mRes.json();
+            const consentJson = await cRes.json();
+
+            allMembers = (Array.isArray(members) ? members : [])
+                .filter(m => m && m.name && !['trash', 'delete', 'deleted'].includes(String(m.status || '').toLowerCase()))
+                .sort((a, b) => String(b.registeredDate || '').localeCompare(String(a.registeredDate || '')) || String(b.id).localeCompare(String(a.id)));
+
+            consentMap = new Map();
+            const list = Array.isArray(consentJson?.consents) ? consentJson.consents : [];
+            list.forEach(c => {
+                if (c?.memberId) consentMap.set(String(c.memberId), c);
+            });
+
+            updateKPIs();
+            renderMemberList();
+
+            const params = new URLSearchParams(window.location.search);
+            const targetId = params.get('memberId');
+            const isAuto = params.get('auto') === '1';
+            if (targetId) {
+                const found = allMembers.find(m => String(m.id) === String(targetId));
+                if (found) {
+                    await selectMember(found, isAuto);
+                }
+            }
+        } catch (e) {
+            console.error('loadAllData error:', e);
+            document.getElementById('memberListContainer').innerHTML =
+                '<div class="empty-state" style="color:#b91c1c;">데이터를 불러오지 못했습니다. 새로고침해 주세요.</div>';
+        }
+    }
+
+    window.reloadConsentData = loadAllData;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('memberSearchInput')?.addEventListener('input', renderMemberList);
+
+        document.querySelectorAll('#filterChips .filter-chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#filterChips .filter-chip').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.getAttribute('data-filter') || 'all';
+                renderMemberList();
+            });
+        });
+
+        const chkAll = document.getElementById('chkAll');
+        chkAll?.addEventListener('change', () => {
+            const checked = chkAll.checked;
+            document.querySelectorAll('.consent-item').forEach(el => {
+                el.checked = checked;
+            });
+        });
+
+        document.querySelectorAll('.consent-item').forEach(el => {
+            el.addEventListener('change', updateAllCheckboxState);
+        });
+
+        document.getElementById('fieldBirthDate')?.addEventListener('input', updateMinorVisibility);
+        document.getElementById('fieldName')?.addEventListener('input', (e) => {
+            document.getElementById('signNameDisplay').textContent = e.target.value.trim() || '-';
+        });
+
+        loadAllData();
+    });
+})();

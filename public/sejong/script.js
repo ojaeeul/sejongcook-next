@@ -1470,13 +1470,20 @@ async function performRegistration(data, formEl) {
         const json = await res.json();
 
         if (json.success) {
+            const newMemberId = json.data?.id ? String(json.data.id) : '';
+            const consentBtn = document.getElementById('btnOpenConsentAfterRegister');
+            if (consentBtn && newMemberId) {
+                consentBtn.href = `consent.html?memberId=${encodeURIComponent(newMemberId)}&auto=1`;
+            }
             const modal = document.getElementById('successModal');
             if (modal) {
                 modal.classList.remove('hidden');
                 modal.style.display = 'flex';
             } else {
                 alert("등록되었습니다.");
-                window.location.href = 'index.html';
+                window.location.href = newMemberId
+                    ? `consent.html?memberId=${encodeURIComponent(newMemberId)}&auto=1`
+                    : 'index.html';
             }
             const paperDate = formEl.querySelector('input[name="paper_date"]')?.value;
             const startDate = formEl.querySelector('input[name="start_date"]')?.value;

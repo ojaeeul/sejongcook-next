@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>개인정보·마케팅 동의서 - 세종요리</title>
+    <link rel="stylesheet" href="style.css?v=20261221-0">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        .consent-page-wrap {
+            padding: 20px 24px 60px;
+            max-width: 1460px;
+            margin: 0 auto;
+            color: #0f172a;
+        }
+        .consent-top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .consent-top-title h1 {
+            margin: 0;
+            font-size: 1.55rem;
+            font-weight: 900;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .consent-top-title p {
+            margin: 4px 0 0;
+            font-size: 0.88rem;
+            color: #475569;
+        }
+        .consent-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .kpi-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 14px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+        .kpi-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #64748b;
+        }
+        .kpi-value {
+            margin-top: 4px;
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: #0f172a;
+        }
+        .kpi-card.ok .kpi-value { color: #059669; }
+        .kpi-card.warn .kpi-value { color: #d97706; }
+        .kpi-card.blue .kpi-value { color: #2563eb; }
+        .kpi-card.purple .kpi-value { color: #7c3aed; }
+
+        .consent-layout {
+            display: grid;
+            grid-template-columns: 340px minmax(0, 1fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        /* Left archive pane */
+        .consent-list-panel {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 14px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            position: sticky;
+            top: 16px;
+            max-height: calc(100vh - 36px);
+            display: flex;
+            flex-direction: column;
+        }
+        .list-search {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 9px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            margin-bottom: 8px;
+            background: #f8fafc;
+            color: #0f172a;
+        }
+        .filter-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        .filter-chip {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #475569;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+        .filter-chip.active {
+            background: #1e293b;
+            color: #ffffff;
+            border-color: #1e293b;
+        }
+        .member-list-scroll {
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-right: 2px;
+        }
+        .member-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 11px;
+            cursor: pointer;
+            transition: all 0.12s ease;
+            background: #ffffff;
+        }
+        .member-item:hover {
+            border-color: #94a3b8;
+            background: #f8fafc;
+        }
+        .member-item.selected {
+            border-color: #2563eb;
+            background: #eff6ff;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+        }
+        .member-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .member-item-name {
+            font-weight: 800;
+            font-size: 0.94rem;
+            color: #0f172a;
+        }
+        .badge {
+            display: inline-block;
+            font-size: 0.68rem;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .badge-signed { background: #dcfce7; color: #166534; }
+        .badge-unsigned { background: #fef3c7; color: #92400e; }
+        .badge-face { background: #dbeafe; color: #1e40af; }
+        .badge-mkt { background: #f3e8ff; color: #6b21a8; }
+        .badge-minor { background: #ffe4e6; color: #be123c; }
+        .member-item-meta {
+            margin-top: 3px;
+            font-size: 0.76rem;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .member-item-badges {
+            margin-top: 5px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        /* Right document pane */
+        .consent-doc-panel {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            padding: 28px 32px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+        }
+        .auto-banner {
+            background: #ecfdf5;
+            border: 1px solid #6ee7b7;
+            color: #065f46;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+        .doc-header {
+            text-align: center;
+            border-bottom: 3px double #1e293b;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+        }
+        .doc-header .academy-sub {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #475569;
+            letter-spacing: 0.04em;
+        }
+        .doc-header h2 {
+            margin: 4px 0 6px;
+            font-size: 1.45rem;
+            font-weight: 900;
+            color: #0f172a;
+        }
+        .doc-header .doc-meta {
+            font-size: 0.78rem;
+            color: #64748b;
+        }
+
+        .status-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-size: 0.86rem;
+            font-weight: 700;
+        }
+        .status-strip.signed { background: #ecfdf5; border: 1px solid #86efac; color: #166534; }
+        .status-strip.unsigned { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 14px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+        }
+        .info-field {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .info-field.full { grid-column: 1 / -1; }
+        .info-field label {
+            font-size: 0.76rem;
+            font-weight: 800;
+            color: #475569;
+        }
+        .info-field input {
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            color: #0f172a;
+            background: #ffffff;
+            box-sizing: border-box;
+        }
+
+        .legal-notice-box {
+            background: #f0f9ff;
+            border-left: 4px solid #0284c7;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            color: #0c4a6e;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+
+        .all-agree-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 16px;
+            background: #1e293b;
+            color: #ffffff;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 0.96rem;
+            user-select: none;
+        }
+        .all-agree-box input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: #22c55e;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .clause-card {
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            background: #ffffff;
+        }
+        .clause-header {
+            padding: 10px 14px;
+            background: #f1f5f9;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .clause-header h3 {
+            margin: 0;
+            font-size: 0.93rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .clause-tag {
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .clause-tag.req { background: #fee2e2; color: #b91c1c; }
+        .clause-tag.opt { background: #e0e7ff; color: #3730a3; }
+        .clause-body {
+            padding: 11px 14px;
+            font-size: 0.81rem;
+            line-height: 1.6;
+            color: #334155;
+        }
+        .clause-body ul {
+            margin: 4px 0 6px;
+            padding-left: 18px;
+        }
+        .clause-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 6px 0;
+            font-size: 0.78rem;
+        }
+        .clause-body th, .clause-body td {
+            border: 1px solid #cbd5e1;
+            padding: 5px 8px;
+            text-align: center;
+        }
+        .clause-body th {
+            background: #f8fafc;
+            font-weight: 800;
+            color: #1e293b;
+        }
+        .clause-check {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            cursor: pointer;
+            font-size: 0.87rem;
+            font-weight: 700;
+            color: #0f172a;
+            user-select: none;
+        }
+        .clause-check input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #2563eb;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* Signature Pad */
+        .sign-section {
+            margin-top: 18px;
+            border: 2px solid #1e293b;
+            border-radius: 12px;
+            padding: 16px;
+            background: #fafafa;
+        }
+        .sign-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .sign-row h4 {
+            margin: 0;
+            font-size: 0.96rem;
+            font-weight: 900;
+            color: #0f172a;
+        }
+        .sign-pad-wrap {
+            position: relative;
+            background: #ffffff;
+            border: 2px dashed #64748b;
+            border-radius: 10px;
+            overflow: hidden;
+            touch-action: none;
+        }
+        .sign-pad-wrap canvas {
+            display: block;
+            width: 100%;
+            height: 160px;
+            cursor: crosshair;
+            touch-action: none;
+        }
+        .sign-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 0.95rem;
+            font-weight: 700;
+            pointer-events: none;
+        }
+        .saved-sign-img {
+            display: none;
+            max-width: 100%;
+            max-height: 160px;
+            margin: 0 auto;
+            padding: 8px;
+            background: #ffffff;
+        }
+        .minor-box {
+            display: none;
+            margin-top: 14px;
+            border: 2px solid #e11d48;
+            border-radius: 12px;
+            padding: 14px;
+            background: #fff1f2;
+        }
+        .doc-actions {
+            margin-top: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .btn-consent {
+            border: none;
+            border-radius: 10px;
+            padding: 12px 20px;
+            font-size: 0.94rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-consent-primary { background: #2563eb; color: #ffffff; flex: 1; min-width: 180px; }
+        .btn-consent-primary:hover { background: #1d4ed8; }
+        .btn-consent-print { background: #0f172a; color: #ffffff; }
+        .btn-consent-clear { background: #e2e8f0; color: #1e293b; padding: 6px 12px; font-size: 0.8rem; border-radius: 7px; }
+        .btn-consent-danger { background: #fee2e2; color: #b91c1c; }
+
+        .doc-footer-academy {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #cbd5e1;
+            font-size: 0.78rem;
+            color: #475569;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #64748b;
+        }
+
+        @media (max-width: 1024px) {
+            .consent-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .consent-layout { grid-template-columns: 1fr; }
+            .consent-list-panel { position: static; max-height: 360px; }
+            .consent-doc-panel { padding: 18px 16px; }
+        }
+        @media (max-width: 600px) {
+            .consent-page-wrap { padding: 14px 10px 50px; }
+            .consent-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .info-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Print / PDF Styles */
+        @media print {
+            body, html { background: #ffffff !important; }
+            .sidebar, .sidebar-overlay, .mobile-header, .consent-top-bar, .consent-kpi-grid,
+            .consent-list-panel, .auto-banner, .doc-actions, .no-print {
+                display: none !important;
+            }
+            .app-container, .main-content, .consent-page-wrap, .consent-layout {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+            }
+            .consent-doc-panel {
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+            }
+            .clause-card { break-inside: avoid; margin-bottom: 8px; }
+            .sign-section { break-inside: avoid; }
+            .info-field input { border: none !important; border-bottom: 1px solid #94a3b8 !important; border-radius: 0 !important; padding: 2px 4px !important; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Mobile Sidebar Overlay -->
+        <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand-logo">
+                <a href="/sejong/" class="logo-text" style="text-decoration:none; color:inherit; cursor:pointer;">세종요리</a>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="consent.html" id="navConsent" class="nav-item active" style="color: #fbbf24; font-weight: bold; background: rgba(251, 191, 36, 0.14);">✍️ 개인정보 동의서</a>
+                <a href="app.html" id="navMobileApp" class="nav-item" target="_blank" style="color: #4ade80; font-weight: bold; background: rgba(74, 222, 128, 0.1);">📱 모바일 앱 다운로드</a>
+                <a href="student/exam.html" id="navStudentLogin" class="nav-item" target="_blank" style="color: #3b82f6; font-weight: bold; background: rgba(59, 130, 246, 0.1);">🎓 학생용 모바일 시험 열기</a>
+
+                <div class="nav-category toggle-category active" onclick="toggleNavSub(this)">수강 관리</div>
+                <div class="nav-sub-menu show">
+                    <a href="register.html" id="navRegister" class="nav-item">수강생 등록</a>
+                    <a href="index.html" id="navIndex" class="nav-item">수강생 대장</a>
+                    <a href="phonebook.html" id="navPhoneBook" class="nav-item">전화번호부</a>
+                    <a href="sheet.html?v=1781735202" id="navSheet" class="nav-item">월간 출석부</a>
+                </div>
+                <div class="nav-category toggle-category active" onclick="toggleNavSub(this)">국가시험</div>
+                <div class="nav-sub-menu show">
+                    <a href="exam.html" id="navExam" class="nav-item">제과제빵시험</a>
+                    <a href="practical_exam.html" id="navPracticalExam" class="nav-item">조리시험</a>
+                </div>
+                <div class="nav-category toggle-category active" onclick="toggleNavSub(this)">수강료</div>
+                <div class="nav-sub-menu show">
+                    <a href="tuition.html?v=1780849479" class="nav-item">수강료 관리</a>
+                    <a href="ledger.html" class="nav-item">수강료 납부대장</a>
+                    <a href="paid_list.html" class="nav-item">납부완료 명단</a>
+                </div>
+                <div class="nav-category toggle-category active" onclick="toggleNavSub(this)">소통</div>
+                <div class="nav-sub-menu show">
+                    <a href="notice.html" class="nav-item">학원 공지</a>
+                    <a href="feed.html" class="nav-item">피드 관리</a>
+                    <a href="wagashi.html" class="nav-item">학원 홍보</a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" style="background: #f1f5f9; min-height: 100vh; overflow-y: auto;">
+            <!-- Mobile Header -->
+            <header class="mobile-header">
+                <button class="menu-toggle" onclick="toggleSidebar()">
+                    <span class="material-icons">menu</span>
+                </button>
+                <span class="mobile-logo">세종요리</span>
+            </header>
+
+            <div class="consent-page-wrap">
+                <div class="consent-top-bar">
+                    <div class="consent-top-title">
+                        <h1>✍️ 수강생 개인정보·생체정보·마케팅 동의서</h1>
+                        <p>수강생 등록 시 자동 연동 · 전자서명 보관 · A4 인쇄/PDF 출력 (개인정보 보호법 · 학원법 · 정보통신망법 준수)</p>
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <a href="register.html" class="btn-consent" style="background: #10b981; color: #fff; text-decoration: none; padding: 9px 14px; font-size: 0.85rem;">+ 수강생 등록</a>
+                        <button type="button" onclick="window.reloadConsentData()" class="btn-consent" style="background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; padding: 9px 14px; font-size: 0.85rem;">↻ 새로고침</button>
+                    </div>
+                </div>
+
+                <!-- KPI Summary -->
+                <div class="consent-kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">전체 수강생</div>
+                        <div class="kpi-value" id="kpiTotal">0</div>
+                    </div>
+                    <div class="kpi-card ok">
+                        <div class="kpi-label">서명 완료</div>
+                        <div class="kpi-value" id="kpiSigned">0</div>
+                    </div>
+                    <div class="kpi-card warn">
+                        <div class="kpi-label">미서명 (대기)</div>
+                        <div class="kpi-value" id="kpiUnsigned">0</div>
+                    </div>
+                    <div class="kpi-card blue">
+                        <div class="kpi-label">얼굴인식 동의</div>
+                        <div class="kpi-value" id="kpiFace">0</div>
+                    </div>
+                    <div class="kpi-card purple">
+                        <div class="kpi-label">마케팅·광고 동의</div>
+                        <div class="kpi-value" id="kpiMarketing">0</div>
+                    </div>
+                </div>
+
+                <div class="consent-layout">
+                    <!-- Left: Student Archive List -->
+                    <aside class="consent-list-panel">
+                        <input type="text" id="memberSearchInput" class="list-search" placeholder="이름 · 전화번호 · 과정 검색..." autocomplete="off">
+                        <div class="filter-chips" id="filterChips">
+                            <button type="button" class="filter-chip active" data-filter="all">전체</button>
+                            <button type="button" class="filter-chip" data-filter="unsigned">미서명</button>
+                            <button type="button" class="filter-chip" data-filter="signed">서명완료</button>
+                            <button type="button" class="filter-chip" data-filter="face">얼굴동의</button>
+                            <button type="button" class="filter-chip" data-filter="marketing">마케팅동의</button>
+                        </div>
+                        <div class="member-list-scroll" id="memberListContainer">
+                            <div class="empty-state" style="padding: 30px 10px;">불러오는 중...</div>
+                        </div>
+                    </aside>
+
+                    <!-- Right: Consent Form & Archive View -->
+                    <section class="consent-doc-panel">
+                        <div id="emptySelectionView" class="empty-state">
+                            <span class="material-icons" style="font-size: 48px; color: #94a3b8;">assignment_ind</span>
+                            <h3 style="margin: 10px 0 6px; color: #334155;">왼쪽 목록에서 수강생을 선택해 주세요</h3>
+                            <p style="font-size: 0.88rem; margin: 0;">신규 수강생 등록 완료 직후에는 자동으로 해당 수강생의 동의서가 열립니다.</p>
+                        </div>
+
+                        <div id="consentFormWrap" style="display: none;">
+                            <div id="autoLoadedBanner" class="auto-banner">
+                                <span class="material-icons" style="font-size: 20px;">check_circle</span>
+                                <span>방금 등록된 수강생 정보를 자동으로 불러왔습니다. 동의 항목을 확인하고 전자서명을 받아 저장해 주세요.</span>
+                            </div>
+
+                            <div class="doc-header">
+                                <div class="academy-sub">세종요리제과기술학원 (김포 사우동)</div>
+                                <h2>개인정보 수집·이용, 생체정보 및 마케팅 활용 동의서</h2>
+                                <div class="doc-meta">문서 버전: <span id="docVersionText">2027-01-v1</span> · 등록번호: <span id="docMemberIdText">-</span></div>
+                            </div>
+
+                            <div id="signedStatusStrip" class="status-strip unsigned">
+                                <span id="signedStatusText">미서명 상태 (작성 및 전자서명 대기)</span>
+                                <span id="signedTimestampText"></span>
+                            </div>
+
+                            <!-- Auto-filled Student Personal Info -->
+                            <div class="info-grid">
+                                <div class="info-field">
+                                    <label>성명 (자동 수집)</label>
+                                    <input type="text" id="fieldName" placeholder="수강생 성명">
+                                </div>
+                                <div class="info-field">
+                                    <label>생년월일 (주민번호 뒷자리 비저장)</label>
+                                    <input type="text" id="fieldBirthDate" placeholder="예: 1995-03-12">
+                                </div>
+                                <div class="info-field">
+                                    <label>연락처 (본인)</label>
+                                    <input type="text" id="fieldPhone" placeholder="010-0000-0000">
+                                </div>
+                                <div class="info-field">
+                                    <label>보호자 연락처 (해당 시)</label>
+                                    <input type="text" id="fieldGuardianPhone" placeholder="010-0000-0000">
+                                </div>
+                                <div class="info-field full">
+                                    <label>주소</label>
+                                    <input type="text" id="fieldAddress" placeholder="도로명/상세 주소">
+                                </div>
+                                <div class="info-field">
+                                    <label>수강 과정</label>
+                                    <input type="text" id="fieldCourse" placeholder="수강 과정명">
+                                </div>
+                                <div class="info-field">
+                                    <label>등록일 · 얼굴인식 상태</label>
+                                    <div style="display: flex; gap: 8px; align-items: center;">
+                                        <input type="text" id="fieldRegisteredDate" style="flex: 1;" placeholder="YYYY-MM-DD">
+                                        <span id="fieldFaceBadge" class="badge badge-unsigned">얼굴 미등록</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="legal-notice-box no-print">
+                                <strong>⚖️ 법적 준수 안내:</strong>
+                                「개인정보 보호법」 제22조 제5항 및 제23조에 따라 <strong>마케팅·광고성 정보 수신 동의</strong>와 <strong>얼굴(생체정보) 수집·이용 동의</strong>는 반드시 <strong>(선택) 별도 동의</strong>로 운영해야 과태료 등 법적 분쟁이 발생하지 않습니다.
+                                선택 항목을 동의하지 않으셔도 수강 등록 및 번호 출석 이용에 전혀 불이익이 없습니다.
+                            </div>
+
+                            <!-- Master All-Agree Checkbox -->
+                            <label class="all-agree-box" for="chkAll">
+                                <input type="checkbox" id="chkAll">
+                                <span>아래 이용안내 및 마케팅 활용·광고 수신에 모두 동의합니다. (전체 동의)</span>
+                            </label>
+
+                            <!-- Clause 1: Privacy Required -->
+                            <div class="clause-card">
+                                <div class="clause-header">
+                                    <h3>1. 개인정보 수집 및 이용 안내</h3>
+                                    <span class="clause-tag req">필수</span>
+                                </div>
+                                <div class="clause-body">
+                                    <ul>
+                                        <li><strong>수집 항목:</strong> 성명, 생년월일(성별 구분 포함), 주소, 연락처(본인·보호자·자택), 수강과정 및 시간표, 출결 기록, 수강료 결제·반환 기록, (학생·미성년자 해당 시) 학교명·학년·법정대리인 정보</li>
+                                        <li><strong>수집·이용 목적:</strong> 수강 등록 및 학사·출결 관리, 수강료 정산·환불 처리, 국가기술자격시험 일정 안내, 민원·분쟁 처리</li>
+                                        <li><strong>보유·이용 기간:</strong> 수강 종료 후 <strong>1년</strong> (단, 관계 법령 보존 의무: 계약·수강료 결제·세무 증빙 <strong>5년</strong> / 소비자 불만·분쟁 처리 <strong>3년</strong> — 「전자상거래법」 제6조·「국세기본법」)</li>
+                                        <li><strong>제3자 제공 제한:</strong> 법령상 근거 또는 별도 동의 없이 제3자에게 제공하지 않습니다.</li>
+                                        <li><strong>파기 방법:</strong> 전자 파일은 복구 불가능한 방법으로 영구 삭제, 종이 문서는 분쇄·소각 파기</li>
+                                        <li><strong>동의 거부권:</strong> 동의를 거부할 권리가 있으나, 거부 시 수강 등록 및 학사 관리 서비스 이용이 제한됩니다.</li>
+                                    </ul>
+                                </div>
+                                <label class="clause-check" for="chkPrivacy">
+                                    <input type="checkbox" id="chkPrivacy" class="consent-item">
+                                    <span>위의 ‘개인정보 수집 및 이용안내’에 동의합니다. (필수)</span>
+                                </label>
+                            </div>
+
+                            <!-- Clause 2: Academy Rules, Refund, Safety, CCTV -->
+                            <div class="clause-card">
+                                <div class="clause-header">
+                                    <h3>2. 학원 운영규정 · 수강료 반환기준 · 위생/안전수칙 · CCTV 안내</h3>
+                                    <span class="clause-tag req">필수</span>
+                                </div>
+                                <div class="clause-body">
+                                    <strong>① 수강료 반환기준 (「학원법 시행령」 별표 4)</strong>
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>교습 시작 전</th>
+                                                <th>총 교습시간 1/3 경과 전</th>
+                                                <th>총 교습시간 1/2 경과 전</th>
+                                                <th>총 교습시간 1/2 경과 후</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>기 납부액 <strong>전액 반환</strong></td>
+                                                <td>기 납부액의 <strong>2/3 반환</strong></td>
+                                                <td>기 납부액의 <strong>1/2 반환</strong></td>
+                                                <td><strong>반환하지 않음</strong></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <ul>
+                                        <li><strong>② 조리·제과제빵 실습 위생·안전수칙:</strong> 화기(가스레인지·오븐·튀김기), 칼·조리도구 사용 시 강사 지도를 준수해야 하며, 본인의 고의·중과실로 인한 기물 파손 및 안전사고에 유의합니다. 식품 알레르기·지병이 있는 경우 반드시 사전 고지해 주세요.</li>
+                                        <li><strong>③ 영상정보처리기기(CCTV) 설치·운영 안내 (「개인정보 보호법」 제25조):</strong> 시설안전·화재예방·도난방지·안전사고 확인 목적으로 출입구·복도·공용 실습 공간에 설치·운영되며, 녹화 영상은 <strong>30일 이내 자동 삭제</strong>됩니다. (관리책임자: 대표 오재을)</li>
+                                    </ul>
+                                </div>
+                                <label class="clause-check" for="chkPolicy">
+                                    <input type="checkbox" id="chkPolicy" class="consent-item">
+                                    <span>위의 수강료 반환기준·실습 안전수칙·CCTV 안내를 확인하고 이에 동의합니다. (필수)</span>
+                                </label>
+                            </div>
+
+                            <!-- Clause 3: Biometric Face Data (Separate Consent per PIPA Art. 23) -->
+                            <div class="clause-card">
+                                <div class="clause-header">
+                                    <h3>3. 생체정보(얼굴/안면) 수집 및 이용 별도 동의</h3>
+                                    <span class="clause-tag opt">선택 · 민감정보</span>
+                                </div>
+                                <div class="clause-body">
+                                    <ul>
+                                        <li><strong>수집 항목:</strong> 안면 특징값(암호화된 수치 벡터 데이터 — 1024차원). 별도 사진 촬영 시 본인 확인 및 출결 키오스크 연동 용도로만 사용됩니다.</li>
+                                        <li><strong>수집·이용 목적:</strong> 출석 키오스크 <strong>얼굴인식 자동 출결 확인</strong> 및 대리 출석 방지</li>
+                                        <li><strong>보유·이용 기간:</strong> 수강 종료·퇴원 또는 <strong>동의 철회 시 지체 없이 영구 파기</strong></li>
+                                        <li><strong>동의 거부권:</strong> 동의를 거부하셔도 불이익이 없으며, <strong>휴대폰 뒷번호(4자리) 출석</strong>으로 정상 이용하실 수 있습니다.</li>
+                                    </ul>
+                                </div>
+                                <label class="clause-check" for="chkFace">
+                                    <input type="checkbox" id="chkFace" class="consent-item">
+                                    <span>생체정보(얼굴/안면) 수집 및 출결 이용에 동의합니다. (선택)</span>
+                                </label>
+                            </div>
+
+                            <!-- Clause 4: Marketing & Advertising Opt-in -->
+                            <div class="clause-card">
+                                <div class="clause-header">
+                                    <h3>4. 마케팅 활용 및 광고성 정보 수신 동의</h3>
+                                    <span class="clause-tag opt">선택</span>
+                                </div>
+                                <div class="clause-body">
+                                    <ul>
+                                        <li><strong>수집·이용 항목:</strong> 성명, 휴대폰 번호, 관심·수강 과정</li>
+                                        <li><strong>이용 목적:</strong> 신규 개강 과정, 원데이 클래스, 자격증 특강·시험 일정, 설명회, 이벤트 및 할인 혜택 안내</li>
+                                        <li><strong>전송 매체:</strong> 문자(SMS/LMS), 카카오톡, 전화 안내 (※ 「정보통신망법」 제50조에 따라 <strong>오후 9시 ~ 익일 오전 8시 야간 광고 전송은 제한</strong>됩니다.)</li>
+                                        <li><strong>보유·이용 기간:</strong> 동의일로부터 <strong>2년</strong> (2년마다 수신동의 여부 재확인, 수신 거부·철회 시 즉시 중단)</li>
+                                        <li><strong>수신 거부·철회:</strong> 학원 전화(031-986-1933) 또는 문자 수신거부를 통해 언제든 무료로 철회할 수 있으며, 미동의 시에도 수강에는 전혀 불이익이 없습니다.</li>
+                                    </ul>
+                                </div>
+                                <label class="clause-check" for="chkMarketing">
+                                    <input type="checkbox" id="chkMarketing" class="consent-item">
+                                    <span>마케팅 활용 동의 및 광고 수신 동의합니다. (선택)</span>
+                                </label>
+                            </div>
+
+                            <!-- Clause 5: Portrait & Class Photo -->
+                            <div class="clause-card">
+                                <div class="clause-header">
+                                    <h3>5. 초상권 및 실습 작품 사진·영상 촬영·홍보 활용 동의</h3>
+                                    <span class="clause-tag opt">선택</span>
+                                </div>
+                                <div class="clause-body">
+                                    <ul>
+                                        <li><strong>촬영·활용 대상:</strong> 수업·실습 현장 모습 및 완성 작품 사진·영상</li>
+                                        <li><strong>활용 채널:</strong> 학원 공식 홈페이지, 네이버 블로그/플레이스, 인스타그램, 교육 홍보물 등</li>
+                                        <li><strong>보유 기간 및 권리:</strong> 동의 철회 요청 시 지체 없이 삭제·비공개 처리하며, 미동의 시 얼굴 모자이크 처리 또는 촬영에서 제외됩니다.</li>
+                                    </ul>
+                                </div>
+                                <label class="clause-check" for="chkPortrait">
+                                    <input type="checkbox" id="chkPortrait" class="consent-item">
+                                    <span>수업·실습 사진/영상 촬영 및 초상권 홍보 활용에 동의합니다. (선택)</span>
+                                </label>
+                            </div>
+
+                            <!-- Minor (Under 14) Guardian Consent Section -->
+                            <div id="minorGuardianBox" class="minor-box">
+                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                                    <strong style="color: #be123c; font-size: 0.94rem;">👨‍👩‍👧 만 14세 미만 아동 · 법정대리인(보호자) 필수 동의</strong>
+                                    <span class="clause-tag req">자동 감지됨</span>
+                                </div>
+                                <p style="font-size: 0.8rem; color: #881337; margin: 0 0 10px;">
+                                    「개인정보 보호법」 제22조의2에 따라 만 14세 미만 수강생은 법정대리인(부모 등)의 동의와 서명이 필요합니다.
+                                </p>
+                                <div class="info-grid" style="margin-bottom: 10px; background: #ffffff; border-color: #fda4af;">
+                                    <div class="info-field">
+                                        <label>법정대리인(보호자) 성명</label>
+                                        <input type="text" id="fieldGuardianName" placeholder="보호자 성명">
+                                    </div>
+                                    <div class="info-field">
+                                        <label>수강생과의 관계</label>
+                                        <input type="text" id="fieldGuardianRelation" placeholder="예: 부, 모, 법정후견인">
+                                    </div>
+                                </div>
+                                <label class="clause-check" for="chkMinorGuardian" style="border: 1px solid #fda4af; border-radius: 8px; margin-bottom: 10px; background: #ffffff;">
+                                    <input type="checkbox" id="chkMinorGuardian">
+                                    <span>본인은 법정대리인으로서 위 만 14세 미만 수강생의 개인정보 수집·이용에 동의합니다. (필수)</span>
+                                </label>
+                                <div class="sign-row">
+                                    <h4 style="font-size: 0.88rem; color: #881337;">법정대리인(보호자) 서명</h4>
+                                    <button type="button" class="btn-consent btn-consent-clear no-print" onclick="window.clearGuardianSign()">서명 지우기</button>
+                                </div>
+                                <div class="sign-pad-wrap" style="border-color: #fb7185;">
+                                    <canvas id="guardianSignCanvas" width="600" height="140"></canvas>
+                                    <img id="guardianSavedSignImg" class="saved-sign-img" alt="보호자 서명 이미지">
+                                    <div id="guardianSignPlaceholder" class="sign-placeholder">보호자께서 여기에 서명해 주세요</div>
+                                </div>
+                            </div>
+
+                            <!-- Student Signature Pad -->
+                            <div class="sign-section">
+                                <div class="sign-row">
+                                    <h4>✍️ 수강생 본인 확인 및 전자서명</h4>
+                                    <div class="no-print" style="display: flex; gap: 6px;">
+                                        <button type="button" id="btnRedrawSign" class="btn-consent btn-consent-clear" style="display: none;" onclick="window.enableResign()">다시 서명하기</button>
+                                        <button type="button" id="btnClearSign" class="btn-consent btn-consent-clear" onclick="window.clearStudentSign()">서명 지우기</button>
+                                    </div>
+                                </div>
+                                <p style="margin: 0 0 10px; font-size: 0.82rem; color: #475569;">
+                                    본인은 위 내용을 충분히 읽고 이해하였으며, 자의로 각 항목의 동의 여부를 선택하고 서명합니다.
+                                </p>
+                                <div class="sign-pad-wrap">
+                                    <canvas id="studentSignCanvas" width="760" height="160"></canvas>
+                                    <img id="studentSavedSignImg" class="saved-sign-img" alt="수강생 서명 이미지">
+                                    <div id="studentSignPlaceholder" class="sign-placeholder">마우스 · 손가락 · 터치펜으로 여기에 서명해 주세요</div>
+                                </div>
+                                <div style="margin-top: 8px; display: flex; justify-content: space-between; font-size: 0.8rem; color: #475569;">
+                                    <span>동의 일자: <strong id="signDateDisplay">-</strong></span>
+                                    <span>성명: <strong id="signNameDisplay">-</strong> (서명)</span>
+                                </div>
+                            </div>
+
+                            <div class="doc-actions no-print">
+                                <button type="button" id="btnSaveConsent" class="btn-consent btn-consent-primary" onclick="window.saveCurrentConsent()">
+                                    <span class="material-icons" style="font-size: 19px;">save</span> 동의서 저장 및 보관
+                                </button>
+                                <button type="button" class="btn-consent btn-consent-print" onclick="window.print()">
+                                    <span class="material-icons" style="font-size: 19px;">print</span> 인쇄 / PDF 저장
+                                </button>
+                                <button type="button" id="btnDeleteConsent" class="btn-consent btn-consent-danger" style="display: none;" onclick="window.deleteCurrentConsent()">
+                                    <span class="material-icons" style="font-size: 19px;">delete_outline</span> 삭제
+                                </button>
+                            </div>
+
+                            <div class="doc-footer-academy">
+                                <strong>세종요리제과기술학원</strong> · 경기도 김포시 사우중로 (사우동) · TEL. 031-986-1933<br>
+                                개인정보 보호책임자: 대표 오재을 · 이메일: sejongcooking@naver.com (열람·정정·삭제·수신거부 요청 창구)
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            if (sidebar) sidebar.classList.toggle('active');
+            if (overlay) overlay.classList.toggle('active');
+        }
+        function toggleNavSub(el) {
+            el.classList.toggle('active');
+            const next = el.nextElementSibling;
+            if (next && next.classList.contains('nav-sub-menu')) {
+                next.classList.toggle('show');
+            }
+        }
+    </script>
+    <script src="consent.js?v=20270102-1"></script>
+</body>
+
+</html>

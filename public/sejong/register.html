@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://npmcdn.com/flatpickr/dist/l10n/ko.js"></script>
 
-    <script src="script.js?v=20261221-0" defer></script>
+    <script src="script.js?v=20270102-consent" defer></script>
     <script src="questions_data.js?v=20261221-0" defer></script>
     <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 </head>
@@ -38,6 +38,7 @@
             </div>
 
             <nav class="sidebar-nav">
+                <a href="consent.html" id="navConsent" class="nav-item" style="color: #fbbf24; font-weight: bold; background: rgba(251, 191, 36, 0.14);">✍️ 개인정보 동의서</a>
                 <a href="app.html" id="navMobileApp" class="nav-item" target="_blank" style="color: #4ade80; font-weight: bold; background: rgba(74, 222, 128, 0.1);">📱 모바일 앱 다운로드</a>
                 <a href="student/exam.html" id="navStudentLogin" class="nav-item" target="_blank" style="color: #3b82f6; font-weight: bold; background: rgba(59, 130, 246, 0.1);">🎓 학생용 모바일 시험 열기</a>
                 
@@ -1162,9 +1163,14 @@
     <div id="successModal" class="modal-overlay hidden">
         <div class="modal-content text-center max-w-400">
             <h3 class="mt-0 text-success">✅ 등록 완료</h3>
-            <p>수강생 등록이 완료되었습니다.</p>
-            <div class="mt-20 flex-group">
-                <button type="button" onclick="location.href='index.html'" class="btn-primary flex-1">목록으로 이동</button>
+            <p>수강생 등록이 완료되었습니다.<br><span style="font-size:0.85rem;color:#64748b;">동의서 작성 시 성명·생년월일·주소·연락처가 자동 입력됩니다.</span></p>
+            <div style="margin-top: 16px;">
+                <a id="btnOpenConsentAfterRegister" href="consent.html" class="btn-primary" style="display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;background:#2563eb;padding:12px;border-radius:8px;font-weight:800;color:#fff;width:100%;box-sizing:border-box;">
+                    ✍️ 동의서 바로 작성하기
+                </a>
+            </div>
+            <div class="mt-20 flex-group" style="margin-top: 10px;">
+                <button type="button" onclick="location.href='index.html'" class="btn-secondary flex-1">목록으로 이동</button>
                 <button type="button" onclick="document.getElementById('successModal').classList.add('hidden'); document.getElementById('successModal').style.display='none';"
                     class="btn-secondary flex-1">
                     계속 등록하기
