@@ -775,42 +775,13 @@
         }
     }
 
-    window.openConsentUnlockModal = async () => {
-        if (isArchiveUnlocked && !isSignMode) {
-            if (!confirm('동의서 보관함을 다시 잠그고 태블릿 서명 모드로 돌아갈까요?')) return;
-            await fetch('/api/sejong/calendar-lock', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'lock' }),
-            });
-            isArchiveUnlocked = false;
-            consentMap = new Map();
-            updateLockButton();
-            updateKPIs();
-            renderMemberList();
-            window.switchToSignMode();
-            return;
-        }
-        if (isArchiveUnlocked && isSignMode) {
-            applyViewMode('admin');
-            await loadAllData(true);
-            return;
-        }
-        const modal = document.getElementById('consentUnlockModal');
-        const input = document.getElementById('consentLockPassword');
-        const err = document.getElementById('consentLockError');
-        if (err) err.style.display = 'none';
-        if (input) {
-            input.value = '';
-            input.style.webkitTextSecurity = 'disc';
-        }
-        const iconEl = document.getElementById('iconToggleLockPw');
-        if (iconEl) iconEl.textContent = 'visibility';
-        if (modal) {
-            modal.style.display = 'flex';
-            setTimeout(() => input?.focus(), 50);
-        }
+    window.openConsentArchive = async () => {
+        isArchiveUnlocked = true;
+        applyViewMode('admin');
+        await loadAllData(true);
     };
+
+    window.openConsentUnlockModal = window.openConsentArchive;
 
     window.closeConsentUnlockModal = () => {
         const modal = document.getElementById('consentUnlockModal');
@@ -900,9 +871,9 @@
             const isAuto = params.get('auto') === '1';
             const modeParam = params.get('mode');
 
-            if (modeParam === 'admin' && isArchiveUnlocked) {
+            if (modeParam === 'admin') {
                 applyViewMode('admin');
-            } else if (stayInAdmin && isArchiveUnlocked) {
+            } else if (stayInAdmin) {
                 applyViewMode('admin');
             } else {
                 // Default to privacy tablet sign mode (never expose other students' info)
@@ -913,7 +884,7 @@
                 const found = allMembers.find(m => String(m.id) === String(targetId));
                 if (found) {
                     await selectMember(found, isAuto);
-                    applyViewMode(stayInAdmin && isArchiveUnlocked ? 'admin' : 'sign');
+                    applyViewMode(stayInAdmin ? 'admin' : 'sign');
                 }
             }
         } catch (e) {

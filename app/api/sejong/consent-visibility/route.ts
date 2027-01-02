@@ -1,7 +1,6 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/sejongDataHandler';
-import { calendarLockedResponse, isCalendarUnlocked } from '@/lib/calendarLock';
 
 const KEY = 'kiosk_consent_visible';
 
@@ -25,10 +24,6 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
     try {
-        const unlocked = await isCalendarUnlocked(req);
-        if (!unlocked) {
-            return calendarLockedResponse();
-        }
         const body = (await req.json()) as { visible?: boolean };
         const visible = Boolean(body.visible);
         const { error } = await supabase
