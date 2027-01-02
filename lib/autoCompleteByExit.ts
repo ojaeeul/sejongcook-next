@@ -56,12 +56,24 @@ function extractLatestCompletedDate(notes: string): string | null {
     return dates[dates.length - 1] || null;
 }
 
+function getNextMonthLabel(dateStr: string): string {
+    const [yStr, mStr] = dateStr.split('-');
+    let y = Number(yStr);
+    let m = Number(mStr) + 1;
+    if (m > 12) {
+        y += 1;
+        m = 1;
+    }
+    return `${y}-${String(m).padStart(2, '0')}`;
+}
+
 export interface AutoCompleteSingleResult {
     completed: boolean;
     memberId: string;
     memberName?: string;
     completedDate?: string;
-    reason?: 'future_date' | 'not_found' | 'already_inactive' | 'already_processed_exit' | 'partial_course' | 'updated';
+    scheduledMonth?: string;
+    reason?: 'future_date' | 'waiting_next_month' | 'not_found' | 'already_inactive' | 'already_processed_exit' | 'partial_course' | 'updated';
 }
 
 export interface AutoCompleteBatchResult {
@@ -73,9 +85,14 @@ export interface AutoCompleteBatchResult {
 }
 
 /**
- * Checks whether a single member has a due 종료출석 (`]`) marker (date <= today KST)
- * and, if eligible, changes their status to `completed` and appends `[수료일: YYYY-MM-DD]`
- * to notes so they automatically move into 수료생 보관함.
+ * Checks whether a single member has a 종료출석 (`]`) marker whose MONTH has ended
+ * (todayYM > exitYM in KST).
+ *
+ * Example:
+ * - 종료출석 on 2027-01-15:
+ *   - 2027-01-15 ~ 2027-01-31 -> stays active in monthly sheet, ledger, tuition, member list
+ *   - 2027-02-01 onwards      -> status becomes `completed`, `[수료일: 2027-01-15]` appended,
+ *                                moved to 수료생 보관함 (all attendance/payment records preserved)
  */
 export async function completeMemberIfExitDue(
     memberId: string,
@@ -83,10 +100,27 @@ export async function completeMemberIfExitDue(
     exitCourse?: string | null
 ): Promise<AutoCompleteSingleResult> {
     const todayKST = getTodayKST();
+    const todayYM = todayKST.slice(0, 7);
     const normalizedDate = String(exitDate || '').split('T')[0];
 
     if (!normalizedDate || normalizedDate > todayKST) {
-        return { completed: false, memberId, reason: 'future_date' };
+        return {
+            completed: false,
+            memberId,
+            scheduledMonth: normalizedDate ? getNextMonthLabel(normalizedDate) : undefined,
+            reason: 'future_date',
+        };
+    }
+
+    const exitYM = normalizedDate.slice(0, 7);
+    if (todayYM <= exitYM) {
+        return {
+            completed: false,
+            memberId,
+            completedDate: normalizedDate,
+            scheduledMonth: getNextMonthLabel(normalizedDate),
+            reason: 'waiting_next_month',
+        };
     }
 
     const { data: member, error: memberErr } = await supabase
@@ -131,6 +165,7 @@ export async function completeMemberIfExitDue(
 
         const relevantExitRows = (memberExitRows || []).filter((r) => {
             const d = String(r.date || '').split('T')[0];
+            if (!d || d.slice(0, 7) >= todayYM) return false; // only courses whose exit month has ended
             return !latestCompletedDate || d > latestCompletedDate;
         });
 
@@ -177,16 +212,19 @@ export async function completeMemberIfExitDue(
 
 /**
  * Batch runner invoked by daily Cron: graduates every active member who has
- * a 종료출석 (`]`) marker with date <= today (KST).
+ * a 종료출석 (`]`) marker from a PREVIOUS month (exitYM < todayYM in KST),
+ * keeping their full exit month visible across all ledgers until the 1st of the next month.
  */
 export async function runAutoCompleteByExit(): Promise<AutoCompleteBatchResult> {
     const todayKST = getTodayKST();
+    const todayYM = todayKST.slice(0, 7);
+    const firstOfThisMonth = `${todayYM}-01`;
 
     const { data: exitRows, error } = await supabase
         .from('attendance')
         .select('memberId,date,course,status')
         .in('status', [...EXIT_ATTENDANCE_STATUSES])
-        .lte('date', todayKST)
+        .lt('date', firstOfThisMonth)
         .order('date', { ascending: true });
 
     if (error) throw error;

@@ -17,7 +17,7 @@
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <script src="auto_calendar.js?v=20270102-2"></script>
-    <script src="shared_calc.js?v=20270102-1"></script>
+    <script src="shared_calc.js?v=20270102-2"></script>
     <script src="script.js?v=20261221-0" defer></script>
     <style>
         .sheet-container {
@@ -1993,13 +1993,12 @@
                 const res = await fetch(url);
                 if (!res.ok) throw new Error('Members fetch failed: ' + res.status);
                 const rawMembers = await res.json();
-                membersData = Array.isArray(rawMembers) ? rawMembers.filter(m => !['delete', 'trash', 'hold', 'completed'].includes(m.status)) : [];
-
-                // Sort
-                membersData.sort((a, b) => {
+                window.allRawMembers = Array.isArray(rawMembers) ? rawMembers.slice() : [];
+                window.allRawMembers.sort((a, b) => {
                     if (a.course !== b.course) return (a.course || '').localeCompare(b.course || '');
-                    return a.name.localeCompare(b.name);
+                    return (a.name || '').localeCompare(b.name || '');
                 });
+                membersData = window.allRawMembers.filter(m => !['delete', 'trash', 'hold', 'completed'].includes(m.status));
             } catch (e) {
                 if (retries > 0) {
                     await new Promise(r => setTimeout(r, 500));
@@ -2285,8 +2284,12 @@
                 thead.appendChild(trHead);
 
                 // 1. Explode Data into Course Row Instances
+                // Keep completed (`수료`) students visible in their completion month and earlier months
+                const monthMembers = Array.isArray(window.allRawMembers) && typeof window.shouldShowMemberInMonth === 'function'
+                    ? window.allRawMembers.filter(m => window.shouldShowMemberInMonth(m, currentYear, currentMonth))
+                    : membersData;
                 let allCourseRows = [];
-                membersData.forEach(m => {
+                monthMembers.forEach(m => {
                         let courses = (m.course || '').split(',').map(c => c.trim()).filter(c => c !== '');
                         const hasJeggwa = courses.some(c => c.includes('제과') && !c.includes('제과제빵'));
                         const hasJeppang = courses.some(c => c.includes('제빵') && !c.includes('제과제빵'));
@@ -3264,6 +3267,7 @@
             window.isSavingAttendance = true;
             
             let autoCompletedNames = [];
+            let waitingNextMonthInfo = [];
             while (saveQueue.length > 0) {
                 const req = saveQueue.shift();
                 try {
@@ -3274,8 +3278,12 @@
                     });
                     if (saveRes.ok) {
                         const saveJson = await saveRes.json().catch(() => null);
-                        if (saveJson && saveJson.autoCompleted && saveJson.autoCompleted.completed) {
-                            autoCompletedNames.push(saveJson.autoCompleted.memberName || String(req.memberId));
+                        if (saveJson && saveJson.autoCompleted) {
+                            if (saveJson.autoCompleted.completed) {
+                                autoCompletedNames.push(saveJson.autoCompleted.memberName || String(req.memberId));
+                            } else if (saveJson.autoCompleted.reason === 'waiting_next_month') {
+                                waitingNextMonthInfo.push(saveJson.autoCompleted.scheduledMonth || '다음 달');
+                            }
                         }
                     }
                     localStorage.setItem('sejong_attendance_sync', Date.now().toString());
@@ -3287,10 +3295,13 @@
             window.isSavingAttendance = false;
             if (autoCompletedNames.length > 0) {
                 const uniq = [...new Set(autoCompletedNames)];
-                alert(`종료출석 날짜가 되어 '${uniq.join(', ')}' 수강생을 자동으로 '수료' 처리하고 수료생 보관함으로 이동했습니다.`);
+                alert(`종료출석 달이 지나 '${uniq.join(', ')}' 수강생을 자동으로 '수료' 처리하고 수료생 보관함으로 이동했습니다.\n(기존 출석·납부 기록은 법적 보관을 위해 그대로 유지됩니다.)`);
                 if (typeof fetchMembers === 'function') {
                     await fetchMembers();
                 }
+            } else if (waitingNextMonthInfo.length > 0) {
+                const uniqMonths = [...new Set(waitingNextMonthInfo)];
+                alert(`종료출석(])이 기록되었습니다.\n이번 달 말일까지 월간 출석부·수강료 납부대장·수강생 대장에 그대로 유지되며, ${uniqMonths.join(', ')}-01부터 자동으로 '수료' 처리되어 수료생 보관함으로 이동합니다.\n(기존 출석·납부 기록은 그대로 보관됩니다.)`);
             }
             // Force re-fetch to ensure sync with server, but debounce it by 1 second to allow rapid clicking
             if (renderSheetTimeout) clearTimeout(renderSheetTimeout);

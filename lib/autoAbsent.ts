@@ -44,6 +44,16 @@ interface MemberRow {
     status?: string | null;
     course?: string | null;
     registeredDate?: string | null;
+    notes?: string | null;
+}
+
+const EXIT_STATUSES = [']', 'exit', '종료출석', '마감출석'];
+
+function extractLatestCompletedDate(notes?: string | null): string | null {
+    if (!notes) return null;
+    const matches = Array.from(String(notes).matchAll(/\[수료일:\s*(\d{4}-\d{2}-\d{2})\]/g));
+    if (matches.length === 0) return null;
+    return matches.map((m) => m[1]).sort().pop() || null;
 }
 
 export const AUTO_ABSENT_CUTOFF_HOUR_KST = 22;
@@ -78,7 +88,7 @@ export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<Au
     const [timetableRes, holidaysRes, membersRes] = await Promise.all([
         supabase.from('settings').select('value').eq('key', 'timetable').maybeSingle(),
         supabase.from('settings').select('value').eq('key', 'holidays').maybeSingle(),
-        supabase.from('members').select('id,status,course,registeredDate'),
+        supabase.from('members').select('id,status,course,registeredDate,notes'),
     ]);
 
     const timetableData = (timetableRes.data?.value || {}) as Record<string, number[]>;
@@ -192,6 +202,39 @@ export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<Au
         }
     }
 
+    // Fetch 종료출석 (`]`) markers so students do NOT receive auto-absent marks
+    // between their exit date and the end of that month (before next-month auto-graduation).
+    const { data: exitRows } = await supabase
+        .from('attendance')
+        .select('memberId,date,course,status')
+        .in('status', EXIT_STATUSES);
+
+    const lastCompletedByMember = new Map<string, string>();
+    for (const m of activeMembers) {
+        const lcd = extractLatestCompletedDate(m.notes);
+        if (lcd) lastCompletedByMember.set(String(m.id), lcd);
+    }
+
+    const earliestExitGlobal = new Map<string, string>();
+    const earliestExitByCourse = new Map<string, string>();
+    for (const r of (exitRows || []) as Array<{ memberId: string; date: string; course?: string | null }>) {
+        const mid = String(r.memberId || '').trim();
+        const d = String(r.date || '').split('T')[0];
+        if (!mid || !d) continue;
+        const prevCompleted = lastCompletedByMember.get(mid);
+        if (prevCompleted && d <= prevCompleted) continue; // ignore old exit markers before re-enrollment
+
+        if (!r.course || r.course === 'ALL') {
+            const prev = earliestExitGlobal.get(mid);
+            if (!prev || d < prev) earliestExitGlobal.set(mid, d);
+        } else {
+            const base = getCanonicalCourseBase(normalizeCourseName(r.course).replace(/\(.*\)$/, '').trim());
+            const key = `${mid}_${base}`;
+            const prev = earliestExitByCourse.get(key);
+            if (!prev || d < prev) earliestExitByCourse.set(key, d);
+        }
+    }
+
     const uniqueLogsMap = new Map<string, AttendanceLogInput>();
 
     for (const m of activeMembers) {
@@ -202,8 +245,11 @@ export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<Au
             .filter(Boolean);
         if (memberCourses.length === 0) continue;
 
+        const globalExitDate = earliestExitGlobal.get(String(m.id));
+
         for (const td of targetDates) {
             if (m.registeredDate && td.date < m.registeredDate) continue;
+            if (globalExitDate && td.date >= globalExitDate) continue;
 
             for (const rawCourseScope of memberCourses) {
                 // Skip individual courses marked finished/closed/changed in phonebook
@@ -211,6 +257,8 @@ export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<Au
                 const courseNameScope = normalizeCourseName(rawCourseScope);
                 const match = courseNameScope.match(/(.*?)\((.*?)\)/);
                 const cleanCourseName = getCanonicalCourseBase(match ? match[1] : courseNameScope);
+                const courseExitDate = earliestExitByCourse.get(`${m.id}_${cleanCourseName}`);
+                if (courseExitDate && td.date >= courseExitDate) continue;
 
                 let courseAllowedDays: number[] = [];
                 if (Array.isArray(timetableData[cleanCourseName])) {

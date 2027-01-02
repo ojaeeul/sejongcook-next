@@ -333,11 +333,12 @@ async function loadData() {
             fetch(getFetchUrl('timetable'))
         ]);
         const rawMembers = await mRes.json();
-        // Include active members + members with trashed courses ([삭제])
-        membersData = Array.isArray(rawMembers) ? rawMembers.filter(m => {
-            if (['delete', 'trash', 'hold', 'completed'].includes(m.status)) return false;
-            return true; // Keep all active members (some may have [삭제] courses)
-        }) : [];
+        // Keep all raw members so past months continue to show completed students (legal retention)
+        window.allRawMembers = Array.isArray(rawMembers) ? rawMembers.slice() : [];
+        membersData = window.allRawMembers.filter(m => {
+            if (['delete', 'trash', 'hold'].includes(m.status)) return false;
+            return true;
+        });
         paymentsData = await pRes.json();
         attendanceData = await aRes.json();
         holidaysData = await hRes.json();
@@ -532,6 +533,11 @@ function renderTable() {
 
     const rows = [];
     membersData.forEach(m => {
+        if (typeof window.shouldShowMemberInMonth === 'function') {
+            if (!window.shouldShowMemberInMonth(m, window.currentState.year, window.currentState.month)) return;
+        } else if (m.status === 'completed') {
+            return;
+        }
         // Course Filter (UI Dropdown)
         if (window.currentState.course !== 'all') {
             if (!m.course || !m.course.includes(window.currentState.course)) return;
@@ -1198,6 +1204,11 @@ function exportToCSV() {
     rows.push(headers.join(","));
 
     membersData.forEach(m => {
+        if (typeof window.shouldShowMemberInMonth === 'function') {
+            if (!window.shouldShowMemberInMonth(m, window.currentState.year, window.currentState.month)) return;
+        } else if (m.status === 'completed') {
+            return;
+        }
         const myCourses = (m.course || '').split(',').map(c => c.trim()).filter(c => c !== '');
         if (myCourses.length === 0) myCourses.push('');
 
@@ -1542,6 +1553,11 @@ function getLedgerMonthStatsForBadge(memberId, targetYear, targetMonth, courseFi
 function getUnpaidCountForMonth(year, month) {
     let unpaidCount = 0;
     membersData.forEach(m => {
+        if (typeof window.shouldShowMemberInMonth === 'function') {
+            if (!window.shouldShowMemberInMonth(m, year, month)) return;
+        } else if (m.status === 'completed') {
+            return;
+        }
         let courses = (m.course || "").split(",").map(c => c.trim()).filter(c => c && !c.includes("[삭제]")).map(c => c.replace(/\s+(수료|종료|변경)$/, '').split('(')[0].replace(/\s+(수료|종료|변경)$/, '').trim());
         
         // ledger.js와 동일한 제과/제빵 병합 로직 추가

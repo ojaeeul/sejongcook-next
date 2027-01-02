@@ -113,6 +113,43 @@ window.getCourseLimits = function(courseNameScope, memberType) {
     return { limit: limit, trigger: trigger };
 };
 
+// Legal record retention helper: keep graduated (`completed`) students visible in
+// monthly attendance sheets, payment ledgers, and tuition views through the end of
+// their completion month (and all earlier months) for education office audits (3-5 yrs).
+window.extractLatestCompletedDate = function (member) {
+    if (!member || !member.notes) return null;
+    const matches = Array.from(String(member.notes).matchAll(/\[수료일:\s*(\d{4}-\d{2}-\d{2})\]/g));
+    if (matches.length === 0) return null;
+    return matches.map(m => m[1]).sort().pop() || null;
+};
+
+window.shouldShowMemberInMonth = function (member, targetYear, targetMonth) {
+    if (!member) return false;
+    const st = String(member.status || '').trim().toLowerCase();
+    if (['delete', 'deleted', 'trash', 'hold'].includes(st)) return false;
+    if (st === 'completed' || st === '수료') {
+        const completedDate = window.extractLatestCompletedDate(member);
+        if (!completedDate) return false;
+        const completedYM = completedDate.slice(0, 7);
+        const targetYM = `${Number(targetYear)}-${String(Number(targetMonth)).padStart(2, '0')}`;
+        return targetYM <= completedYM;
+    }
+    return true;
+};
+
+window.shouldShowMemberInYear = function (member, targetYear) {
+    if (!member) return false;
+    const st = String(member.status || '').trim().toLowerCase();
+    if (['delete', 'deleted', 'trash', 'hold'].includes(st)) return false;
+    if (st === 'completed' || st === '수료') {
+        const completedDate = window.extractLatestCompletedDate(member);
+        if (!completedDate) return false;
+        const completedYear = parseInt(completedDate.slice(0, 4), 10);
+        return Number(targetYear) <= completedYear;
+    }
+    return true;
+};
+
 window.calculateRedBoxesForMonth = function (member, targetYear, targetMonth, allAttendanceLogs, courseFilter, GLOBAL_DATA_ADJUSTMENTS, allPaymentsData) {
     if (!member) return { redDays: [], hasAnyAttendance: false, isSimulated: true };
 

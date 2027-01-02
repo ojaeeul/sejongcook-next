@@ -385,8 +385,14 @@ async function loadData(targetId) {
         }
 
         const rawMembers = await mRes.json();
-        // Include 'hold' and 'completed' to ensure full visibility of all historical records
-        membersData = Array.isArray(rawMembers) ? rawMembers.filter(m => !['delete', 'trash', 'hold', 'completed'].includes(m.status)) : [];
+        // Keep completed (`수료`) students visible in their completion year and earlier years (legal 3-5 yr retention)
+        window.allRawMembers = Array.isArray(rawMembers) ? rawMembers.slice() : [];
+        membersData = window.allRawMembers.filter(m => {
+            if (typeof window.shouldShowMemberInYear === 'function') {
+                return window.shouldShowMemberInYear(m, currentYear);
+            }
+            return !['delete', 'trash', 'hold', 'completed'].includes(m.status);
+        });
 
         paymentsData = await pRes.json();
         attendanceData = await aRes.json();
@@ -590,6 +596,9 @@ let activeCategory = '전체';
 let currentFilterDate = '';
 
 function renderLedger() {
+    if (Array.isArray(window.allRawMembers) && typeof window.shouldShowMemberInYear === 'function') {
+        membersData = window.allRawMembers.filter(m => window.shouldShowMemberInYear(m, currentYear));
+    }
     const container = document.getElementById('ledgerTablesContainer');
     if (!container) return;
     container.innerHTML = '';

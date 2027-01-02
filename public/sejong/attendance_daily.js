@@ -708,9 +708,13 @@ window.setStatus = async function (memberId, statusType, btnElement) {
         });
         if (saveRes.ok) {
             const saveJson = await saveRes.json().catch(() => null);
-            if (saveJson && saveJson.autoCompleted && saveJson.autoCompleted.completed) {
-                alert(`종료출석 날짜가 되어 '${saveJson.autoCompleted.memberName || ''}' 수강생을 자동으로 '수료' 처리하고 수료생 보관함으로 이동했습니다.`);
-                if (typeof fetchMembers === 'function') fetchMembers();
+            if (saveJson && saveJson.autoCompleted) {
+                if (saveJson.autoCompleted.completed) {
+                    alert(`종료출석 달이 지나 '${saveJson.autoCompleted.memberName || ''}' 수강생을 자동으로 '수료' 처리하고 수료생 보관함으로 이동했습니다.\n(기존 출석·납부 기록은 그대로 보관됩니다.)`);
+                    if (typeof fetchMembers === 'function') fetchMembers();
+                } else if (saveJson.autoCompleted.reason === 'waiting_next_month') {
+                    alert(`종료출석(])이 기록되었습니다.\n이번 달 말일까지 월간 출석부·수강료 납부대장·수강생 대장에 그대로 유지되며, ${saveJson.autoCompleted.scheduledMonth || '다음 달'}-01부터 자동으로 '수료' 처리되어 수료생 보관함으로 이동합니다.`);
+                }
             }
         }
 
