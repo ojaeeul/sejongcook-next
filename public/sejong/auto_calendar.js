@@ -299,6 +299,15 @@
             localStorage.setItem('sejong_currentMonth', String(now.month));
             localStorage.setItem('sejong_sheet_seen_ym', now.ym);
         }
+        if (localStorage.getItem('sejong_tuition_seen_ym') !== now.ym) {
+            localStorage.setItem('sejong_tuition_currentYear', String(now.year));
+            localStorage.setItem('sejong_tuition_currentMonth', String(now.month));
+            localStorage.setItem('sejong_tuition_seen_ym', now.ym);
+        }
+        if (localStorage.getItem('sejong_daily_seen_ymd') !== now.ymd) {
+            localStorage.setItem('sejong_daily_date', now.ymd);
+            localStorage.setItem('sejong_daily_seen_ymd', now.ymd);
+        }
     }
 
     global.getSejongNowKST = getSejongNowKST;

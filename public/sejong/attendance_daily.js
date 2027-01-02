@@ -10,7 +10,26 @@ let allMembers = [];
 let groupedCourses = {};
 let activeCourse = '';
 let subFilterCourse = '';
-let currentDate = localStorage.getItem('sejong_daily_date') || new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
+function resolveDailyDefaultDate() {
+    const nowKst = (typeof window.getSejongNowKST === 'function')
+        ? window.getSejongNowKST()
+        : (() => {
+            const d = new Date();
+            const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
+            return { ymd: `${y}-${m}-${day}`, ym: `${y}-${m}`, year: y, month: d.getMonth() + 1, hour: d.getHours() };
+        })();
+    const lastSeenYmd = localStorage.getItem('sejong_daily_seen_ymd');
+    if (lastSeenYmd !== nowKst.ymd) {
+        // 날짜/월/연도가 바뀌면 자동으로 오늘(KST) 날짜 적용
+        localStorage.setItem('sejong_daily_seen_ymd', nowKst.ymd);
+        localStorage.setItem('sejong_daily_date', nowKst.ymd);
+        return nowKst.ymd;
+    }
+    return localStorage.getItem('sejong_daily_date') || nowKst.ymd;
+}
+
+let currentDate = resolveDailyDefaultDate();
+let lastRealYmdSeen = (typeof window.getSejongNowKST === 'function') ? window.getSejongNowKST().ymd : currentDate;
 let currentAttendanceState = {};
 let currentMemoState = {};
 
@@ -97,10 +116,26 @@ setInterval(async () => {
     const modals = Array.from(document.querySelectorAll('.modal-overlay')).filter(m => window.getComputedStyle(m).display !== 'none');
     if (modals.length > 0) return;
 
-    // --- Auto Absent Check ---
-    const now = new Date();
-    if (now.getHours() >= 20) {
-        const todayStr = now.toISOString().split('T')[0];
+    // --- Automatic Date/Month/Year Rollover (자정·매해 12월->1월 자동 전환) ---
+    if (typeof window.getSejongNowKST === 'function') {
+        const nowKst = window.getSejongNowKST();
+        if (nowKst.ymd !== lastRealYmdSeen) {
+            lastRealYmdSeen = nowKst.ymd;
+            currentDate = nowKst.ymd;
+            localStorage.setItem('sejong_daily_seen_ymd', nowKst.ymd);
+            localStorage.setItem('sejong_daily_date', nowKst.ymd);
+            if (typeof fetchMonthlyAttendanceStats === 'function') fetchMonthlyAttendanceStats(currentDate);
+        }
+    }
+
+    // --- Auto Absent Check (밤 10시 / 22:00 KST 이후) ---
+    const nowKstForAbsent = (typeof window.getSejongNowKST === 'function') ? window.getSejongNowKST() : null;
+    const now = nowKstForAbsent ? nowKstForAbsent.date : new Date();
+    const currentHour = nowKstForAbsent ? nowKstForAbsent.hour : now.getHours();
+    if (currentHour >= 22) {
+        const todayStr = nowKstForAbsent
+            ? nowKstForAbsent.ymd
+            : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         if (!localStorage.getItem('sejong_auto_absent_' + todayStr)) {
             try {
                 const res = await fetch('/api/sejong/attendance/auto-absent', { method: 'POST' });
@@ -252,11 +287,20 @@ function renderMiniCalendar() {
         html += `<div class="mini-calendar-date other-month">${dayNum}</div>`;
     }
     
-    // Current month cells
+    // Current month cells (with permanent Korean statutory/substitute holiday highlighting)
+    const yearHolidaysMap = (typeof window.getKoreanHolidaysForYear === 'function')
+        ? window.getKoreanHolidaysForYear(year)
+        : {};
     for (let i = 1; i <= totalDays; i++) {
         const cellDateStr = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
         const isActive = cellDateStr === currentDate;
         const count = currentMonthlyStats[cellDateStr];
+        const cellDow = new Date(year, monthIndex, i).getDay();
+        const holidayName = yearHolidaysMap[cellDateStr] || '';
+        const dateColorStyle = (!isActive && (cellDow === 0 || holidayName))
+            ? 'color: #ef4444; font-weight: 700;'
+            : (!isActive && cellDow === 6 ? 'color: #2563eb;' : '');
+        const titleAttr = holidayName ? ` title="${holidayName}"` : '';
         
         let badgeHtml = '';
         if (count && count > 0) {
@@ -264,7 +308,7 @@ function renderMiniCalendar() {
         }
         
         html += `
-        <div class="mini-calendar-date ${isActive ? 'active' : ''}" onclick="setDate('${cellDateStr}')">
+        <div class="mini-calendar-date ${isActive ? 'active' : ''}"${titleAttr} style="${dateColorStyle}" onclick="setDate('${cellDateStr}')">
             ${i}
             ${badgeHtml}
         </div>`;
