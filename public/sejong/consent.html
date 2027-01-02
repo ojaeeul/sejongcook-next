@@ -188,10 +188,42 @@
             gap: 8px;
         }
         .doc-header {
+            position: relative;
             text-align: center;
             border-bottom: 2px solid #1e293b;
             padding-bottom: 8px;
             margin-bottom: 10px;
+        }
+        .doc-header-kiosk-toggle {
+            position: absolute;
+            top: 0;
+            right: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #fffbeb;
+            border: 1.5px solid #fcd34d;
+            color: #92400e;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+        }
+        .doc-header-kiosk-toggle input[type="checkbox"] {
+            width: 14px;
+            height: 14px;
+            accent-color: #2563eb;
+            cursor: pointer;
+            margin: 0;
+        }
+        @media (max-width: 680px) {
+            .doc-header-kiosk-toggle {
+                position: static;
+                margin: 0 auto 6px;
+            }
         }
         .doc-header .academy-sub {
             font-size: 0.78rem;
@@ -987,11 +1019,6 @@
                         <p>관리자 보관함 모드 · 검색·필터·서명 열람·인쇄/PDF 출력</p>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                        <label for="chkKioskConsentVisible" title="체크하면 출석 키오스크 화면 우측 하단에 동의서 아이콘이 보입니다"
-                            style="display: inline-flex; align-items: center; gap: 6px; background: #fffbeb; border: 1.5px solid #fcd34d; color: #92400e; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 800; cursor: pointer; user-select: none;">
-                            <input type="checkbox" id="chkKioskConsentVisible" checked style="width: 17px; height: 17px; accent-color: #2563eb; cursor: pointer;">
-                            <span id="kioskConsentVisibleLabel">키오스크 아이콘 표시</span>
-                        </label>
                         <button type="button" onclick="window.switchToSignMode()" class="btn-consent" style="background: #2563eb; color: #fff; padding: 9px 14px; font-size: 0.85rem;">📱 패드 서명 모드</button>
                         <a href="register.html" class="btn-consent" style="background: #10b981; color: #fff; text-decoration: none; padding: 9px 14px; font-size: 0.85rem;">+ 수강생 등록</a>
                         <button type="button" onclick="window.reloadConsentData()" class="btn-consent" style="background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; padding: 9px 14px; font-size: 0.85rem;">↻ 새로고침</button>
@@ -1053,6 +1080,10 @@
                             </div>
 
                             <div class="doc-header">
+                                <label for="chkKioskConsentVisible" class="doc-header-kiosk-toggle no-print" title="체크하면 출석 키오스크 화면 우측 하단에 동의서 아이콘이 보입니다">
+                                    <input type="checkbox" id="chkKioskConsentVisible" checked>
+                                    <span id="kioskConsentVisibleLabel">키오스크 아이콘 표시중</span>
+                                </label>
                                 <div class="academy-sub">세종요리제과기술학원 (김포 사우동)</div>
                                 <h2>개인정보 수집·이용, 생체정보 및 마케팅 활용 동의서</h2>
                                 <div class="doc-meta">문서 버전: <span id="docVersionText">2027-01-v1</span> · 등록번호: <span id="docMemberIdText">-</span></div>
