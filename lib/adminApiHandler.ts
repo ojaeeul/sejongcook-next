@@ -430,7 +430,9 @@ export async function handlePost(request: NextRequest, board: string) {
         }
 
         if (Array.isArray(body)) {
-            return await handleReplace(request, board);
+            // Do not re-read request.json() inside handleReplace — body stream is already consumed above
+            await writeData(board, body as GenericRecord[]);
+            return NextResponse.json({ success: true });
         }
 
         const data = await readData(board);
