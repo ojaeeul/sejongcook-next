@@ -984,6 +984,10 @@
                         <input type="text" id="padSearchInput" placeholder="예: 홍길동 또는 1234" autocomplete="off">
                         <button type="button" class="pad-search-btn" onclick="window.runPadSearch()">검색</button>
                     </div>
+                    <button type="button" onclick="window.startPendingConsent()"
+                        style="width: 100%; margin-top: 10px; padding: 13px 16px; border: none; border-radius: 12px; background: linear-gradient(135deg, #059669 0%, #10b981 100%); color: #ffffff; font-size: 0.96rem; font-weight: 900; cursor: pointer; box-shadow: 0 6px 16px rgba(5, 150, 105, 0.25); display: flex; align-items: center; justify-content: center; gap: 6px;">
+                        ✍️ 등록하기 (이름만 쓰고 먼저 서명)
+                    </button>
                     <div id="padSearchStatus" style="margin-top: 12px; font-size: 0.84rem; color: #64748b;"></div>
                     <div id="padResultList" class="pad-result-list"></div>
 
@@ -1403,7 +1407,7 @@
         </div>
     </div>
 
-    <script src="consent.js?v=20270102-13"></script>
+    <script src="consent.js?v=20270102-14"></script>
 </body>
 
 </html>

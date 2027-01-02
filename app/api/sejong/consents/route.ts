@@ -5,6 +5,7 @@ import {
     deleteConsentRecord,
     getConsentByMemberId,
     listAllConsents,
+    PENDING_MEMBER_PREFIX,
     saveConsentRecord,
     StudentConsentRecord,
     toConsentSummary,
@@ -36,12 +37,19 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
     try {
         const body = (await req.json()) as Partial<StudentConsentRecord>;
-        const memberId = String(body.memberId || '').trim();
+        const isPending =
+            Boolean(body.isPending) ||
+            String(body.memberId || '').startsWith(PENDING_MEMBER_PREFIX);
+        const memberId = isPending
+            ? (String(body.memberId || '').startsWith(PENDING_MEMBER_PREFIX)
+                ? String(body.memberId).trim()
+                : `${PENDING_MEMBER_PREFIX}${Date.now()}`)
+            : String(body.memberId || '').trim();
         const memberName = String(body.memberName || '').trim();
 
         if (!memberId || !memberName) {
             return NextResponse.json(
-                { error: '수강생 정보(ID·성명)가 필요합니다.' },
+                { error: '수강생 성명이 필요합니다.' },
                 { status: 400 }
             );
         }
@@ -122,6 +130,7 @@ export async function POST(req: NextRequest) {
             signedAt: existing?.signedAt || nowIso,
             updatedAt: nowIso,
             userAgent,
+            isPending,
         };
 
         await saveConsentRecord(record);

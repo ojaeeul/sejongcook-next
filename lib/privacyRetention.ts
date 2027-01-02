@@ -228,6 +228,15 @@ export async function runPrivacyRetentionDisposal(): Promise<PrivacyDisposalSumm
             summary.marketingExpiredCount += 1;
         }
 
+        // 1 Year (365d) after signing for unlinked pre-registration consents (상담/미등록 임시 서명)
+        if (nextRecord.isPending || String(nextRecord.memberId).startsWith('pending:')) {
+            if (daysSince(nextRecord.signedAt, nowMs) >= DAYS_1_YEAR) {
+                await deleteConsentRecord(idStr);
+                summary.disposed1YCount += 1;
+            }
+            continue;
+        }
+
         // 1 Year (365d) after course end: scrub PII + signature images from consent record
         // Keep only non-PII masked disposal certificate until 5-year statutory period ends
         if (entry && !nextRecord.disposed && daysSince(entry.endedAt, nowMs) >= DAYS_1_YEAR) {

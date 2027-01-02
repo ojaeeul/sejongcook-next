@@ -1474,7 +1474,18 @@ async function performRegistration(data, formEl) {
             const newMemberId = json.data?.id ? String(json.data.id) : '';
             const consentBtn = document.getElementById('btnOpenConsentAfterRegister');
             if (consentBtn && newMemberId) {
-                consentBtn.href = `consent.html?memberId=${encodeURIComponent(newMemberId)}&auto=1`;
+                if (json.consentLink?.linked) {
+                    consentBtn.href = `consent.html?memberId=${encodeURIComponent(newMemberId)}&auto=1`;
+                    consentBtn.innerHTML = '✅ 사전 서명 동의서 자동 연결됨 (확인하기)';
+                    consentBtn.style.background = '#059669';
+                } else {
+                    consentBtn.href = `consent.html?memberId=${encodeURIComponent(newMemberId)}&auto=1`;
+                    consentBtn.innerHTML = '✍️ 동의서 바로 작성하기';
+                    consentBtn.style.background = '#2563eb';
+                }
+            }
+            if (json.consentLink?.ambiguousCount > 1) {
+                alert(`${data.name} 이름으로 미리 서명된 임시 동의서가 ${json.consentLink.ambiguousCount}건 있어 자동 연결하지 않았습니다. 동의서 관리자 보관함에서 직접 확인해 주세요.`);
             }
             const modal = document.getElementById('successModal');
             if (modal) {

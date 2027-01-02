@@ -219,11 +219,14 @@
             const c = consentMap.get(idStr);
             const isDisposed = Boolean(c?.disposed || String(m.notes || '').includes('[자동파기완료:'));
             const selectedClass = selectedMember && String(selectedMember.id) === idStr ? ' selected' : '';
+            const isPendingItem = Boolean(m.isPending || String(m.id || '').startsWith('pending:'));
             const statusBadge = isDisposed
                 ? '<span class="badge" style="background:#e2e8f0;color:#475569;">파기 완료</span>'
-                : (c
-                    ? '<span class="badge badge-signed">서명 완료</span>'
-                    : '<span class="badge badge-unsigned">미서명</span>');
+                : (isPendingItem
+                    ? '<span class="badge" style="background:#dbeafe;color:#1d4ed8;">등록 대기(임시)</span>'
+                    : (c
+                        ? '<span class="badge badge-signed">서명 완료</span>'
+                        : '<span class="badge badge-unsigned">미서명</span>'));
             const extraBadges = [];
             if (!isDisposed && c?.consents?.biometricFace) extraBadges.push('<span class="badge badge-face">얼굴동의</span>');
             if (!isDisposed && c?.consents?.marketingOptional) extraBadges.push('<span class="badge badge-mkt">마케팅</span>');
@@ -300,7 +303,11 @@
 
         document.getElementById('emptySelectionView').style.display = 'none';
         document.getElementById('consentFormWrap').style.display = 'block';
-        document.getElementById('autoLoadedBanner').style.display = fromAutoRegister ? 'flex' : 'none';
+        const autoBanner = document.getElementById('autoLoadedBanner');
+        if (autoBanner) {
+            autoBanner.innerHTML = '<span class="material-icons" style="font-size: 20px;">check_circle</span><span>방금 등록된 수강생 정보를 자동으로 불러왔습니다. 동의 항목을 확인하고 전자서명을 받아 저장해 주세요.</span>';
+            autoBanner.style.display = fromAutoRegister ? 'flex' : 'none';
+        }
 
         renderMemberList();
 
@@ -506,6 +513,7 @@
         try {
             const payload = {
                 memberId: String(selectedMember.id),
+                isPending: Boolean(selectedMember.isPending || String(selectedMember.id).startsWith('pending:')),
                 memberName,
                 birthDate,
                 phone: document.getElementById('fieldPhone').value.trim(),
@@ -667,6 +675,7 @@
 
         const recentUnsigned = allMembers.filter(m => {
             if (!m || !m.id || !m.name) return false;
+            if (m.isPending || String(m.id || '').startsWith('pending:')) return false;
             if (isInactiveForUnsignedList(m)) return false;
             if (String(m.notes || '').includes('[자동파기완료:')) return false;
             const c = consentMap.get(String(m.id));
@@ -730,6 +739,71 @@
             console.warn('refreshConsentSummariesOnly failed:', e);
         }
     }
+
+    window.startPendingConsent = () => {
+        const rawQ = (document.getElementById('padSearchInput')?.value || '').trim();
+        const isDigits = /^[0-9-]+$/.test(rawQ);
+        const tempId = `pending:${Date.now()}`;
+        const todayStr = new Date().toISOString().slice(0, 10);
+
+        const pendingMember = {
+            id: tempId,
+            name: isDigits ? '' : rawQ,
+            phone: isDigits ? rawQ : '',
+            phone_guardian: '',
+            address: '',
+            address_detail: '',
+            course: '',
+            registeredDate: todayStr,
+            resident_num: '',
+            isPending: true,
+        };
+
+        selectedMember = pendingMember;
+        selectedConsent = null;
+
+        document.getElementById('emptySelectionView').style.display = 'none';
+        document.getElementById('consentFormWrap').style.display = 'block';
+        const banner = document.getElementById('autoLoadedBanner');
+        if (banner) {
+            banner.innerHTML = '<span class="material-icons" style="font-size: 20px;">info</span><span><strong>등록 전 간편 서명:</strong> 이름(필수)과 전화번호 뒷 4자리(선택)만 적고 서명하시면, 나중에 수강생 등록 시 <strong>자동으로 연결</strong>됩니다.</span>';
+            banner.style.display = 'flex';
+        }
+
+        document.getElementById('docMemberIdText').textContent = '등록 전 임시 서명';
+        document.getElementById('docVersionText').textContent = CONSENT_VERSION;
+        document.getElementById('fieldName').value = pendingMember.name;
+        document.getElementById('fieldBirthDate').value = '';
+        document.getElementById('fieldPhone').value = pendingMember.phone;
+        document.getElementById('fieldGuardianPhone').value = '';
+        document.getElementById('fieldAddress').value = '';
+        document.getElementById('fieldCourse').value = '';
+        document.getElementById('fieldRegisteredDate').value = todayStr;
+
+        const faceBadge = document.getElementById('fieldFaceBadge');
+        faceBadge.textContent = '미등록';
+        faceBadge.className = 'badge badge-unsigned';
+
+        document.getElementById('signNameDisplay').textContent = pendingMember.name || '-';
+        document.getElementById('signDateDisplay').textContent = formatKoreaDate();
+
+        document.getElementById('chkAll').checked = false;
+        document.getElementById('chkPrivacy').checked = false;
+        document.getElementById('chkPolicy').checked = false;
+        document.getElementById('chkFace').checked = false;
+        document.getElementById('chkMarketing').checked = false;
+        document.getElementById('chkPortrait').checked = false;
+        document.getElementById('chkMinorGuardian').checked = false;
+        document.getElementById('fieldGuardianName').value = '';
+        document.getElementById('fieldGuardianRelation').value = '';
+
+        setSignatureViewMode(false, '', '');
+        updateMinorVisibility();
+        applyUnsignedStatus();
+        applyViewMode('sign');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(() => document.getElementById('fieldName')?.focus(), 80);
+    };
 
     window.switchToSignMode = () => {
         selectedMember = null;
@@ -795,7 +869,8 @@
         const lowerQ = rawQ.toLowerCase();
 
         const matches = allMembers.filter(m => {
-            // Never show automatically disposed records in tablet sign search
+            // Never show automatically disposed or unlinked pending consents in tablet sign search
+            if (m.isPending || String(m.id || '').startsWith('pending:')) return false;
             if (String(m.notes || '').includes('[자동파기완료:')) return false;
             const c = consentMap.get(String(m.id));
             if (c?.disposed) return false;
@@ -936,21 +1011,37 @@
             ]);
             const members = await mRes.json();
 
-            allMembers = (Array.isArray(members) ? members : [])
+            const realMembers = (Array.isArray(members) ? members : [])
                 .filter(m => m && m.name && !['trash', 'delete', 'deleted'].includes(String(m.status || '').toLowerCase()))
                 .sort((a, b) => String(b.registeredDate || '').localeCompare(String(a.registeredDate || '')) || String(b.id).localeCompare(String(a.id)));
 
             consentMap = new Map();
+            let consentList = [];
             if (cRes.status === 401) {
                 isArchiveUnlocked = false;
             } else if (cRes.ok) {
                 isArchiveUnlocked = true;
                 const consentJson = await cRes.json();
-                const list = Array.isArray(consentJson?.consents) ? consentJson.consents : [];
-                list.forEach(c => {
+                consentList = Array.isArray(consentJson?.consents) ? consentJson.consents : [];
+                consentList.forEach(c => {
                     if (c?.memberId) consentMap.set(String(c.memberId), c);
                 });
             }
+
+            const pendingList = consentList
+                .filter(c => c && (c.isPending || String(c.memberId || '').startsWith('pending:')))
+                .map(c => ({
+                    id: String(c.memberId),
+                    name: c.memberName || '이름없음',
+                    phone: c.phone || '',
+                    phone_guardian: c.guardianPhone || '',
+                    address: c.address || '',
+                    course: c.course || '등록 대기(임시 서명)',
+                    registeredDate: String(c.signedAt || '').slice(0, 10),
+                    status: 'pending_consent',
+                    isPending: true,
+                }));
+            allMembers = [...pendingList, ...realMembers];
             updateLockButton();
 
             updateKPIs();

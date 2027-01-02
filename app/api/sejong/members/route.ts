@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/sejongDataHandler';
 import { normalizeCourseList } from '@/lib/courseNormalizer';
 import { upsertPhonebookArchiveEntry } from '@/lib/phonebookArchive';
+import { autoLinkPendingConsentForMember } from '@/lib/consents';
 import fs from 'fs';
 
 
@@ -82,7 +83,15 @@ export async function POST(req: NextRequest) {
         const { error } = await supabase.from('members').upsert(data);
         if (error) throw error;
 
-        return NextResponse.json({ success: true, data });
+        // Auto-link any pre-registration consent signed by this student before enrollment
+        let consentLink: { linked: boolean; fromPendingId?: string; ambiguousCount?: number } = { linked: false };
+        try {
+            consentLink = await autoLinkPendingConsentForMember(data);
+        } catch (linkErr) {
+            console.error('Auto-link pending consent failed:', linkErr);
+        }
+
+        return NextResponse.json({ success: true, data, consentLink });
     } catch (e: any) {
         console.error("POST Members Error:", e);
         try { fs.writeFileSync('/tmp/sejong_error.log', JSON.stringify({ error: e.message, data: payload }, null, 2)); } catch(err){}
