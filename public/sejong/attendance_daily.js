@@ -571,13 +571,13 @@ function renderAttendanceTbody() {
         const memoHtml = (memo) ? `<div style="font-size: 0.8rem; color: #ef4444; margin-top: 4px; padding: 2px 4px; background: #fee2e2; border-radius: 4px; cursor: pointer; line-height: 1.2; word-break: break-all;" onclick="window.openMemoEditor(${m.id})">📝 ${memo}</div>` : '';
         tdActions.innerHTML = `
             <div class="status-btn-group">
-                <button class="status-btn ${st === 'entry' ? 'active' : ''}" data-type="entry" style="${st === 'entry' ? 'background:#dc2626;color:white;border-color:#dc2626;' : ''}" onclick="setStatus(${m.id}, 'entry', this)">첫출석</button>
+                <button class="status-btn ${st === 'entry' ? 'active' : ''}" data-type="entry" style="${st === 'entry' ? 'background:#b91c1c;color:white;border-color:#b91c1c;font-weight:900;' : ''}" onclick="setStatus(${m.id}, 'entry', this)">첫출석</button>
                 <button class="status-btn ${st === 'present' ? 'active' : ''}" data-type="present" onclick="setStatus(${m.id}, 'present', this)">출석</button>
                 <button class="status-btn ${st === 'absent' ? 'active' : ''}" data-type="absent" onclick="setStatus(${m.id}, 'absent', this)">결석</button>
                 <button class="status-btn ${st === 'late' ? 'active' : ''}" data-type="late" onclick="setStatus(${m.id}, 'late', this)">지각</button>
                 <button class="status-btn ${st === 'early' ? 'active' : ''}" data-type="early" onclick="setStatus(${m.id}, 'early', this)">조퇴</button>
                 <button class="status-btn ${st === 'extension' ? 'active' : ''}" data-type="extension" onclick="setStatus(${m.id}, 'extension', this)">연장</button>
-                <button class="status-btn ${st === 'exit' ? 'active' : ''}" data-type="exit" style="${st === 'exit' ? 'background:#dc2626;color:white;border-color:#dc2626;' : ''}" onclick="setStatus(${m.id}, 'exit', this)">종료출석</button>
+                <button class="status-btn ${st === 'exit' ? 'active' : ''}" data-type="exit" style="${st === 'exit' ? 'background:#b91c1c;color:white;border-color:#b91c1c;font-weight:900;' : ''}" onclick="setStatus(${m.id}, 'exit', this)">종료출석</button>
                 <button class="status-btn" style="flex: 0.5; background: #fdf6e3; border-color: #fde047; color: #d97706; padding-left: 2px; padding-right: 2px;" onclick="window.openMemoEditor(${m.id})">📝</button>
             </div>
             ${memoHtml}
@@ -664,13 +664,15 @@ window.setStatus = async function (memberId, statusType, btnElement) {
                 b.style.background = '';
                 b.style.color = '';
                 b.style.borderColor = '';
+                b.style.fontWeight = '';
             }
         });
         btnElement.classList.add('active');
         if (statusType === 'entry' || statusType === 'exit') {
-            btnElement.style.background = '#dc2626';
+            btnElement.style.background = '#b91c1c';
             btnElement.style.color = 'white';
-            btnElement.style.borderColor = '#dc2626';
+            btnElement.style.borderColor = '#b91c1c';
+            btnElement.style.fontWeight = '900';
         }
         currentAttendanceState[memberId] = statusType;
     }
