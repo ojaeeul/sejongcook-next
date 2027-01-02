@@ -775,6 +775,15 @@
                 vertical-align: middle;
             }
 
+            /* Hide red payment-due boxes and badges when printing */
+            table.attendance-table td.red-box-cell {
+                border: 0.5px solid #000 !important;
+                box-shadow: none !important;
+            }
+            .red-box-day-badge {
+                display: none !important;
+            }
+
             table.attendance-table th {
                 height: 32px !important;
                 background-color: #f8fafc !important;
@@ -3040,15 +3049,16 @@
                                     membersWithRedBox.add(m.id);
                                     redBoxOccurrences++;
                                     console.log('RED_BOX_DRAWN:', m.name, dateStr, 'RuleMet:', redBoxDates.has(dateStr), 'Sync:', syncScheduledDays.includes(i));
+                                    td.classList.add('red-box-cell');
                                     td.style.border = '3px solid red';
                                     td.style.boxShadow = '0 0 5px rgba(255, 0, 0, 0.5)';
 
                                     // 날짜 표시 로직 추가 (빈칸이든 내용이 있든 명확하게 날짜 표시)
                                     if (!td.innerHTML || td.innerHTML.trim() === '') {
-                                        td.innerHTML = `<div style="color:red; font-size:0.75rem; font-weight:800; display:flex; align-items:center; justify-content:center; height:100%;" title="납부 예정일">${i}</div>`;
+                                        td.innerHTML = `<div class="red-box-day-badge" style="color:red; font-size:0.75rem; font-weight:800; display:flex; align-items:center; justify-content:center; height:100%;" title="납부 예정일">${i}</div>`;
                                     } else {
                                         if (!td.innerHTML.includes(`title="납부 예정일"`)) {
-                                            td.innerHTML += `<div style="position:absolute; top:-4px; right:-3px; background:red; color:white; font-size:0.55rem; font-weight:800; padding:1px 3px; border-radius:3px; box-shadow: 0 1px 2px rgba(0,0,0,0.3);" title="납부 예정일">${i}</div>`;
+                                            td.innerHTML += `<div class="red-box-day-badge" style="position:absolute; top:-4px; right:-3px; background:red; color:white; font-size:0.55rem; font-weight:800; padding:1px 3px; border-radius:3px; box-shadow: 0 1px 2px rgba(0,0,0,0.3);" title="납부 예정일">${i}</div>`;
                                         }
                                     }
                                 }
