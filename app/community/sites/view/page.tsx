@@ -1,6 +1,7 @@
 'use client';
 
 import BoardView from "@/components/BoardView";
+import SitesGuard from "@/components/SitesGuard";
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -49,8 +50,10 @@ function SiteViewContent() {
 
 export default function SiteViewPage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
-            <SiteViewContent />
-        </Suspense>
+        <SitesGuard>
+            <Suspense fallback={<div>Loading...</div>}>
+                <SiteViewContent />
+            </Suspense>
+        </SitesGuard>
     );
 }

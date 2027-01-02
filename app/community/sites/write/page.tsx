@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import SuccessModal from "@/components/SuccessModal";
 
 import Editor from "@/components/Editor";
+import SitesGuard from "@/components/SitesGuard";
 
 function WriteForm() {
     const searchParams = useSearchParams();
@@ -92,8 +93,10 @@ function WriteForm() {
 
 export default function SitesWritePage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
-            <WriteForm />
-        </Suspense>
+        <SitesGuard>
+            <Suspense fallback={<div>Loading...</div>}>
+                <WriteForm />
+            </Suspense>
+        </SitesGuard>
     );
 }

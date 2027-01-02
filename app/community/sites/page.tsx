@@ -1,6 +1,7 @@
 'use client';
 
 import BoardList, { Post } from "@/components/BoardList";
+import SitesGuard from "@/components/SitesGuard";
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
@@ -27,7 +28,7 @@ export default function SitesPage() {
     }, []);
 
     return (
-        <>
+        <SitesGuard>
             <div className="sub_title_381227_" style={{ marginBottom: '20px' }}>
                 <h1 className="text-2xl font-bold">관련사이트</h1>
             </div>
@@ -41,6 +42,6 @@ export default function SitesPage() {
                 posts={posts}
                 showWriteButton={false}
             />
-        </>
+        </SitesGuard>
     );
 }

@@ -20,11 +20,15 @@ export default function CommunityLayout({
     const [hideReviewForPublic, setHideReviewForPublic] = useState(
         DEFAULT_BOARD_VISIBILITY.hideReviewForPublic
     );
+    const [hideSitesForPublic, setHideSitesForPublic] = useState(
+        DEFAULT_BOARD_VISIBILITY.hideSitesForPublic
+    );
 
     useEffect(() => {
         fetchBoardVisibilitySettings().then((s) => {
             setHideQnaForPublic(s.hideQnaForPublic);
             setHideReviewForPublic(s.hideReviewForPublic);
+            setHideSitesForPublic(s.hideSitesForPublic);
         });
     }, []);
 
@@ -33,7 +37,7 @@ export default function CommunityLayout({
         ...(isAdmin || !hideReviewForPublic ? [{ name: '수강후기', path: '/community/review' }] : []),
         ...(isAdmin || !hideQnaForPublic ? [{ name: '질문오토봇', path: '/community/qna' }] : []),
         ...(isAdmin ? [{ name: '갤러리', path: '/community/gallery' }] : []),
-        { name: '관련사이트', path: '/community/sites' },
+        ...(isAdmin || !hideSitesForPublic ? [{ name: '관련사이트', path: '/community/sites' }] : []),
         { name: '명예의 전당', path: '/community/honor' },
     ];
 

@@ -9,6 +9,7 @@ export interface BoardVisibilitySettings {
     qnaAdminOnlyReplies: boolean;
     hideReviewForPublic: boolean;
     reviewAdminOnlyReplies: boolean;
+    hideSitesForPublic: boolean;
 }
 
 export const DEFAULT_BOARD_VISIBILITY: BoardVisibilitySettings = {
@@ -22,6 +23,7 @@ export const DEFAULT_BOARD_VISIBILITY: BoardVisibilitySettings = {
     qnaAdminOnlyReplies: true,
     hideReviewForPublic: true,
     reviewAdminOnlyReplies: true,
+    hideSitesForPublic: true,
 };
 
 const JOB_AND_COMMUNITY_BOARDS = new Set([
@@ -86,6 +88,10 @@ export async function fetchBoardVisibilitySettings(): Promise<BoardVisibilitySet
                 typeof data?.reviewAdminOnlyReplies === 'boolean'
                     ? data.reviewAdminOnlyReplies
                     : DEFAULT_BOARD_VISIBILITY.reviewAdminOnlyReplies,
+            hideSitesForPublic:
+                typeof data?.hideSitesForPublic === 'boolean'
+                    ? data.hideSitesForPublic
+                    : DEFAULT_BOARD_VISIBILITY.hideSitesForPublic,
         };
     } catch {
         return DEFAULT_BOARD_VISIBILITY;
@@ -116,6 +122,7 @@ export async function saveBoardVisibilitySettings(
         qnaAdminOnlyReplies: Boolean(data?.qnaAdminOnlyReplies),
         hideReviewForPublic: Boolean(data?.hideReviewForPublic),
         reviewAdminOnlyReplies: Boolean(data?.reviewAdminOnlyReplies),
+        hideSitesForPublic: Boolean(data?.hideSitesForPublic),
     };
 }
 

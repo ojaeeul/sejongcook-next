@@ -12,9 +12,15 @@ export default function Sidebar() {
     const [hideQnaForPublic, setHideQnaForPublic] = useState(
         DEFAULT_BOARD_VISIBILITY.hideQnaForPublic
     );
+    const [hideSitesForPublic, setHideSitesForPublic] = useState(
+        DEFAULT_BOARD_VISIBILITY.hideSitesForPublic
+    );
 
     useEffect(() => {
-        fetchBoardVisibilitySettings().then((s) => setHideQnaForPublic(s.hideQnaForPublic));
+        fetchBoardVisibilitySettings().then((s) => {
+            setHideQnaForPublic(s.hideQnaForPublic);
+            setHideSitesForPublic(s.hideSitesForPublic);
+        });
     }, []);
 
     return (
@@ -29,9 +35,11 @@ export default function Sidebar() {
                             <Link href="/community/qna">질문오토봇</Link>
                         </li>
                     )}
-                    <li className={pathname.includes('/community/sites') ? "on" : ""}>
-                        <Link href="/community/sites">관련사이트</Link>
-                    </li>
+                    {(isAdmin || !hideSitesForPublic) && (
+                        <li className={pathname.includes('/community/sites') ? "on" : ""}>
+                            <Link href="/community/sites">관련사이트</Link>
+                        </li>
+                    )}
                     <li className={pathname.includes('/community/honor') ? "on" : ""}>
                         <Link href="/community/honor">명예의 전당</Link>
                     </li>
