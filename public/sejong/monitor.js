@@ -19,17 +19,23 @@ let cachedTimetable = {};
 
 function rebuildDescriptorIndex() {
     const out = [];
+    let legacyCount = 0;
     for (const m of cachedMembers) {
-        if (m && Array.isArray(m.faceDescriptor) && m.faceDescriptor.length === 128) {
-            const phoneStr = String(m.phone || '').replace(/-/g, '');
-            out.push({
-                member: m,
-                desc: new Float32Array(m.faceDescriptor),
-                phone4: phoneStr.length >= 4 ? phoneStr.slice(-4) : phoneStr,
-            });
+        if (m && Array.isArray(m.faceDescriptor)) {
+            if (m.faceDescriptor.length === 1024) {
+                const phoneStr = String(m.phone || '').replace(/-/g, '');
+                out.push({
+                    member: m,
+                    desc: m.faceDescriptor,
+                    phone4: phoneStr.length >= 4 ? phoneStr.slice(-4) : phoneStr,
+                });
+            } else if (m.faceDescriptor.length === 128) {
+                legacyCount++;
+            }
         }
     }
     cachedDescriptors = out;
+    window.__legacyFaceCount = legacyCount;
 }
 
 async function preloadData() {
@@ -138,6 +144,7 @@ function switchMode(mode) {
     }
 }
 
+let humanEngine = null;
 let modelsLoaded = false;
 let modelsLoading = false;
 
@@ -146,30 +153,44 @@ async function loadFaceModels() {
     modelsLoading = true;
     
     try {
-        const MODEL_URL = 'https://cdn.jsdelivr.net/gh/vladmandic/face-api/model/';
-        showStatus("초고속 AI 추적 엔진 불러오는 중...", "#059669");
-        if (shutter) shutter.style.opacity = '1';
-
-        try {
-            await faceapi.tf.setBackend('webgl');
-            await faceapi.tf.ready();
-        } catch (e) {
-            console.log('WebGL backend not supported, fallback to default');
+        if (typeof Human === 'undefined' || !Human.Human) {
+            throw new Error('Human AI 라이브러리 로드 실패');
         }
 
-        // Only load the fast TinyFaceDetector + Landmarks + Recognition (skips heavy SSD model!)
-        await Promise.all([
-            faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-            faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-            faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-        ]);
+        showStatus("차세대 AI Human v3 엔진 불러오는 중...", "#0284c7");
+        if (shutter) shutter.style.opacity = '1';
+
+        humanEngine = new Human.Human({
+            modelBasePath: 'https://cdn.jsdelivr.net/npm/@vladmandic/human/models/',
+            backend: 'webgl',
+            cacheSensitivity: 0.7,
+            filter: { enabled: true, equalization: false },
+            face: {
+                enabled: true,
+                detector: { rotation: true, maxDetected: 1, minConfidence: 0.45 },
+                mesh: { enabled: true },
+                iris: { enabled: false },
+                description: { enabled: true },
+                emotion: { enabled: false },
+                antispoof: { enabled: true },
+                liveness: { enabled: true },
+            },
+            body: { enabled: false },
+            hand: { enabled: false },
+            gesture: { enabled: false },
+            object: { enabled: false },
+            segmentation: { enabled: false },
+        });
+
+        await humanEngine.load();
+        await humanEngine.warmup();
         
         modelsLoaded = true;
-        showStatus("초고속 AI 인식 준비 완료", "#059669");
+        showStatus("차세대 AI Human v3 준비 완료!", "#059669");
         setTimeout(() => showStatus("", ""), 1500);
     } catch (e) {
         showStatus("AI 엔진 로드 실패. 관리자에게 문의하세요.", "red");
-        console.error("Face API load error:", e);
+        console.error("Human AI load error:", e);
     } finally {
         modelsLoading = false;
         if (shutter) shutter.style.opacity = '0';
@@ -213,13 +234,16 @@ let lastAuthTime = 0;
 // Smooth 60 FPS face-tracking state (exponential lerp follows moving face instantaneously)
 let trackedBox = null;      // { x, y, width, height } smoothed display box
 let targetBox = null;       // latest raw detection box
-let targetLandmarks = null; // latest raw landmark points
+let targetMesh = null;      // latest 468-point 3D facial mesh from @vladmandic/human
 let lastFaceSeenAt = 0;
 let trackingLabel = '';
 let trackingColor = '#10b981';
 let trackingProgress = 0;
 
-const FAST_DETECTOR_OPTIONS = () => new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
+function extractHumanBox(face) {
+    if (!face || !face.box) return null;
+    return { x: face.box[0], y: face.box[1], width: face.box[2], height: face.box[3] };
+}
 
 function ensureOverlayDimensions() {
     const overlayCanvas = document.getElementById('overlayCanvas');
@@ -304,21 +328,18 @@ function drawSmoothTrackerFrame() {
         ctx.stroke();
         ctx.restore();
 
-        // Key facial landmark dots
-        if (targetLandmarks) {
+        // 468-point 3D FaceMesh tracking constellation
+        if (targetMesh && targetMesh.length > 0) {
             ctx.fillStyle = color;
-            const pts = [
-                targetLandmarks.getLeftEye()[0], targetLandmarks.getLeftEye()[3],
-                targetLandmarks.getRightEye()[0], targetLandmarks.getRightEye()[3],
-                targetLandmarks.getNose()[0], targetLandmarks.getNose()[3],
-                targetLandmarks.getMouth()[0], targetLandmarks.getMouth()[6],
-            ];
-            for (const p of pts) {
-                if (!p) continue;
+            ctx.globalAlpha = 0.85;
+            for (let i = 0; i < targetMesh.length; i += 4) {
+                const pt = targetMesh[i];
+                if (!pt) continue;
                 ctx.beginPath();
-                ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+                ctx.arc(pt[0], pt[1], 1.7, 0, Math.PI * 2);
                 ctx.fill();
             }
+            ctx.globalAlpha = 1;
         }
 
         // Progress bar right below the moving face box
@@ -372,7 +393,7 @@ function stopTrackingRenderer() {
     }
     trackedBox = null;
     targetBox = null;
-    targetLandmarks = null;
+    targetMesh = null;
     trackingProgress = 0;
     trackingLabel = '';
     const overlayCanvas = document.getElementById('overlayCanvas');
@@ -388,43 +409,41 @@ function startAutoDetectionLoop() {
     isDetectingFrame = false;
     trackingProgress = 0;
     trackingColor = '#10b981';
-    trackingLabel = '얼굴 추적 중...';
+    trackingLabel = 'AI 468점 얼굴 추적 중...';
     startTrackingRenderer();
 
     let stableCount = 0;
     autoDetectInterval = setInterval(async () => {
-        if (!modelsLoaded || currentMode !== 'face_only' || !video || video.paused || video.videoWidth === 0) return;
-        if (isDetectingFrame) return; // Prevent WebGL queue pile-up!
+        if (!modelsLoaded || !humanEngine || currentMode !== 'face_only' || !video || video.paused || video.videoWidth === 0) return;
+        if (isDetectingFrame) return;
 
         isDetectingFrame = true;
         try {
-            const det = await faceapi.detectSingleFace(video, FAST_DETECTOR_OPTIONS()).withFaceLandmarks();
+            const result = await humanEngine.detect(video);
+            const face = result && result.face && result.face.length > 0 ? result.face[0] : null;
 
-            if (!det) {
+            if (!face || !face.box) {
                 targetBox = null;
-                targetLandmarks = null;
+                targetMesh = null;
                 stableCount = 0;
                 trackingProgress = 0;
                 return;
             }
 
-            // Update 60 FPS tracker EVERY frame — even while authenticating!
-            targetBox = det.detection.box;
-            targetLandmarks = det.landmarks;
+            targetBox = extractHumanBox(face);
+            targetMesh = face.mesh || null;
             lastFaceSeenAt = performance.now();
 
-            const box = det.detection.box;
             const cooldownOk = (Date.now() - lastAuthTime) > 2500;
-            if (!isAuthenticating && cooldownOk && box.width > 70 && box.height > 70) {
+            if (!isAuthenticating && cooldownOk && targetBox.width > 70 && targetBox.height > 70 && face.embedding) {
                 stableCount++;
                 trackingProgress = Math.min(100, stableCount * 50);
-                trackingColor = '#3b82f6';
+                trackingColor = '#0ea5e9';
                 trackingLabel = '초고속 인식 중...';
                 if (stableCount >= 2) {
                     stableCount = 0;
                     isAuthenticating = true;
-                    // Run recognition asynchronously so tracking loop keeps following the moving face!
-                    processAutoAttendance(det).finally(() => {
+                    processAutoAttendance(face).finally(() => {
                         isAuthenticating = false;
                     });
                 }
@@ -433,11 +452,11 @@ function startAutoDetectionLoop() {
                 trackingProgress = 100;
             }
         } catch(e) {
-            console.error("Auto detect error:", e);
+            console.error("Human auto detect error:", e);
         } finally {
             isDetectingFrame = false;
         }
-    }, 35); // Fast non-overlapping detection ticks paired with 60 FPS lerp rendering
+    }, 30);
 }
 
 function stopAutoDetectionLoop() {
@@ -698,77 +717,59 @@ function drawFaceScannerUI(detection, currentProgress) {
     ctx.fillText("AI 고속 스캔: " + Math.min(Math.round(currentProgress), 100) + "%", box.x + box.width/2, box.y + box.height + 50);
 }
 
-async function processAutoAttendance(existingDet) {
+async function processAutoAttendance(existingFace) {
     try {
-        // Compute descriptor directly with fast TinyFaceDetector (zero fake sleeps, zero slow SSD pass!)
-        let detection = null;
-        if (existingDet && existingDet.descriptor) {
-            detection = existingDet;
-        } else {
-            detection = await faceapi
-                .detectSingleFace(video, FAST_DETECTOR_OPTIONS())
-                .withFaceLandmarks()
-                .withFaceDescriptor();
+        let face = existingFace || null;
+        if ((!face || !face.embedding) && humanEngine) {
+            const res = await humanEngine.detect(video);
+            face = res && res.face && res.face.length > 0 ? res.face[0] : null;
         }
 
-        if (!detection) {
+        if (!face || !face.embedding) {
             trackingLabel = '정면을 바라봐 주세요';
             trackingColor = '#f59e0b';
             return;
         }
 
-        // Keep tracker locked onto this latest detection
-        targetBox = detection.detection.box;
-        targetLandmarks = detection.landmarks;
-        lastFaceSeenAt = performance.now();
-
-        // 1. 정면 응시 여부 체크 (자연스러운 약간의 기울임은 허용)
-        const landmarks = detection.landmarks;
-        const nose = landmarks.getNose()[0];
-        const leftEye = landmarks.getLeftEye()[0];
-        const rightEye = landmarks.getRightEye()[3];
-        const leftDist = Math.abs(nose.x - leftEye.x);
-        const rightDist = Math.abs(rightEye.x - nose.x);
-        const ratio = rightDist > 0 ? leftDist / rightDist : 1;
-
-        if (ratio < 0.38 || ratio > 2.6) {
-            showStatus("고개를 정면으로 들어주세요.", "orange");
-            trackingLabel = '정면을 바라봐 주세요';
-            trackingColor = '#f59e0b';
+        if (typeof face.real === 'number' && face.real < 0.42) {
+            lastAuthTime = Date.now() - 1200;
+            trackingColor = '#ef4444';
+            trackingLabel = '실제 얼굴을 비춰주세요';
+            showStatus("사진이나 화면이 아닌 실제 얼굴로 출석해주세요.", "red");
             return;
         }
-
-        // 2. Pre-indexed Float32Array matching (<0.2ms)
-        let savedSens = localStorage.getItem('kiosk_sensitivity');
-        if (!savedSens || savedSens === '0.65' || savedSens === '0.45') {
-            savedSens = '0.42';
-            localStorage.setItem('kiosk_sensitivity', '0.42');
-        }
-        let smallestDistance = parseFloat(savedSens) || 0.42;
-        let secondSmallestDistance = 1.0;
-        let bestEntry = null;
-        let secondBestEntry = null;
 
         if (cachedDescriptors.length === 0 && cachedMembers.length > 0) {
             rebuildDescriptorIndex();
         }
+        if (cachedDescriptors.length === 0) {
+            lastAuthTime = Date.now() - 1000;
+            trackingColor = '#f59e0b';
+            trackingLabel = '신규 얼굴 등록 필요';
+            showStatus("차세대 AI v3 엔진입니다. '신규 얼굴 등록'에서 1회 등록해주세요.", "orange");
+            return;
+        }
+
+        let bestEntry = null;
+        let secondBestEntry = null;
+        let bestSim = 0.55;
+        let secondSim = 0;
 
         for (const entry of cachedDescriptors) {
-            const distance = faceapi.euclideanDistance(detection.descriptor, entry.desc);
-            if (distance < smallestDistance) {
-                secondSmallestDistance = smallestDistance;
+            const sim = humanEngine.match.similarity(face.embedding, entry.desc);
+            if (sim > bestSim) {
+                secondSim = bestSim;
                 secondBestEntry = bestEntry;
-                smallestDistance = distance;
+                bestSim = sim;
                 bestEntry = entry;
-            } else if (distance < secondSmallestDistance) {
-                secondSmallestDistance = distance;
+            } else if (sim > secondSim) {
+                secondSim = sim;
                 secondBestEntry = entry;
             }
         }
 
-        // 3. 마진(Margin) 검증: 1위와 2위가 너무 비슷하면 판정 보류
-        if (bestEntry && secondBestEntry && (secondSmallestDistance - smallestDistance < 0.04)) {
-            showStatus("유사도 혼선이 발생했습니다. 다시 정면을 바라봐 주세요.", "orange");
+        if (bestEntry && secondBestEntry && (bestSim - secondSim < 0.05)) {
+            showStatus("유사도 혼선이 발생했습니다. 정면을 다시 바라봐 주세요.", "orange");
             trackingLabel = '다시 확인 중...';
             trackingColor = '#f59e0b';
             lastAuthTime = Date.now() - 1200;
@@ -778,7 +779,7 @@ async function processAutoAttendance(existingDet) {
         if (bestEntry) {
             lastAuthTime = Date.now();
             trackingColor = '#10b981';
-            trackingLabel = `${bestEntry.member.name}님 인증!`;
+            trackingLabel = `${bestEntry.member.name}님 인증 (${Math.round(bestSim * 100)}%)`;
             trackingProgress = 100;
             if (shutter) {
                 shutter.style.opacity = '0.7';
@@ -871,13 +872,17 @@ async function capturePhoto() {
     try {
         const photoDataUrl = capturePrettyFrame();
 
-        const [res, detection] = await Promise.all([
+        const [res, detectRes] = await Promise.all([
             fetch(getFetchUrl('members') + '&t=' + Date.now()),
-            faceapi.detectSingleFace(video).withFaceLandmarks().withFaceDescriptor()
+            humanEngine ? humanEngine.detect(video) : Promise.resolve(null)
         ]);
+        const detection = detectRes && detectRes.face && detectRes.face.length > 0 ? detectRes.face[0] : null;
 
         const rawMembers = await res.json();
-        const members = Array.isArray(rawMembers) ? rawMembers.filter(m => !['delete', 'trash', 'hold', 'completed'].includes(m.status)) : [];
+        const INACTIVE = new Set(['delete', 'deleted', 'trash', 'hold', 'completed', '수료', '환불', '퇴원', '휴학', '삭제', '휴지통']);
+        const members = Array.isArray(rawMembers)
+            ? rawMembers.filter(m => !INACTIVE.has(String(m.status || '').trim().toLowerCase()))
+            : [];
         const member = members.find(m => m.phone && m.phone.replace(/-/g, '').endsWith(currentInput));
 
         if (!member) {
@@ -885,7 +890,7 @@ async function capturePhoto() {
             return;
         }
 
-        if (!detection) {
+        if (!detection || !detection.embedding) {
             showStatus("얼굴이 명확히 인식되지 않았습니다. 밝은 곳에서 시도해주세요.", "red");
             return;
         }
@@ -893,7 +898,7 @@ async function capturePhoto() {
         showStatus("신규 얼굴 데이터를 서버에 등록 중입니다...", "#059669");
 
         member.photo = photoDataUrl;
-        member.faceDescriptor = Array.from(detection.descriptor); // Store for euclidean comparison
+        member.faceDescriptor = Array.from(detection.embedding); // Store for euclidean comparison
 
         await fetch(getFetchUrl('members', true), {
             method: 'POST',
@@ -1793,11 +1798,9 @@ async function autoRegisterFace(prefetchedDetection) {
         const photoDataUrl = capturePrettyFrame();
         let detection = prefetchedDetection || null;
 
-        if (!detection || !detection.descriptor) {
-            detection = await faceapi
-                .detectSingleFace(video, FAST_DETECTOR_OPTIONS())
-                .withFaceLandmarks()
-                .withFaceDescriptor();
+        if ((!detection || !detection.embedding) && humanEngine) {
+            const res = await humanEngine.detect(video);
+            detection = res && res.face && res.face.length > 0 ? res.face[0] : null;
         }
 
         // Use cached members instantly; fetch only if missing
@@ -1830,7 +1833,7 @@ async function autoRegisterFace(prefetchedDetection) {
         showStatus("신규 얼굴 데이터를 서버에 저장 중입니다...", "#059669");
 
         member.photo = photoDataUrl;
-        member.faceDescriptor = Array.from(detection.descriptor);
+        member.faceDescriptor = Array.from(detection.embedding);
 
         await fetch(getFetchUrl('members', true), {
             method: 'POST',
@@ -1899,33 +1902,33 @@ function startAutoRegistrationLoop() {
         lastTick = now;
 
         try {
-            if (!modelsLoaded) {
-                trackingLabel = 'AI 엔진 준비 중...';
+            if (!modelsLoaded || !humanEngine) {
+                trackingLabel = '차세대 AI 엔진 준비 중...';
                 return;
             }
 
-            // Fast real-time tracking (inputSize 224 -> ~3.5x faster than 416!)
-            const det = await faceapi.detectSingleFace(video, FAST_DETECTOR_OPTIONS()).withFaceLandmarks();
+            const result = await humanEngine.detect(video);
+            const face = result && result.face && result.face.length > 0 ? result.face[0] : null;
 
-            if (det) {
-                targetBox = det.detection.box;
-                targetLandmarks = det.landmarks;
+            if (face && face.box) {
+                targetBox = extractHumanBox(face);
+                targetMesh = face.mesh || null;
                 lastFaceSeenAt = performance.now();
 
-                // Time-based progress completes cleanly in ~0.9 seconds regardless of device FPS
+                // Time-based progress finishes cleanly in ~0.9 seconds with 1024-d embedding ready!
                 registerProgress = Math.min(100, registerProgress + (dt / 9));
                 trackingProgress = registerProgress;
-                trackingColor = registerProgress >= 85 ? '#3b82f6' : '#10b981';
+                trackingColor = registerProgress >= 85 ? '#0284c7' : '#10b981';
                 trackingLabel = `얼굴 등록 스캔 ${Math.round(registerProgress)}%`;
 
-                if (registerProgress >= 100) {
+                if (registerProgress >= 100 && face.embedding) {
                     stopAutoRegistrationLoop();
-                    await autoRegisterFace(null);
+                    await autoRegisterFace(face);
                     return;
                 }
             } else {
                 targetBox = null;
-                targetLandmarks = null;
+                targetMesh = null;
                 registerProgress = Math.max(0, registerProgress - (dt / 22));
                 trackingProgress = registerProgress;
                 trackingLabel = '정면을 바라봐 주세요';
