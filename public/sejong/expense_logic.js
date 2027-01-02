@@ -316,8 +316,16 @@ function processNewPayments() {
         }
     };
 
-    // 1. Build lookup tables for instant O(1) access
-    const paidIds = new Set(paidPayments.map(p => `${p.memberId}_${p.year}_${p.month}`));
+    // 1. Build lookup tables for instant O(1) access (include course to prevent same-month dual-course collisions)
+    const getCourseKey = (c) => String(c || '').replace(/\([^)]*\)/g, '').replace(/\s+/g, '').trim() || 'all';
+    const makePaymentKey = (p) => `${p.memberId}_${p.year}_${p.month}_${getCourseKey(p.course)}`;
+    const makeLegacyKey = (p) => `${p.memberId}_${p.year}_${p.month}`;
+
+    const paidIds = new Set();
+    paidPayments.forEach(p => {
+        paidIds.add(makePaymentKey(p));
+        paidIds.add(makeLegacyKey(p));
+    });
     
     const membersMap = new Map();
     membersData.forEach(m => membersMap.set(String(m.id), m));
@@ -394,10 +402,11 @@ function processNewPayments() {
     }
 
     paidPayments.forEach(p => {
-        const pId = `${p.memberId}_${p.year}_${p.month}`;
+        const pId = makePaymentKey(p);
+        const legacyId = makeLegacyKey(p);
         
-        let existingCook = cookNodes.get(pId) || null;
-        let existingBake = bakeNodes.get(pId) || null;
+        let existingCook = cookNodes.get(pId) || cookNodes.get(legacyId) || null;
+        let existingBake = bakeNodes.get(pId) || bakeNodes.get(legacyId) || null;
         
         const member = membersMap.get(String(p.memberId));
         const memberName = member ? member.name : '알수없음';
@@ -418,16 +427,62 @@ function processNewPayments() {
         
         let amountStr = Number(p.amount || 0).toLocaleString('en-US');
         amountStr = amountStr.replace(/,000$/, '.—');
+        // Always record sales under the ACTUAL payment date in KST (Asia/Seoul)
         const dateObj = p.updatedAt ? new Date(p.updatedAt) : new Date();
-        const dateStr = `${dateObj.getMonth() + 1}/${dateObj.getDate()}(${['일','월','화','수','목','금','토'][dateObj.getDay()]})`;
+        const kstParts = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Asia/Seoul',
+            month: 'numeric',
+            day: 'numeric',
+            weekday: 'short',
+        }).formatToParts(dateObj);
+        const kMonth = kstParts.find(x => x.type === 'month')?.value || String(dateObj.getMonth() + 1);
+        const kDay = kstParts.find(x => x.type === 'day')?.value || String(dateObj.getDate());
+        const wkMap = { Sun: '일', Mon: '월', Tue: '화', Wed: '수', Thu: '목', Fri: '금', Sat: '토' };
+        const kWdRaw = kstParts.find(x => x.type === 'weekday')?.value || '';
+        const kWd = wkMap[kWdRaw] || ['일','월','화','수','목','금','토'][dateObj.getDay()];
+        const dateStr = `${kMonth}/${kDay}(${kWd})`;
         
         const isBaking = BAKING_COURSES.some(bc => courseName.includes(bc));
         const descHtml = memberName;
         
         let targetIndex = -1;
         let isNewDay = false;
+
+        // If a block for this actual payment date already exists anywhere in the ledger, place inside it
+        let existingDateStart = -1;
+        let existingDateEnd = -1;
+        for (let i = 0; i < cookingContainer.children.length; i++) {
+            const dText = getText(cookingContainer.children[i], '.date-col');
+            if (dText === dateStr) {
+                existingDateStart = i;
+                existingDateEnd = i;
+                for (let j = i + 1; j < cookingContainer.children.length; j++) {
+                    if (getText(cookingContainer.children[j], '.date-col')) break;
+                    existingDateEnd = j;
+                }
+                break;
+            }
+        }
         
-        if (lastUsedDate === dateStr) {
+        if (existingDateStart !== -1) {
+            const targetCont = isBaking ? bakingContainer : cookingContainer;
+            let freeIdx = -1;
+            for (let i = existingDateStart; i <= existingDateEnd; i++) {
+                const row = targetCont.children[i];
+                if (!row || (!getText(row, '.desc-col') && !getText(row, '.amount-col'))) {
+                    freeIdx = i;
+                    break;
+                }
+            }
+            if (freeIdx !== -1) {
+                targetIndex = freeIdx;
+            } else {
+                targetIndex = existingDateEnd + 1;
+                insertEmptyRowAt(targetIndex);
+                if (lastUsedIndex >= targetIndex) lastUsedIndex++;
+            }
+            isNewDay = false;
+        } else if (lastUsedDate === dateStr) {
             targetIndex = isBaking ? bakeEmptyIndex : cookEmptyIndex;
             if (isBaking) bakeEmptyIndex++;
             else cookEmptyIndex++;
@@ -1134,9 +1189,10 @@ window.alignAllDates = function(isAuto = false) {
 
 // Listen for updates from other tabs
 expenseChannel.onmessage = async (event) => {
-    if (event.data.action === 'updated' && event.data.source !== 'expense_logic_self') {
-        // Only reload if we are not the ones who just saved it
-        // Actually, broadcast channel doesn't send to the sender tab, so we are safe!
+    if (event.data?.action === 'updated' && event.data.source !== 'expense_logic_self') {
         await loadNotebookData();
+    } else if (event.data?.type === 'payment_updated') {
+        await fetchTuitionData();
+        processNewPayments();
     }
 };

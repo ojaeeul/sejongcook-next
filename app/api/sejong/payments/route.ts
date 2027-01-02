@@ -33,8 +33,11 @@ export async function POST(req: NextRequest) {
         }
         await delQ;
 
-        // Ensure course is standardized before insert
+        // Ensure course is standardized and actual payment timestamp (`updatedAt`) is always stamped
         data.course = courseToMatch;
+        if (!data.updatedAt) {
+            data.updatedAt = new Date().toISOString();
+        }
         const { error: insErr } = await supabase.from('payments').insert(data);
         if (insErr) throw insErr;
 

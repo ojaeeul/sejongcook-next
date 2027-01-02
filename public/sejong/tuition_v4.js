@@ -1089,6 +1089,11 @@ async function togglePayment(memberId, forcedStatus = null, courseName = null, a
         });
         await loadData();
         localStorage.setItem('sejong_payment_sync', Date.now().toString());
+        try {
+            const ch = new BroadcastChannel('expense_sync');
+            ch.postMessage({ type: 'payment_updated', memberId, year, month, course: courseName, status: newStatus });
+            ch.close();
+        } catch {}
     } catch (e) {
         console.error("Update failed", e);
         showResultModal('오류', '데이터 업데이트에 실패했습니다.');
