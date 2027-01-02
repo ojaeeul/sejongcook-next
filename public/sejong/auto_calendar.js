@@ -426,6 +426,75 @@
         }
     }
 
+    // --- Canonical Course-Name Auto-Normalizer (과정명 자동 인식·표준화) ---
+    var COURSE_RULES = [
+        { canonical: '제과제빵기능사', patterns: ['제과제빵기능사', '제과제빵자격증', '제과제빵', '제과·제빵기능사', '제과/제빵기능사', '제과+제빵기능사', '제과·제빵', '제과/제빵', '제과+제빵', '제과,제빵', '제빵제과'] },
+        { canonical: '제과기능사', patterns: ['제과기능사', '제과자격증', '제과조리기능사', '제과'] },
+        { canonical: '제빵기능사', patterns: ['제빵기능사', '제빵자격증', '제빵조리기능사', '제빵'] },
+        { canonical: '한식기능사', patterns: ['한식기능사', '한식조리기능사', '한식조리', '한식자격증', '한식'] },
+        { canonical: '양식기능사', patterns: ['양식기능사', '양식조리기능사', '양식조리', '양식자격증', '양식'] },
+        { canonical: '일식기능사', patterns: ['일식기능사', '일식조리기능사', '일식조리', '일식자격증', '일식'] },
+        { canonical: '중식기능사', patterns: ['중식기능사', '중식조리기능사', '중식조리', '중식자격증', '중식'] },
+        { canonical: '복어기능사', patterns: ['복어기능사', '복어조리기능사', '복어조리', '복어자격증', '복어'] },
+        { canonical: '케익디자이너', patterns: ['케익디자이너', '케이크디자이너', '케익디자인', '케이크디자인', '케이크', '케익'] },
+        { canonical: '산업기사', patterns: ['조리산업기사', '한식산업기사', '양식산업기사', '산업기사'] },
+        { canonical: '가정요리', patterns: ['가정요리', '생활요리', '가정생활요리', '가정'] },
+        { canonical: '취미요리', patterns: ['취미요리', '취미'] },
+        { canonical: '브런치', patterns: ['브런치과정', '브런치요리', '브런치'] },
+        { canonical: '베이킹 원데이', patterns: ['베이킹원데이', '베이킹원데이클래스', '원데이베이킹', '원데이클래스', '원데이'] },
+        { canonical: '쿠킹클래스', patterns: ['쿠킹클래스', '쿠킹'] },
+        { canonical: '분식', patterns: ['분식요리', '분식'] },
+        { canonical: '피자', patterns: ['피자요리', '피자'] }
+    ];
+
+    function getCanonicalCourseBase(rawBase) {
+        var trimmed = String(rawBase || '').trim();
+        if (!trimmed || trimmed === '전화번호부 업로드' || trimmed.indexOf('[삭제]') !== -1) return trimmed;
+        var compact = trimmed.replace(/\s+/g, '').replace(/[·•&+]/g, '·').toLowerCase();
+        var stripped = compact.replace(/[·/,-]/g, '');
+        var i, j, rule, p, pc, ps;
+        for (i = 0; i < COURSE_RULES.length; i++) {
+            rule = COURSE_RULES[i];
+            for (j = 0; j < rule.patterns.length; j++) {
+                pc = rule.patterns[j].replace(/\s+/g, '').replace(/[·•&+]/g, '·').toLowerCase();
+                ps = pc.replace(/[·/,-]/g, '');
+                if (compact === pc || stripped === ps) return rule.canonical;
+            }
+        }
+        for (i = 0; i < COURSE_RULES.length; i++) {
+            rule = COURSE_RULES[i];
+            for (j = 0; j < rule.patterns.length; j++) {
+                ps = rule.patterns[j].replace(/\s+/g, '').replace(/[·/,-]/g, '').toLowerCase();
+                if (ps.length >= 2 && stripped.indexOf(ps) !== -1) return rule.canonical;
+            }
+        }
+        return trimmed;
+    }
+
+    function normalizeSejongCourseName(rawEntry) {
+        var trimmed = String(rawEntry || '').trim();
+        if (!trimmed || trimmed === '전화번호부 업로드' || trimmed.indexOf('[삭제]') !== -1) return trimmed;
+        var m = trimmed.match(/^(.*?)\s*(\([^)]*\))\s*$/);
+        if (m) return getCanonicalCourseBase(m[1]) + m[2].trim();
+        return getCanonicalCourseBase(trimmed);
+    }
+
+    function normalizeSejongCourseList(courseField) {
+        if (!courseField || typeof courseField !== 'string') return '';
+        var t = courseField.trim();
+        if (t === '전화번호부 업로드') return t;
+        var out = [];
+        var seen = {};
+        t.split(',').forEach(function (part) {
+            var n = normalizeSejongCourseName(part);
+            if (n && !seen[n]) {
+                seen[n] = true;
+                out.push(n);
+            }
+        });
+        return out.join(', ');
+    }
+
     global.getSejongNowKST = getSejongNowKST;
     global.getKoreanHolidaysForYear = getKoreanHolidaysForYear;
     global.buildKoreanHolidaysMap = buildKoreanHolidaysMap;
@@ -435,6 +504,9 @@
     global.syncSejongRolloverState = syncSejongRolloverState;
     global.requireCalendarLock = requireCalendarLock;
     global.lockCalendarSettings = lockCalendarSettings;
+    global.getCanonicalCourseBase = getCanonicalCourseBase;
+    global.normalizeSejongCourseName = normalizeSejongCourseName;
+    global.normalizeSejongCourseList = normalizeSejongCourseList;
 
     // Run rollover check immediately on load for all /sejong/ pages that include this script
     try {

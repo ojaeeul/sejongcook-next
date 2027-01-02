@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/sejongDataHandler';
+import { normalizeCourseList } from '@/lib/courseNormalizer';
 import fs from 'fs';
 
 
@@ -14,7 +15,10 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
     
-    let filteredList = list || [];
+    let filteredList = (list || []).map((m) => ({
+        ...m,
+        course: m.course ? normalizeCourseList(m.course) : m.course,
+    }));
     if (includePhonebook !== 'true') {
         filteredList = filteredList.filter(m => m.course !== '전화번호부 업로드');
     }
@@ -26,6 +30,9 @@ export async function POST(req: NextRequest) {
     let payload: any = null;
     try {
         const data = await req.json();
+        if (typeof data.course === 'string') {
+            data.course = normalizeCourseList(data.course);
+        }
         payload = data;
 
         // 1. Assign ID if missing

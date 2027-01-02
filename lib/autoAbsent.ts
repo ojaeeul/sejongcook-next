@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/sejongDataHandler';
 import { isKoreanStatutoryHoliday } from '@/lib/koreanHolidays';
+import { getCanonicalCourseBase, normalizeCourseName } from '@/lib/courseNormalizer';
 
 export interface AutoAbsentOptions {
     /** Look back N days from today (KST). Defaults to 31 days. */
@@ -171,12 +172,18 @@ export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<Au
 
     // Build fast lookup sets for existing records
     const existingExactSet = new Set<string>();
+    const existingCanonicalSet = new Set<string>();
     const existingNoCourseSet = new Set<string>();
     for (const r of attendanceData) {
         if (!r.course) {
             existingNoCourseSet.add(`${r.memberId}_${r.date}`);
         } else {
             existingExactSet.add(`${r.memberId}_${r.date}_${r.course}`);
+            const normalizedExisting = normalizeCourseName(r.course);
+            existingExactSet.add(`${r.memberId}_${r.date}_${normalizedExisting}`);
+            const mExist = normalizedExisting.match(/(.*?)\((.*?)\)/);
+            const cleanExist = getCanonicalCourseBase(mExist ? mExist[1] : normalizedExisting);
+            existingCanonicalSet.add(`${r.memberId}_${r.date}_${cleanExist}`);
         }
     }
 
@@ -193,23 +200,28 @@ export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<Au
         for (const td of targetDates) {
             if (m.registeredDate && td.date < m.registeredDate) continue;
 
-            for (const courseNameScope of memberCourses) {
+            for (const rawCourseScope of memberCourses) {
+                const courseNameScope = normalizeCourseName(rawCourseScope);
                 const match = courseNameScope.match(/(.*?)\((.*?)\)/);
-                const cleanCourseName = match ? match[1].trim() : courseNameScope;
+                const cleanCourseName = getCanonicalCourseBase(match ? match[1] : courseNameScope);
 
                 let courseAllowedDays: number[] = [];
                 if (Array.isArray(timetableData[cleanCourseName])) {
                     courseAllowedDays = timetableData[cleanCourseName];
                 } else if (Array.isArray(timetableData[courseNameScope])) {
                     courseAllowedDays = timetableData[courseNameScope];
+                } else if (Array.isArray(timetableData[rawCourseScope])) {
+                    courseAllowedDays = timetableData[rawCourseScope];
                 }
 
                 if (!courseAllowedDays.includes(td.dayOfWeek)) continue;
 
                 const hasRecord =
                     existingNoCourseSet.has(`${m.id}_${td.date}`) ||
+                    existingExactSet.has(`${m.id}_${td.date}_${rawCourseScope}`) ||
                     existingExactSet.has(`${m.id}_${td.date}_${courseNameScope}`) ||
-                    existingExactSet.has(`${m.id}_${td.date}_${cleanCourseName}`);
+                    existingExactSet.has(`${m.id}_${td.date}_${cleanCourseName}`) ||
+                    existingCanonicalSet.has(`${m.id}_${td.date}_${cleanCourseName}`);
 
                 if (!hasRecord) {
                     const key = `${m.id}_${td.date}_${courseNameScope}`;
