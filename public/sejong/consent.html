@@ -1313,14 +1313,20 @@
                                 · 마케팅·광고 수신 동의, 초상권 촬영 동의 및 Q-Net 보조 동의는 <strong>선택 사항</strong>이며, 언제든 무료로 철회할 수 있음을 안내받았습니다.
                             </div>
 
-                            <!-- Minor (Under 14) Guardian Consent Section -->
+                            <!-- Minor (Under 14) Guardian Consent Toggle & Section -->
+                            <label class="no-print" for="chkIsMinorManual"
+                                style="display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px; border: 1px dashed #fb7185; border-radius: 9px; background: #fff1f2; color: #9f1239; font-size: 0.8rem; font-weight: 700; cursor: pointer; user-select: none;">
+                                <input type="checkbox" id="chkIsMinorManual" style="width: 16px; height: 16px; accent-color: #e11d48; cursor: pointer;">
+                                <span>👨‍👩‍👧 초등학생 등 만 14세 미만입니다 (부모·법정대리인 동의서 함께 받기) — <em>중학생(만 14세 이상)~성인은 체크 불필요</em></span>
+                            </label>
+
                             <div id="minorGuardianBox" class="minor-box">
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                                    <strong style="color: #be123c; font-size: 0.94rem;">👨‍👩‍👧 만 14세 미만 아동 · 법정대리인(보호자) 필수 동의</strong>
-                                    <span class="clause-tag req">자동 감지됨</span>
+                                    <strong style="color: #be123c; font-size: 0.94rem;">👨‍👩‍👧 만 14세 미만 아동(초등학생 등) · 법정대리인(부모) 동의서</strong>
+                                    <span class="clause-tag req">부모 서명 필수</span>
                                 </div>
                                 <p style="font-size: 0.8rem; color: #881337; margin: 0 0 10px;">
-                                    「개인정보 보호법」 제22조의2에 따라 만 14세 미만 수강생은 법정대리인(부모 등)의 동의와 서명이 필요합니다.
+                                    「개인정보 보호법」 제22조의2에 따라 <strong>만 14세 이상(중학생~성인)</strong>은 본인 동의로 가능하며, <strong>만 14세 미만(초등학생 등)</strong>은 부모님(법정대리인)의 동의와 서명을 함께 보관합니다.
                                 </p>
                                 <div class="info-grid" style="margin-bottom: 10px; background: #ffffff; border-color: #fda4af;">
                                     <div class="info-field">
@@ -1431,7 +1437,7 @@
         </div>
     </div>
 
-    <script src="consent.js?v=20270102-15"></script>
+    <script src="consent.js?v=20270102-16"></script>
 </body>
 
 </html>

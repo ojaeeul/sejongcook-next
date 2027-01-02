@@ -155,11 +155,30 @@
         }
     }
 
+    function isElementaryMember(m) {
+        if (!m) return false;
+        const lv = String(m.school_level || '').trim();
+        const school = String(m.school || '').trim();
+        return lv.includes('초등') || school.includes('초등학교') || school.endsWith('초');
+    }
+
+    function getCurrentIsMinor() {
+        const birthVal = document.getElementById('fieldBirthDate')?.value || '';
+        const manualChk = document.getElementById('chkIsMinorManual');
+        if (manualChk && manualChk.checked) return true;
+        return isUnder14(birthVal) || isElementaryMember(selectedMember);
+    }
+
     function updateMinorVisibility() {
         const birthVal = document.getElementById('fieldBirthDate')?.value || '';
+        const autoMinor = isUnder14(birthVal) || isElementaryMember(selectedMember);
+        const manualChk = document.getElementById('chkIsMinorManual');
+        if (autoMinor && manualChk) {
+            manualChk.checked = true;
+        }
         const box = document.getElementById('minorGuardianBox');
         if (box) {
-            box.style.display = isUnder14(birthVal) ? 'block' : 'none';
+            box.style.display = (autoMinor || (manualChk && manualChk.checked)) ? 'block' : 'none';
         }
     }
 
@@ -345,6 +364,8 @@
         document.getElementById('chkMarketing').checked = false;
         document.getElementById('chkPortrait').checked = false;
         document.getElementById('chkQnet').checked = false;
+        const minorManualChk = document.getElementById('chkIsMinorManual');
+        if (minorManualChk) minorManualChk.checked = false;
         document.getElementById('chkMinorGuardian').checked = false;
         document.getElementById('fieldGuardianName').value = '';
         document.getElementById('fieldGuardianRelation').value = '';
@@ -409,6 +430,8 @@
         document.getElementById('chkPortrait').checked = Boolean(c.consents?.portraitOptional);
         document.getElementById('chkQnet').checked = Boolean(c.consents?.qnetOptional);
         document.getElementById('chkMinorGuardian').checked = Boolean(c.consents?.minorGuardianConsent);
+        const minorManualLoaded = document.getElementById('chkIsMinorManual');
+        if (minorManualLoaded) minorManualLoaded.checked = Boolean(c.isMinor);
         document.getElementById('fieldGuardianName').value = c.guardianName || '';
         document.getElementById('fieldGuardianRelation').value = c.guardianRelation || '';
         document.getElementById('docVersionText').textContent = c.consentVersion || CONSENT_VERSION;
@@ -473,7 +496,7 @@
             return;
         }
 
-        const isMinor = isUnder14(birthDate);
+        const isMinor = getCurrentIsMinor();
         let signatureDataUrl = '';
         if (isViewingSavedSign && selectedConsent?.signatureDataUrl) {
             signatureDataUrl = selectedConsent.signatureDataUrl;
@@ -798,6 +821,8 @@
         document.getElementById('chkMarketing').checked = false;
         document.getElementById('chkPortrait').checked = false;
         document.getElementById('chkQnet').checked = false;
+        const minorManualChk = document.getElementById('chkIsMinorManual');
+        if (minorManualChk) minorManualChk.checked = false;
         document.getElementById('chkMinorGuardian').checked = false;
         document.getElementById('fieldGuardianName').value = '';
         document.getElementById('fieldGuardianRelation').value = '';
@@ -1186,6 +1211,13 @@
         });
 
         document.getElementById('fieldBirthDate')?.addEventListener('input', updateMinorVisibility);
+        document.getElementById('chkIsMinorManual')?.addEventListener('change', () => {
+            const box = document.getElementById('minorGuardianBox');
+            const chk = document.getElementById('chkIsMinorManual');
+            if (box && chk) {
+                box.style.display = chk.checked ? 'block' : 'none';
+            }
+        });
         document.getElementById('fieldName')?.addEventListener('input', (e) => {
             document.getElementById('signNameDisplay').textContent = e.target.value.trim() || '-';
         });
