@@ -1,0 +1,245 @@
+import { supabase } from '@/lib/sejongDataHandler';
+import { isKoreanStatutoryHoliday } from '@/lib/koreanHolidays';
+
+export interface AutoAbsentOptions {
+    /** Look back N days from today (KST). Defaults to 31 days. */
+    lookbackDays?: number;
+    /** Optional explicit inclusive start date (YYYY-MM-DD) for backfill. */
+    startDate?: string;
+    /** Optional explicit inclusive end date (YYYY-MM-DD) for backfill. */
+    endDate?: string;
+    /** If true, process today even before 22:00 KST. */
+    forceToday?: boolean;
+}
+
+export interface AutoAbsentResult {
+    success: boolean;
+    insertedCount: number;
+    skippedHolidays: string[];
+    processedDates: string[];
+    message?: string;
+}
+
+interface ManualHoliday {
+    date: string;
+    isHoliday?: boolean;
+}
+
+interface AttendanceLogInput {
+    memberId: string;
+    date: string;
+    status: string;
+    course: string;
+}
+
+interface ExistingAttendanceRow {
+    memberId: string;
+    date: string;
+    course?: string | null;
+}
+
+interface MemberRow {
+    id: string;
+    status?: string | null;
+    course?: string | null;
+    registeredDate?: string | null;
+}
+
+export const AUTO_ABSENT_CUTOFF_HOUR_KST = 22;
+
+function formatDateKST(date: Date): string {
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+function getNowKST(): Date {
+    return new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul' }));
+}
+
+function parseDateParts(dateStr: string): Date {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return new Date(y, m - 1, d);
+}
+
+/**
+ * Runs automatic absent processing for active members on class days
+ * without any existing attendance record.
+ *
+ * Excludes:
+ * - Sundays (dayOfWeek === 0)
+ * - Korean statutory, substitute, election, and temporary public holidays (KOREAN_HOLIDAYS_MAP)
+ * - Manual holidays stored in Supabase `settings.holidays`
+ * - Today before 22:00 KST (unless `forceToday` is true)
+ */
+export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<AutoAbsentResult> {
+    const [timetableRes, holidaysRes, membersRes] = await Promise.all([
+        supabase.from('settings').select('value').eq('key', 'timetable').maybeSingle(),
+        supabase.from('settings').select('value').eq('key', 'holidays').maybeSingle(),
+        supabase.from('members').select('id,status,course,registeredDate'),
+    ]);
+
+    const timetableData = (timetableRes.data?.value || {}) as Record<string, number[]>;
+    const holidaysData = (Array.isArray(holidaysRes.data?.value) ? holidaysRes.data?.value : []) as ManualHoliday[];
+    const members = (Array.isArray(membersRes.data) ? membersRes.data : []) as MemberRow[];
+
+    const activeMembers = members.filter(
+        (m) => m.status !== '수료' && m.status !== '환불' && m.status !== '퇴원' && m.status !== '휴학'
+    );
+
+    const now = getNowKST();
+    const todayStr = formatDateKST(now);
+    const currentHour = now.getHours();
+
+    const manualHolidaySet = new Set(
+        holidaysData.filter((h) => h && h.isHoliday && h.date).map((h) => h.date)
+    );
+
+    const targetDates: { date: string; dayOfWeek: number }[] = [];
+    const skippedHolidays: string[] = [];
+
+    const considerDate = (d: Date) => {
+        const dateStr = formatDateKST(d);
+        const dayOfWeek = d.getDay();
+
+        // Do not process future dates
+        if (dateStr > todayStr) return;
+
+        // Skip today before 22:00 KST (밤 10시) unless forced
+        if (dateStr === todayStr && !options.forceToday && currentHour < AUTO_ABSENT_CUTOFF_HOUR_KST) {
+            return;
+        }
+
+        // Skip Sundays
+        if (dayOfWeek === 0) return;
+
+        // Skip Korean statutory/substitute holidays AND manual system holidays
+        if (isKoreanStatutoryHoliday(dateStr) || manualHolidaySet.has(dateStr)) {
+            skippedHolidays.push(dateStr);
+            return;
+        }
+
+        targetDates.push({ date: dateStr, dayOfWeek });
+    };
+
+    if (options.startDate && options.endDate) {
+        const cur = parseDateParts(options.startDate);
+        const end = parseDateParts(options.endDate);
+        while (cur <= end) {
+            considerDate(cur);
+            cur.setDate(cur.getDate() + 1);
+        }
+    } else {
+        const lookbackDays = options.lookbackDays ?? 31;
+        for (let i = 0; i <= lookbackDays; i++) {
+            const d = new Date(now);
+            d.setDate(d.getDate() - i);
+            considerDate(d);
+        }
+    }
+
+    if (targetDates.length === 0) {
+        return {
+            success: true,
+            insertedCount: 0,
+            skippedHolidays,
+            processedDates: [],
+            message: 'No target dates to process',
+        };
+    }
+
+    const dateStrings = targetDates.map((td) => td.date);
+
+    // Fetch existing attendance rows in pages (Supabase defaults to 1000-row limit)
+    const attendanceData: ExistingAttendanceRow[] = [];
+    let from = 0;
+    const step = 1000;
+    while (true) {
+        const { data, error } = await supabase
+            .from('attendance')
+            .select('memberId,date,course')
+            .in('date', dateStrings)
+            .range(from, from + step - 1);
+
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+        attendanceData.push(...(data as ExistingAttendanceRow[]));
+        if (data.length < step) break;
+        from += step;
+    }
+
+    // Build fast lookup sets for existing records
+    const existingExactSet = new Set<string>();
+    const existingNoCourseSet = new Set<string>();
+    for (const r of attendanceData) {
+        if (!r.course) {
+            existingNoCourseSet.add(`${r.memberId}_${r.date}`);
+        } else {
+            existingExactSet.add(`${r.memberId}_${r.date}_${r.course}`);
+        }
+    }
+
+    const uniqueLogsMap = new Map<string, AttendanceLogInput>();
+
+    for (const m of activeMembers) {
+        if (!m.course) continue;
+        const memberCourses = m.course
+            .split(',')
+            .map((c) => c.trim())
+            .filter(Boolean);
+        if (memberCourses.length === 0) continue;
+
+        for (const td of targetDates) {
+            if (m.registeredDate && td.date < m.registeredDate) continue;
+
+            for (const courseNameScope of memberCourses) {
+                const match = courseNameScope.match(/(.*?)\((.*?)\)/);
+                const cleanCourseName = match ? match[1].trim() : courseNameScope;
+
+                let courseAllowedDays: number[] = [];
+                if (Array.isArray(timetableData[cleanCourseName])) {
+                    courseAllowedDays = timetableData[cleanCourseName];
+                } else if (Array.isArray(timetableData[courseNameScope])) {
+                    courseAllowedDays = timetableData[courseNameScope];
+                }
+
+                if (!courseAllowedDays.includes(td.dayOfWeek)) continue;
+
+                const hasRecord =
+                    existingNoCourseSet.has(`${m.id}_${td.date}`) ||
+                    existingExactSet.has(`${m.id}_${td.date}_${courseNameScope}`) ||
+                    existingExactSet.has(`${m.id}_${td.date}_${cleanCourseName}`);
+
+                if (!hasRecord) {
+                    const key = `${m.id}_${td.date}_${courseNameScope}`;
+                    uniqueLogsMap.set(key, {
+                        memberId: m.id,
+                        date: td.date,
+                        status: 'absent',
+                        course: courseNameScope,
+                    });
+                }
+            }
+        }
+    }
+
+    const uniqueLogs = Array.from(uniqueLogsMap.values());
+    if (uniqueLogs.length > 0) {
+        // Insert in chunks of 500 to avoid oversized requests
+        const chunkSize = 500;
+        for (let i = 0; i < uniqueLogs.length; i += chunkSize) {
+            const chunk = uniqueLogs.slice(i, i + chunkSize);
+            const { error: insErr } = await supabase.from('attendance').insert(chunk);
+            if (insErr) throw insErr;
+        }
+    }
+
+    return {
+        success: true,
+        insertedCount: uniqueLogs.length,
+        skippedHolidays,
+        processedDates: dateStrings,
+        message: uniqueLogs.length === 0 ? 'No new absentees found' : undefined,
+    };
+}
