@@ -340,11 +340,108 @@ function renderPage() {
 
     leftPage.innerHTML = buildPageHTML(leftItems, true);
     rightPage.innerHTML = buildPageHTML(rightItems, false);
+    if (typeof updateCornerButtons === 'function') updateCornerButtons();
 }
 
-window.changePage = function(delta) {
-    currentPage += delta;
+function getNonEmptyChosungs() {
+    return ALL_CHOSUNGS.filter(cs => (currentGrouped[cs]?.length || 0) > 0);
+}
+
+function hasAdjacentPage(delta) {
+    const items = currentGrouped[currentChosung] || [];
+    const totalPages = Math.ceil(items.length / ITEMS_PER_PAGE) || 1;
+    if (delta > 0) {
+        if (currentPage < totalPages - 1) return true;
+        const activeTabs = getNonEmptyChosungs();
+        const curIdx = activeTabs.indexOf(currentChosung);
+        if (curIdx !== -1 && curIdx < activeTabs.length - 1) return true;
+        // If current tab is empty, check if any later consonant in ALL_CHOSUNGS has items
+        if (curIdx === -1) {
+            const rawIdx = ALL_CHOSUNGS.indexOf(currentChosung);
+            return ALL_CHOSUNGS.slice(rawIdx + 1).some(cs => (currentGrouped[cs]?.length || 0) > 0);
+        }
+        return false;
+    } else {
+        if (currentPage > 0) return true;
+        const activeTabs = getNonEmptyChosungs();
+        const curIdx = activeTabs.indexOf(currentChosung);
+        if (curIdx > 0) return true;
+        if (curIdx === -1) {
+            const rawIdx = ALL_CHOSUNGS.indexOf(currentChosung);
+            return ALL_CHOSUNGS.slice(0, rawIdx).some(cs => (currentGrouped[cs]?.length || 0) > 0);
+        }
+        return false;
+    }
+}
+
+function updateCornerButtons() {
+    const canPrev = hasAdjacentPage(-1);
+    const canNext = hasAdjacentPage(1);
+    ['cornerPrevTop', 'cornerPrevBottom'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('disabled', !canPrev);
+    });
+    ['cornerNextTop', 'cornerNextBottom'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('disabled', !canNext);
+    });
+}
+
+function playPageTurnAnimation(delta) {
+    const leftPage = document.getElementById('phonebookPageLeft');
+    const rightPage = document.getElementById('phonebookPageRight');
+    const cls = delta > 0 ? 'turn-next' : 'turn-prev';
+    [leftPage, rightPage].forEach(el => {
+        if (!el) return;
+        el.classList.remove('turn-next', 'turn-prev');
+        void el.offsetWidth; // trigger reflow
+        el.classList.add(cls);
+    });
+}
+
+window.turnBookPage = function(delta) {
+    const items = currentGrouped[currentChosung] || [];
+    const totalPages = Math.ceil(items.length / ITEMS_PER_PAGE) || 1;
+    let moved = false;
+
+    if (delta > 0) {
+        if (currentPage < totalPages - 1) {
+            currentPage += 1;
+            moved = true;
+        } else {
+            const rawIdx = ALL_CHOSUNGS.indexOf(currentChosung);
+            const nextCs = ALL_CHOSUNGS.slice(rawIdx + 1).find(cs => (currentGrouped[cs]?.length || 0) > 0);
+            if (nextCs) {
+                currentChosung = nextCs;
+                currentPage = 0;
+                moved = true;
+            }
+        }
+    } else if (delta < 0) {
+        if (currentPage > 0) {
+            currentPage -= 1;
+            moved = true;
+        } else {
+            const rawIdx = ALL_CHOSUNGS.indexOf(currentChosung);
+            const prevList = ALL_CHOSUNGS.slice(0, rawIdx).filter(cs => (currentGrouped[cs]?.length || 0) > 0);
+            const prevCs = prevList[prevList.length - 1];
+            if (prevCs) {
+                currentChosung = prevCs;
+                const prevItems = currentGrouped[prevCs] || [];
+                currentPage = Math.max(0, Math.ceil(prevItems.length / ITEMS_PER_PAGE) - 1);
+                moved = true;
+            }
+        }
+    }
+
+    if (!moved) return;
+    renderTabs();
     renderPage();
+    playPageTurnAnimation(delta);
+};
+
+window.changePage = function(delta) {
+    window.turnBookPage(delta);
 };
 
 

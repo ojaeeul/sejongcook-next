@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap"
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <script src="phonebook.js?v=20261221-0" defer></script>
+    <script src="phonebook.js?v=20270102-1" defer></script>
     <style>
                 .notebook-wrapper {
             display: block;
@@ -58,6 +58,104 @@
             border-left: none;
             padding-left: 15px;
         }
+
+        /* 4-Corner Book Page Turn Hotspots (Dog-ear curl look) */
+        .page-corner {
+            position: absolute;
+            width: 58px;
+            height: 58px;
+            z-index: 30;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            padding: 0;
+            transition: transform 0.22s ease, opacity 0.22s ease, filter 0.22s ease;
+            user-select: none;
+        }
+        .page-corner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            transition: all 0.22s ease;
+        }
+        .page-corner::after {
+            position: absolute;
+            font-size: 11px;
+            font-weight: 800;
+            color: #1e3a8a;
+            white-space: nowrap;
+            opacity: 0.72;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            pointer-events: none;
+        }
+        .page-corner:hover:not(.disabled) {
+            filter: drop-shadow(0 4px 8px rgba(30, 58, 138, 0.22));
+        }
+        .page-corner:hover:not(.disabled)::after {
+            opacity: 1;
+        }
+        .page-corner.disabled {
+            opacity: 0.22;
+            cursor: default;
+            pointer-events: none;
+        }
+
+        /* Left Top & Bottom = Previous Page */
+        .corner-tl {
+            top: 0; left: 0;
+            border-top-left-radius: 12px;
+            overflow: hidden;
+        }
+        .corner-tl::before {
+            background: linear-gradient(135deg, #cbd5e1 0%, #e2e8f0 42%, #ffffff 48%, rgba(15,23,42,0.12) 51%, transparent 52%);
+        }
+        .corner-tl:hover:not(.disabled) { transform: scale(1.18); transform-origin: top left; }
+        .corner-tl::after { content: '‹'; top: 4px; left: 9px; font-size: 18px; }
+
+        .corner-bl {
+            bottom: 0; left: 0;
+            border-bottom-left-radius: 12px;
+            overflow: hidden;
+        }
+        .corner-bl::before {
+            background: linear-gradient(45deg, #cbd5e1 0%, #e2e8f0 42%, #ffffff 48%, rgba(15,23,42,0.12) 51%, transparent 52%);
+        }
+        .corner-bl:hover:not(.disabled) { transform: scale(1.18); transform-origin: bottom left; }
+        .corner-bl::after { content: '‹'; bottom: 4px; left: 9px; font-size: 18px; }
+
+        /* Right Top & Bottom = Next Page */
+        .corner-tr {
+            top: 0; right: 0;
+            border-top-right-radius: 12px;
+            overflow: hidden;
+        }
+        .corner-tr::before {
+            background: linear-gradient(225deg, #cbd5e1 0%, #e2e8f0 42%, #ffffff 48%, rgba(15,23,42,0.12) 51%, transparent 52%);
+        }
+        .corner-tr:hover:not(.disabled) { transform: scale(1.18); transform-origin: top right; }
+        .corner-tr::after { content: '›'; top: 4px; right: 9px; font-size: 18px; }
+
+        .corner-br {
+            bottom: 0; right: 0;
+            border-bottom-right-radius: 12px;
+            overflow: hidden;
+        }
+        .corner-br::before {
+            background: linear-gradient(315deg, #cbd5e1 0%, #e2e8f0 42%, #ffffff 48%, rgba(15,23,42,0.12) 51%, transparent 52%);
+        }
+        .corner-br:hover:not(.disabled) { transform: scale(1.18); transform-origin: bottom right; }
+        .corner-br::after { content: '›'; bottom: 4px; right: 9px; font-size: 18px; }
+
+        @keyframes phonebookTurnNext {
+            0% { opacity: 0.35; transform: translateX(18px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes phonebookTurnPrev {
+            0% { opacity: 0.35; transform: translateX(-18px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
+        .page.turn-next { animation: phonebookTurnNext 0.24s ease-out; }
+        .page.turn-prev { animation: phonebookTurnPrev 0.24s ease-out; }
 
         .binding {
             width: 26px;
@@ -796,6 +894,11 @@
 
                 <div class="notebook-wrapper">
                     <div class="notebook" id="phonebookNotebook">
+                        <!-- 4-Corner Page Turn Hotspots -->
+                        <button type="button" class="page-corner corner-tl" id="cornerPrevTop" onclick="turnBookPage(-1)" title="이전 장 (왼쪽 위 모서리 클릭)" aria-label="이전 장"></button>
+                        <button type="button" class="page-corner corner-bl" id="cornerPrevBottom" onclick="turnBookPage(-1)" title="이전 장 (왼쪽 아래 모서리 클릭)" aria-label="이전 장"></button>
+                        <button type="button" class="page-corner corner-tr" id="cornerNextTop" onclick="turnBookPage(1)" title="다음 장 (오른쪽 위 모서리 클릭)" aria-label="다음 장"></button>
+                        <button type="button" class="page-corner corner-br" id="cornerNextBottom" onclick="turnBookPage(1)" title="다음 장 (오른쪽 아래 모서리 클릭)" aria-label="다음 장"></button>
                         <div class="page page-left" id="phonebookPageLeft">
                             <div class="loading" style="text-align:center; padding:50px; color:#64748b; width: 100%;">수강생 정보를 불러오는 중입니다...</div>
                         </div>
