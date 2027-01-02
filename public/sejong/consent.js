@@ -319,7 +319,7 @@
         document.getElementById('fieldRegisteredDate').value = member.registeredDate || '';
 
         const faceBadge = document.getElementById('fieldFaceBadge');
-        faceBadge.textContent = hasFace ? '얼굴 등록됨' : '얼굴 미등록';
+        faceBadge.textContent = hasFace ? '등록됨' : '미등록';
         faceBadge.className = hasFace ? 'badge badge-face' : 'badge badge-unsigned';
 
         document.getElementById('signNameDisplay').textContent = member.name || '-';

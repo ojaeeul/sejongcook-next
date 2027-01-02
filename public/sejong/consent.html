@@ -189,24 +189,24 @@
         }
         .doc-header {
             text-align: center;
-            border-bottom: 3px double #1e293b;
-            padding-bottom: 14px;
-            margin-bottom: 18px;
+            border-bottom: 2px solid #1e293b;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
         }
         .doc-header .academy-sub {
-            font-size: 0.85rem;
+            font-size: 0.78rem;
             font-weight: 700;
             color: #475569;
             letter-spacing: 0.04em;
         }
         .doc-header h2 {
-            margin: 4px 0 6px;
-            font-size: 1.45rem;
+            margin: 2px 0 3px;
+            font-size: 1.25rem;
             font-weight: 900;
             color: #0f172a;
         }
         .doc-header .doc-meta {
-            font-size: 0.78rem;
+            font-size: 0.72rem;
             color: #64748b;
         }
 
@@ -216,10 +216,10 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            padding: 10px 14px;
-            border-radius: 10px;
-            margin-bottom: 16px;
-            font-size: 0.86rem;
+            padding: 6px 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 0.78rem;
             font-weight: 700;
         }
         .status-strip.signed { background: #ecfdf5; border: 1px solid #86efac; color: #166534; }
@@ -227,63 +227,69 @@
 
         .info-grid {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px 14px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 6px 8px;
             background: #f8fafc;
             border: 1px solid #cbd5e1;
-            border-radius: 12px;
-            padding: 14px 16px;
-            margin-bottom: 18px;
+            border-radius: 10px;
+            padding: 8px 10px;
+            margin-bottom: 10px;
         }
         .info-field {
             display: flex;
             flex-direction: column;
-            gap: 3px;
+            gap: 2px;
+            min-width: 0;
         }
+        .info-field.span-2 { grid-column: span 2; }
         .info-field.full { grid-column: 1 / -1; }
         .info-field label {
-            font-size: 0.76rem;
+            font-size: 0.68rem;
             font-weight: 800;
             color: #475569;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .info-field input {
-            padding: 7px 10px;
+            padding: 4px 7px;
             border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 0.9rem;
+            border-radius: 5px;
+            font-size: 0.8rem;
             color: #0f172a;
             background: #ffffff;
             box-sizing: border-box;
+            height: 28px;
         }
 
         .legal-notice-box {
             background: #f0f9ff;
-            border-left: 4px solid #0284c7;
-            padding: 10px 14px;
-            border-radius: 6px;
-            font-size: 0.8rem;
+            border-left: 3px solid #0284c7;
+            padding: 7px 10px;
+            border-radius: 5px;
+            font-size: 0.74rem;
             color: #0c4a6e;
-            line-height: 1.5;
-            margin-bottom: 16px;
+            line-height: 1.45;
+            margin-bottom: 10px;
         }
 
         .all-agree-box {
             display: flex;
             align-items: center;
-            gap: 10px;
-            padding: 13px 16px;
+            gap: 8px;
+            padding: 9px 12px;
             background: #1e293b;
             color: #ffffff;
-            border-radius: 10px;
-            margin-bottom: 14px;
+            border-radius: 8px;
+            margin-bottom: 10px;
             cursor: pointer;
             font-weight: 800;
-            font-size: 0.96rem;
+            font-size: 0.86rem;
             user-select: none;
         }
         .all-agree-box input[type="checkbox"] {
-            width: 20px;
-            height: 20px;
+            width: 18px;
+            height: 18px;
             accent-color: #22c55e;
             cursor: pointer;
             flex-shrink: 0;
@@ -291,13 +297,13 @@
 
         .clause-card {
             border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            margin-bottom: 12px;
+            border-radius: 8px;
+            margin-bottom: 9px;
             overflow: hidden;
             background: #ffffff;
         }
         .clause-header {
-            padding: 10px 14px;
+            padding: 7px 12px;
             background: #f1f5f9;
             border-bottom: 1px solid #e2e8f0;
             display: flex;
@@ -307,7 +313,7 @@
         }
         .clause-header h3 {
             margin: 0;
-            font-size: 0.93rem;
+            font-size: 0.86rem;
             font-weight: 800;
             color: #0f172a;
         }
@@ -321,24 +327,24 @@
         .clause-tag.req { background: #fee2e2; color: #b91c1c; }
         .clause-tag.opt { background: #e0e7ff; color: #3730a3; }
         .clause-body {
-            padding: 11px 14px;
-            font-size: 0.81rem;
-            line-height: 1.6;
+            padding: 8px 12px;
+            font-size: 0.77rem;
+            line-height: 1.5;
             color: #334155;
         }
         .clause-body ul {
-            margin: 4px 0 6px;
-            padding-left: 18px;
+            margin: 2px 0 4px;
+            padding-left: 16px;
         }
         .clause-body table {
             width: 100%;
             border-collapse: collapse;
-            margin: 6px 0;
-            font-size: 0.78rem;
+            margin: 4px 0;
+            font-size: 0.74rem;
         }
         .clause-body th, .clause-body td {
             border: 1px solid #cbd5e1;
-            padding: 5px 8px;
+            padding: 4px 6px;
             text-align: center;
         }
         .clause-body th {
@@ -349,12 +355,12 @@
         .clause-check {
             display: flex;
             align-items: center;
-            gap: 9px;
-            padding: 10px 14px;
+            gap: 8px;
+            padding: 8px 12px;
             background: #f8fafc;
             border-top: 1px solid #e2e8f0;
             cursor: pointer;
-            font-size: 0.87rem;
+            font-size: 0.82rem;
             font-weight: 700;
             color: #0f172a;
             user-select: none;
@@ -688,18 +694,58 @@
             .consent-list-panel { position: static; max-height: 360px; }
             .consent-doc-panel { padding: 18px 16px; }
         }
+        @media (max-width: 720px) {
+            .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .info-field.span-2 { grid-column: 1 / -1; }
+        }
         @media (max-width: 600px) {
             .consent-page-wrap { padding: 14px 10px 50px; }
             .consent-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .info-grid { grid-template-columns: 1fr; }
         }
 
-        /* Print / PDF Styles */
+        /* Print-only 3-page headers & summary */
+        .print-only { display: none; }
+        .print-page-break { }
+
+        /* Print / PDF Styles: Exact 3 Balanced A4 Pages */
+        @page {
+            size: A4 portrait;
+            margin: 12mm 14mm;
+        }
         @media print {
             body, html { background: #ffffff !important; }
             .sidebar, .sidebar-overlay, .mobile-header, .consent-top-bar, .consent-kpi-grid,
             .consent-list-panel, .auto-banner, .doc-actions, .no-print {
                 display: none !important;
+            }
+            .print-only { display: block !important; }
+            .print-page-break {
+                break-before: page !important;
+                page-break-before: always !important;
+            }
+            .print-mini-header {
+                display: flex !important;
+                justify-content: space-between;
+                align-items: center;
+                border-bottom: 2px solid #1e293b;
+                padding-bottom: 6px;
+                margin-bottom: 14px;
+                font-size: 11px;
+                font-weight: 800;
+                color: #334155;
+            }
+            .print-confirm-box {
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                padding: 14px 16px;
+                margin-bottom: 16px;
+                background: #f8fafc !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                font-size: 12px;
+                line-height: 1.75;
+                color: #1e293b;
             }
             .app-container, .main-content, .consent-page-wrap, .consent-layout {
                 display: block !important;
@@ -708,13 +754,59 @@
                 max-width: 100% !important;
             }
             .consent-doc-panel {
+                display: block !important;
                 border: none !important;
                 box-shadow: none !important;
                 padding: 0 !important;
             }
-            .clause-card { break-inside: avoid; margin-bottom: 8px; }
-            .sign-section { break-inside: avoid; }
-            .info-field input { border: none !important; border-bottom: 1px solid #94a3b8 !important; border-radius: 0 !important; padding: 2px 4px !important; }
+            .doc-header { padding-bottom: 10px !important; margin-bottom: 10px !important; }
+            .doc-header h2 { font-size: 18px !important; }
+            .info-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+                padding: 8px 10px !important;
+                gap: 6px 8px !important;
+                margin-bottom: 12px !important;
+            }
+            .info-field.span-2 { grid-column: span 2 !important; }
+            .info-field input {
+                border: none !important;
+                border-bottom: 1px solid #94a3b8 !important;
+                border-radius: 0 !important;
+                padding: 2px 3px !important;
+                height: auto !important;
+                font-size: 11px !important;
+            }
+            .clause-card {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+                margin-bottom: 14px !important;
+            }
+            .clause-header { padding: 8px 12px !important; }
+            .clause-header h3 { font-size: 13px !important; }
+            .clause-body { padding: 10px 12px !important; font-size: 11px !important; line-height: 1.65 !important; }
+            .clause-check { padding: 9px 12px !important; font-size: 12px !important; }
+            .all-agree-box {
+                padding: 9px 12px !important;
+                font-size: 12px !important;
+                margin-bottom: 12px !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .sign-section {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+                padding: 20px !important;
+                margin-top: 14px !important;
+            }
+            .sign-pad-wrap canvas, .saved-sign-img {
+                height: 180px !important;
+                max-height: 180px !important;
+            }
+            .doc-footer-academy {
+                margin-top: 24px !important;
+                font-size: 11px !important;
+                line-height: 1.7 !important;
+            }
         }
     </style>
 </head>
@@ -896,14 +988,14 @@
                                 <span id="signedTimestampText"></span>
                             </div>
 
-                            <!-- Auto-filled Student Personal Info -->
+                            <!-- Auto-filled Student Personal Info (Compact 4-Column) -->
                             <div class="info-grid">
                                 <div class="info-field">
-                                    <label>성명 (자동 수집)</label>
+                                    <label>성명</label>
                                     <input type="text" id="fieldName" placeholder="수강생 성명">
                                 </div>
                                 <div class="info-field">
-                                    <label>생년월일 (주민번호 뒷자리 비저장)</label>
+                                    <label>생년월일</label>
                                     <input type="text" id="fieldBirthDate" placeholder="예: 1995-03-12">
                                 </div>
                                 <div class="info-field">
@@ -911,10 +1003,10 @@
                                     <input type="text" id="fieldPhone" placeholder="010-0000-0000">
                                 </div>
                                 <div class="info-field">
-                                    <label>보호자 연락처 (해당 시)</label>
+                                    <label>보호자 연락처</label>
                                     <input type="text" id="fieldGuardianPhone" placeholder="010-0000-0000">
                                 </div>
-                                <div class="info-field full">
+                                <div class="info-field span-2">
                                     <label>주소</label>
                                     <input type="text" id="fieldAddress" placeholder="도로명/상세 주소">
                                 </div>
@@ -923,10 +1015,10 @@
                                     <input type="text" id="fieldCourse" placeholder="수강 과정명">
                                 </div>
                                 <div class="info-field">
-                                    <label>등록일 · 얼굴인식 상태</label>
-                                    <div style="display: flex; gap: 8px; align-items: center;">
-                                        <input type="text" id="fieldRegisteredDate" style="flex: 1;" placeholder="YYYY-MM-DD">
-                                        <span id="fieldFaceBadge" class="badge badge-unsigned">얼굴 미등록</span>
+                                    <label>등록일 · 얼굴</label>
+                                    <div style="display: flex; gap: 5px; align-items: center;">
+                                        <input type="text" id="fieldRegisteredDate" style="flex: 1; min-width: 0;" placeholder="YYYY-MM-DD">
+                                        <span id="fieldFaceBadge" class="badge badge-unsigned">미등록</span>
                                     </div>
                                 </div>
                             </div>
@@ -1003,6 +1095,13 @@
                                 </label>
                             </div>
 
+                            <!-- ===== PRINT PAGE 2 START ===== -->
+                            <div class="print-page-break"></div>
+                            <div class="print-only print-mini-header">
+                                <span>세종요리제과기술학원 · 개인정보·얼굴인식·마케팅 동의서</span>
+                                <span>2 / 3 페이지</span>
+                            </div>
+
                             <!-- Clause 3: Biometric Face Data for Login/Attendance (Separate Consent per PIPA Art. 23) -->
                             <div class="clause-card">
                                 <div class="clause-header">
@@ -1064,6 +1163,19 @@
                                     <input type="checkbox" id="chkPortrait" class="consent-item">
                                     <span>수업·실습 사진/영상 촬영 및 초상권 홍보 활용에 동의합니다. (선택)</span>
                                 </label>
+                            </div>
+
+                            <!-- ===== PRINT PAGE 3 START ===== -->
+                            <div class="print-page-break"></div>
+                            <div class="print-only print-mini-header">
+                                <span>세종요리제과기술학원 · 개인정보·얼굴인식·마케팅 동의서</span>
+                                <span>3 / 3 페이지</span>
+                            </div>
+                            <div class="print-only print-confirm-box">
+                                <strong style="font-size: 13px; display: block; margin-bottom: 6px;">[최종 동의 및 확인]</strong>
+                                · 본인은 1~2페이지에 기재된 개인정보 수집·이용, 수강료 반환기준(학원법 시행령 별표 4), 실습 위생·안전수칙, 시설안전용 CCTV 안내를 충분히 읽고 이해하였습니다.<br>
+                                · 얼굴인식 정보는 CCTV나 사진·영상(미디어·홍보)이 아닌 <strong>출석 키오스크 로그인·출결 체크 전용</strong>임을 확인하였습니다.<br>
+                                · 마케팅·광고 수신 동의 및 초상권 촬영 동의는 <strong>선택 사항</strong>이며, 언제든 무료로 철회할 수 있음을 안내받았습니다.
                             </div>
 
                             <!-- Minor (Under 14) Guardian Consent Section -->
@@ -1178,7 +1290,7 @@
         </div>
     </div>
 
-    <script src="consent.js?v=20270102-3"></script>
+    <script src="consent.js?v=20270102-4"></script>
 </body>
 
 </html>
