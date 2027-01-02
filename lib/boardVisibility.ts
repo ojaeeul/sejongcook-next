@@ -10,6 +10,7 @@ export interface BoardVisibilitySettings {
     hideReviewForPublic: boolean;
     reviewAdminOnlyReplies: boolean;
     hideSitesForPublic: boolean;
+    hideCourseBoardMetaForPublic: boolean;
 }
 
 export const DEFAULT_BOARD_VISIBILITY: BoardVisibilitySettings = {
@@ -24,6 +25,7 @@ export const DEFAULT_BOARD_VISIBILITY: BoardVisibilitySettings = {
     hideReviewForPublic: true,
     reviewAdminOnlyReplies: true,
     hideSitesForPublic: true,
+    hideCourseBoardMetaForPublic: true,
 };
 
 const JOB_AND_COMMUNITY_BOARDS = new Set([
@@ -92,6 +94,10 @@ export async function fetchBoardVisibilitySettings(): Promise<BoardVisibilitySet
                 typeof data?.hideSitesForPublic === 'boolean'
                     ? data.hideSitesForPublic
                     : DEFAULT_BOARD_VISIBILITY.hideSitesForPublic,
+            hideCourseBoardMetaForPublic:
+                typeof data?.hideCourseBoardMetaForPublic === 'boolean'
+                    ? data.hideCourseBoardMetaForPublic
+                    : DEFAULT_BOARD_VISIBILITY.hideCourseBoardMetaForPublic,
         };
     } catch {
         return DEFAULT_BOARD_VISIBILITY;
@@ -123,6 +129,7 @@ export async function saveBoardVisibilitySettings(
         hideReviewForPublic: Boolean(data?.hideReviewForPublic),
         reviewAdminOnlyReplies: Boolean(data?.reviewAdminOnlyReplies),
         hideSitesForPublic: Boolean(data?.hideSitesForPublic),
+        hideCourseBoardMetaForPublic: Boolean(data?.hideCourseBoardMetaForPublic),
     };
 }
 

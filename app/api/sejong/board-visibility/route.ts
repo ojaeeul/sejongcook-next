@@ -15,6 +15,7 @@ const DEFAULT_VALUE = {
     hideReviewForPublic: true,
     reviewAdminOnlyReplies: true,
     hideSitesForPublic: true,
+    hideCourseBoardMetaForPublic: true,
 };
 
 function normalizeSettings(raw: unknown) {
@@ -64,6 +65,10 @@ function normalizeSettings(raw: unknown) {
             typeof val.hideSitesForPublic === 'boolean'
                 ? val.hideSitesForPublic
                 : DEFAULT_VALUE.hideSitesForPublic,
+        hideCourseBoardMetaForPublic:
+            typeof val.hideCourseBoardMetaForPublic === 'boolean'
+                ? val.hideCourseBoardMetaForPublic
+                : DEFAULT_VALUE.hideCourseBoardMetaForPublic,
     };
 }
 
@@ -145,6 +150,10 @@ export async function POST(req: NextRequest) {
                 typeof body?.hideSitesForPublic === 'boolean'
                     ? body.hideSitesForPublic
                     : current.hideSitesForPublic,
+            hideCourseBoardMetaForPublic:
+                typeof body?.hideCourseBoardMetaForPublic === 'boolean'
+                    ? body.hideCourseBoardMetaForPublic
+                    : current.hideCourseBoardMetaForPublic,
         };
 
         const { error } = await supabase

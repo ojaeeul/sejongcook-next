@@ -89,6 +89,14 @@ function BakingContent() {
 
         handleHashChange();
         setMounted(true);
+        fetch('/api/admin/data/course-content?course=baking&_t=' + Date.now(), { cache: 'no-store' })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((saved) => {
+                if (saved && typeof saved === 'object') {
+                    setSectionsContent((prev) => ({ ...prev, ...saved }));
+                }
+            })
+            .catch((e) => console.error('Failed to load baking course content:', e));
         window.addEventListener('hashchange', handleHashChange);
         // Polling to ensure hash sync like in Cooking page
         const interval = setInterval(handleHashChange, 200);
@@ -108,13 +116,29 @@ function BakingContent() {
 
     const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
-    const handleSave = () => {
-        setSectionsContent(prev => ({
-            ...prev,
-            [activeTab]: currentEditContent
-        }));
-        // alert("저장되었습니다. (현재 세션에 반영됨)");
-        setShowSuccessModal(true);
+    const handleSave = async () => {
+        try {
+            const res = await fetch('/api/admin/data/course-content', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    course: 'baking',
+                    tab: activeTab,
+                    content: currentEditContent,
+                }),
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.error || '저장에 실패했습니다.');
+            }
+            setSectionsContent(prev => ({
+                ...prev,
+                [activeTab]: currentEditContent
+            }));
+            setShowSuccessModal(true);
+        } catch (err) {
+            alert('저장에 실패했습니다: ' + (err instanceof Error ? err.message : '알 수 없는 오류'));
+        }
     };
 
     const handleConfirmSuccess = () => {

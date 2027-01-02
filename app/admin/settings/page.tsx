@@ -383,6 +383,29 @@ export default function SettingsPage() {
                             </span>
                         </label>
                     </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-gray-200 bg-gray-50/70">
+                        <div>
+                            <div className="text-sm font-bold text-gray-800">제과제빵 · 조리 게시판 &apos;이름 · 날짜 · 조회수&apos; 표시</div>
+                            <div className="text-xs text-gray-500 mt-0.5">
+                                제과제빵 게시판(/course/baking/board) 및 조리 게시판(/course/cooking/board)의 이름·날짜·조회수 표시 여부
+                            </div>
+                        </div>
+                        <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-gray-200 bg-white cursor-pointer select-none flex-shrink-0">
+                            <input
+                                type="checkbox"
+                                checked={boardVisibility.hideCourseBoardMetaForPublic}
+                                disabled={savingBoardMeta}
+                                onChange={(e) =>
+                                    handleUpdateBoardVisibility({ hideCourseBoardMetaForPublic: e.target.checked })
+                                }
+                                className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                            />
+                            <span className="text-sm font-bold text-gray-800">
+                                {boardVisibility.hideCourseBoardMetaForPublic ? '관리자만 보기 (숨김 중)' : '전체 공개'}
+                            </span>
+                        </label>
+                    </div>
                 </div>
             </div>
 

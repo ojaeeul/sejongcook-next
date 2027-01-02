@@ -2,9 +2,11 @@
 
 import CookingCourseShell from "@/components/CookingCourseShell";
 import ActionButtons from "@/components/ActionButtons";
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useState, Suspense } from "react";
+import { useAuth } from "@/context/AuthContext";
+import { DEFAULT_BOARD_VISIBILITY, fetchBoardVisibilitySettings } from "@/lib/boardVisibility";
 
 interface Post {
     id: string;
@@ -18,9 +20,13 @@ interface Post {
 
 function CookingPostDetailContent() {
     const searchParams = useSearchParams();
+    const router = useRouter();
+    const { isAdmin } = useAuth();
     const idx = searchParams.get('id');
     const [post, setPost] = useState<Post | null>(null);
     const [loading, setLoading] = useState(true);
+    const [hideMeta, setHideMeta] = useState(DEFAULT_BOARD_VISIBILITY.hideCourseBoardMetaForPublic);
+    const showMeta = isAdmin || !hideMeta;
 
     useEffect(() => {
         const fetchPost = async () => {
@@ -43,7 +49,24 @@ function CookingPostDetailContent() {
             }
         };
         fetchPost();
+        fetchBoardVisibilitySettings().then((s) => setHideMeta(s.hideCourseBoardMetaForPublic));
     }, [idx]);
+
+    const handleDelete = async () => {
+        if (!post) return;
+        if (!confirm('정말 이 게시물을 삭제하시겠습니까?')) return;
+        try {
+            const res = await fetch(`/api/admin/data/cooking?id=${post.id}`, { method: 'DELETE' });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.error || '삭제 실패');
+            }
+            alert('삭제되었습니다.');
+            router.push('/course/cooking/board');
+        } catch (err) {
+            alert(err instanceof Error ? err.message : '삭제 중 오류가 발생했습니다.');
+        }
+    };
 
     if (loading) return <div className="p-20 text-center">Loading...</div>;
     if (!post) return <div className="p-20 text-center">Post not found</div>;
@@ -58,20 +81,26 @@ function CookingPostDetailContent() {
                             <span className="bg-[#3e2723] text-white text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
                                 {post.category}
                             </span>
-                            <span className="text-gray-400 text-sm">|</span>
-                            <span className="text-gray-500 text-sm">{post.date}</span>
+                            {showMeta && (
+                                <>
+                                    <span className="text-gray-400 text-sm">|</span>
+                                    <span className="text-gray-500 text-sm">{post.date}</span>
+                                </>
+                            )}
                         </div>
                         <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 leading-tight">
                             {post.title}
                         </h1>
-                        <div className="mt-6 flex items-center justify-between text-sm text-gray-500 border-t border-gray-100 pt-4">
-                            <div className="flex items-center gap-4">
-                                <span>작성자: <span className="text-gray-900 font-medium">{post.author}</span></span>
+                        {showMeta && (
+                            <div className="mt-6 flex items-center justify-between text-sm text-gray-500 border-t border-gray-100 pt-4">
+                                <div className="flex items-center gap-4">
+                                    <span>작성자: <span className="text-gray-900 font-medium">{post.author}</span></span>
+                                </div>
+                                <div className="flex items-center gap-4">
+                                    <span>조회수: <span className="text-gray-900 font-medium">{post.hit}</span></span>
+                                </div>
                             </div>
-                            <div className="flex items-center gap-4">
-                                <span>조회수: <span className="text-gray-900 font-medium">{post.hit}</span></span>
-                            </div>
-                        </div>
+                        )}
                     </div>
 
                     {/* Post Content */}
@@ -133,7 +162,8 @@ function CookingPostDetailContent() {
 
                             <ActionButtons
                                 listLink="/course/cooking/board"
-                                editLink={`/admin/cooking/edit?id=${post.id}`}
+                                editLink={`/admin/cooking-board/edit?id=${post.id}`}
+                                onDelete={handleDelete}
                             />
                         </div>
                     </div>

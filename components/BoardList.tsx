@@ -50,9 +50,18 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
     const isJobBoard = isJobOpenings || isJobSeekers;
     const isRecruitStatusBoard = boardCode === 'openings' || boardCode === 'notice';
     const statusApiBoard = boardCode === 'notice' ? 'notice' : 'job-openings';
+    const isCourseBoard =
+        boardCode === 'course/baking/board' ||
+        boardCode === 'course/cooking/board' ||
+        boardCode === 'baking' ||
+        boardCode === 'cooking';
     const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
-    const showDateAndHits = !managedVisibilityBoard || isAdmin || !visibility.hideDateAndHitsForPublic;
-    const showAuthor = !managedVisibilityBoard || isAdmin || !visibility.hideAuthorForPublic;
+    const showDateAndHits = isCourseBoard
+        ? isAdmin || !visibility.hideCourseBoardMetaForPublic
+        : !managedVisibilityBoard || isAdmin || !visibility.hideDateAndHitsForPublic;
+    const showAuthor = isCourseBoard
+        ? isAdmin || !visibility.hideCourseBoardMetaForPublic
+        : !managedVisibilityBoard || isAdmin || !visibility.hideAuthorForPublic;
 
     const handleJobMove = async (e: React.MouseEvent, postId: string | number) => {
         e.stopPropagation();
@@ -122,10 +131,10 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
             .then(res => res.json())
             .then(data => setDynamicHits(data))
             .catch(e => console.error(e));
-        if (managedVisibilityBoard) {
+        if (managedVisibilityBoard || isCourseBoard) {
             fetchBoardVisibilitySettings().then(setVisibility);
         }
-    }, [boardCode, managedVisibilityBoard]);
+    }, [boardCode, managedVisibilityBoard, isCourseBoard]);
 
     // Calculate pagination logic
     const filteredPosts = isRecruitStatusBoard && statusFilter !== 'all'
@@ -152,17 +161,25 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
         router.push(url);
     };
 
+    const getAdminSection = () => {
+        if (boardCode === 'seekers') return 'job-seekers';
+        if (boardCode === 'cooking' || boardCode === 'course/cooking/board') return 'cooking-board';
+        if (boardCode === 'baking' || boardCode === 'course/baking/board') return 'baking-board';
+        if (boardCode === 'openings') return 'job-openings';
+        return boardCode;
+    };
+
+    const getApiBoardName = () => {
+        if (boardCode === 'seekers') return 'job-seekers';
+        if (boardCode === 'openings') return 'job-openings';
+        if (boardCode === 'course/cooking/board') return 'cooking';
+        if (boardCode === 'course/baking/board') return 'baking';
+        return boardCode;
+    };
+
     const handleAdminEdit = (e: React.MouseEvent, postId: string | number) => {
         e.stopPropagation(); // Prevent row click
-
-        let adminSection = boardCode;
-        if (boardCode === 'seekers') adminSection = 'job-seekers';
-        if (boardCode === 'cooking') adminSection = 'cooking-board';
-        if (boardCode === 'baking') adminSection = 'baking-board';
-        if (boardCode === 'honor') adminSection = 'honor'; // matches
-
-        // Use query param for admin edit as well
-        router.push(`/admin/${adminSection}/edit?id=${postId}`);
+        router.push(`/admin/${getAdminSection()}/edit?id=${postId}`);
     };
 
     const handleAdminDelete = async (e: React.MouseEvent, postId: string | number) => {
@@ -170,34 +187,15 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
         if (!confirm("정말 삭제하시겠습니까? 삭제된 데이터는 복구할 수 없습니다.")) return;
 
         try {
-            // Determine API Endpoint
-            // Determine API Endpoint
-            // Simplified: api.php uses 'board' param which matches our boardCode mostly, 
-            // but let's be careful. api.php map: 
-            // 'job-openings' key exists. 'job-seekers' key exists. 'cooking', 'baking' exist.
-
-            // Re-map for api.php specifically
-            let apiBoardName = boardCode;
-            if (boardCode === 'seekers') apiBoardName = 'job-seekers';
-            if (boardCode === 'openings') apiBoardName = 'job-openings';
-
-            const url = `/api/admin/data/${apiBoardName}?id=${postId}`;
-
-            // DELETE request
+            const url = `/api/admin/data/${getApiBoardName()}?id=${postId}`;
             const res = await fetch(url, { method: 'DELETE' });
 
             if (res.ok) {
                 alert("삭제되었습니다.");
-                // Refresh logic
                 if (typeof window !== 'undefined') window.location.reload();
             } else {
-                // Fallback for local static export limitations
-                if (!isProd && res.status === 405) {
-                    alert("로컬 환경(정적 모드)에서는 삭제가 제한될 수 있습니다. 프로덕션에서 확인해주세요.");
-                } else {
-                    const err = await res.json();
-                    alert("삭제 실패: " + (err.error || "알 수 없는 오류"));
-                }
+                const err = await res.json().catch(() => ({}));
+                alert("삭제 실패: " + (err.error || "알 수 없는 오류"));
             }
         } catch (error) {
             console.error("Delete error:", error);
@@ -208,12 +206,7 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
     // Determine Write Link
     const getWriteLink = () => {
         if (showWriteButton) return `${basePath ? basePath + '/' : ''}${boardCode}/write`;
-        // If restricted board (showWriteButton=false) and Admin:
-        let adminSection = boardCode;
-        if (boardCode === 'seekers') adminSection = 'job-seekers';
-        if (boardCode === 'cooking') adminSection = 'cooking-board';
-        if (boardCode === 'baking') adminSection = 'baking-board';
-        return `/admin/${adminSection}/new`;
+        return `/admin/${getAdminSection()}/new`;
     };
 
     return (
