@@ -590,7 +590,7 @@
                                         <td colspan="3" style="text-align: left; padding-left: 15px; padding-right: 15px; white-space: nowrap;">
                                             <div style="display: flex; align-items: center; justify-content: flex-start; gap: 8px;">
                                                 <span style="color: #94a3b8; font-size: 14px; white-space: nowrap;">등록일</span>
-                                                <input type="date" name="paper_date" style="flex: 1; text-align: center; border: 1px solid #475569; border-radius: 4px; padding: 2px 10px; background: transparent; color: white; cursor: pointer;">
+                                                <input type="date" name="paper_date" style="flex: 1; text-align: center; border: 1px solid #475569; border-radius: 4px; padding: 2px 10px; background: transparent; color: #0f172a; cursor: pointer;">
                                             </div>
                                         </td>
                                     </tr>
@@ -612,7 +612,7 @@
                                     </tr>
                                     <tr>
                                         <td colspan="7" style="height: 150px; vertical-align: top; text-align: left; padding: 15px;">
-                                            <textarea name="paper_notes" style="width:100%; height:100%; background:transparent; border:none; color:white; resize:none; font-size: 15px; outline: none;" placeholder="메모 및 비고 입력..."></textarea>
+                                            <textarea name="paper_notes" style="width:100%; height:100%; background:transparent; border:none; color:#0f172a; resize:none; font-size: 15px; outline: none;" placeholder="메모 및 비고 입력..."></textarea>
                                         </td>
                                     </tr>
                                     <tr class="th-dark">
@@ -740,9 +740,17 @@
                             }
                         }
 
-                        // Address
-                        setVal('address', member.address || '');
-                        setVal('address_detail', member.address_detail || '');
+                        // Address (handle cases where only address_detail is saved in DB)
+                        const addrVal = String(member.address || '').trim();
+                        const addrDetailVal = String(member.address_detail || '').trim();
+                        const addrEl = document.getElementById('address');
+                        if (addrEl) {
+                            addrEl.value = addrVal;
+                            addrEl.placeholder = (!addrVal && addrDetailVal)
+                                ? '(아래 상세주소 참조)'
+                                : '주소 검색 버튼을 눌러주세요';
+                        }
+                        setVal('address_detail', addrDetailVal);
 
                         // Phones
                         const setPhone = (hiddenId, bodyId, rawVal, prefix) => {
@@ -808,8 +816,112 @@
                         setVal('input[name="start_date"]', /^\d{4}-\d{2}-\d{2}$/.test(startVal) ? startVal : '', true);
                         setVal('input[name="paper_date"]', /^\d{4}-\d{2}-\d{2}$/.test(regDate) ? regDate : '', true);
 
-                        // Notes
-                        setVal('notes', member.notes || '');
+                        // Notes + Fee/Payment parsing (mirrors openEditModal & 3D card)
+                        let rawNotes = String(member.notes || '');
+                        let parsedTuition = member.tuition ? String(member.tuition).replace(/,/g, '') : '';
+                        let parsedTool = member.tool_fee ? String(member.tool_fee).replace(/,/g, '') : '';
+                        let parsedAmount = member.amount ? String(member.amount).replace(/,/g, '') : '';
+                        let parsedLocker = '';
+                        let parsedBookPrice = '';
+                        let hasBookPrac = false;
+                        let hasBookTheory = false;
+
+                        const tuitionMatch = rawNotes.match(/수강료\s*[:\-]?\s*([\d,]+)(?:원)?/);
+                        if (tuitionMatch) {
+                            parsedTuition = tuitionMatch[1].replace(/,/g, '');
+                            rawNotes = rawNotes.replace(/수강료\s*[:\-]?\s*([\d,]+)(?:원)?\n?/g, '');
+                        }
+                        if (/실기책/.test(rawNotes)) {
+                            hasBookPrac = true;
+                            rawNotes = rawNotes.replace(/실기책,?\s*/g, '');
+                        }
+                        if (/필기책/.test(rawNotes)) {
+                            hasBookTheory = true;
+                            rawNotes = rawNotes.replace(/필기책,?\s*/g, '');
+                        }
+                        const bookPriceMatch = rawNotes.match(/\(?책값\s*[:\-]?\s*([\d,]+)(?:원)?\)?/);
+                        if (bookPriceMatch) {
+                            parsedBookPrice = bookPriceMatch[1].replace(/,/g, '');
+                            rawNotes = rawNotes.replace(/\(?책값\s*[:\-]?\s*([\d,]+)(?:원)?\)?\n?/g, '');
+                        }
+                        const toolMatch = rawNotes.match(/도구비\s*[:\-]?\s*([\d,]+)(?:원)?/);
+                        if (toolMatch) {
+                            parsedTool = toolMatch[1].replace(/,/g, '');
+                            rawNotes = rawNotes.replace(/도구비\s*[:\-]?\s*([\d,]+)(?:원)?\n?/g, '');
+                        }
+                        const lockerMatch = rawNotes.match(/락카\s*[:\-]?\s*([^\n,]+)/);
+                        if (lockerMatch) {
+                            parsedLocker = lockerMatch[1].trim();
+                            rawNotes = rawNotes.replace(/락카\s*[:\-]?\s*([^\n,]+)\n?/g, '');
+                        }
+                        const amountMatch = rawNotes.match(/(?:총)?(?:결제금액|결제)\s*[:\-]?\s*([\d,]+)(?:원)?/);
+                        if (amountMatch) {
+                            parsedAmount = amountMatch[1].replace(/,/g, '');
+                            rawNotes = rawNotes.replace(/(?:총)?(?:결제금액|결제)\s*[:\-]?\s*([\d,]+)(?:원)?\n?/g, '');
+                        }
+                        const cleanNotes = rawNotes.replace(/,\s*$/g, '').trim();
+
+                        // Fallback auto-calculate tuition from course fees if not stored in notes
+                        const cStr = String(member.course || '');
+                        if ((!parsedTuition || parsedTuition === '0') && cStr) {
+                            const fees = window.global_course_fees || {};
+                            const getFee = (key, defVal) => {
+                                const v = fees[key];
+                                if (v === undefined || v === null || v === '') return defVal;
+                                const n = parseInt(String(v).replace(/,/g, ''), 10);
+                                return isNaN(n) ? defVal : n;
+                            };
+                            let sum = 0;
+                            if (cStr.includes('제과') && cStr.includes('제빵')) {
+                                sum += getFee('제과제빵기능사', 350000);
+                            } else {
+                                if (cStr.includes('제과')) sum += getFee('제과기능사', 250000);
+                                if (cStr.includes('제빵')) sum += getFee('제빵기능사', 250000);
+                            }
+                            if (cStr.includes('한식')) sum += getFee('한식기능사', 270000);
+                            if (cStr.includes('양식')) sum += getFee('양식기능사', 270000);
+                            if (cStr.includes('일식')) sum += getFee('일식기능사', 300000);
+                            if (cStr.includes('중식')) sum += getFee('중식기능사', 300000);
+                            if (cStr.includes('복어')) sum += getFee('복어기능사', 700000);
+                            if (sum > 0) parsedTuition = String(sum);
+                        }
+
+                        // Fallback auto-calculate total payment = tuition + tool + book
+                        if (!parsedAmount || parsedAmount === '0') {
+                            const num = (v) => parseInt(String(v || '').replace(/[^0-9]/g, ''), 10) || 0;
+                            const totalNum = num(parsedTuition) + num(parsedTool) + num(parsedBookPrice);
+                            if (totalNum > 0) parsedAmount = String(totalNum);
+                        }
+
+                        const fmtWon = (v) => {
+                            const n = parseInt(String(v || '').replace(/[^0-9]/g, ''), 10);
+                            return n > 0 ? n.toLocaleString() : '';
+                        };
+
+                        setVal('notes', cleanNotes);
+                        setVal('input[name="paper_tuition"]', fmtWon(parsedTuition), true);
+                        setVal('input[name="paper_tool_fee"]', fmtWon(parsedTool), true);
+                        setVal('input[name="paper_book_price"]', fmtWon(parsedBookPrice), true);
+                        setVal('input[name="paper_total"]', fmtWon(parsedAmount), true);
+                        setVal('input[name="paper_locker"]', parsedLocker, true);
+                        setVal('textarea[name="paper_notes"]', cleanNotes, true);
+
+                        const setChecked = (name, flag) => {
+                            const cb = form.querySelector(`input[name="${name}"]`);
+                            if (cb) cb.checked = !!flag;
+                        };
+                        setChecked('paper_book_prac', hasBookPrac);
+                        setChecked('paper_book_theory', hasBookTheory);
+                        setChecked('course_bake', cStr.includes('제과'));
+                        setChecked('course_bread', cStr.includes('제빵'));
+                        setChecked('course_korean', cStr.includes('한식'));
+                        setChecked('course_western', cStr.includes('양식'));
+                        setChecked('course_japanese', cStr.includes('일식'));
+                        setChecked('course_chinese', cStr.includes('중식'));
+                        setChecked('course_puffer', cStr.includes('복어'));
+                        setChecked('time_10', cStr.includes('10:00') || cStr.includes('10시'));
+                        setChecked('time_5', cStr.includes('17:00') || cStr.includes('5시'));
+                        setChecked('time_7', cStr.includes('19:00') || cStr.includes('7시'));
 
                         // Banner & submit button state
                         const banner = document.getElementById('loadedMemberBanner');
