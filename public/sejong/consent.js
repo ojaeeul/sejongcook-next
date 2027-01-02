@@ -671,7 +671,7 @@
             if (String(m.notes || '').includes('[자동파기완료:')) return false;
             if (consentMap.has(String(m.id))) return false;
 
-            const dateStr = String(m.registeredDate || '').trim();
+            const dateStr = String(m.registeredDate || '').trim().replace(/[./]/g, '-');
             if (!dateStr) return false;
             const dMs = new Date(`${dateStr}T00:00:00`).getTime();
             if (!Number.isFinite(dMs)) return false;
