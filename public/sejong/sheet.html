@@ -1952,6 +1952,47 @@
             return { scheduledDays: scheduledDays, isSimulated: isSimulated, hasAnyAttendance: hasAnyAttendance, foundSimulatedDay: foundSimulatedDay };
         }
 
+        function renderAdultCourseTabs(allCourseRows) {
+            const adultTabsContainer = document.getElementById('sheetAdultCourseTabs');
+            if (!adultTabsContainer) return;
+
+            const adultRows = Array.isArray(allCourseRows) && typeof window.isMemberAdult === 'function'
+                ? allCourseRows.filter(r => window.isMemberAdult(r.member))
+                : [];
+
+            if (adultRows.length === 0) {
+                adultTabsContainer.style.display = 'none';
+                adultTabsContainer.innerHTML = '';
+                return;
+            }
+
+            const options = Array.isArray(window.global_course_options) && window.global_course_options.length > 0
+                ? window.global_course_options
+                : [];
+            const availableCourses = options.filter(course => {
+                const searchKey = String(course).replace(/\s/g, '');
+                return adultRows.some(r => String(r.courseName || '').replace(/\s/g, '').includes(searchKey));
+            });
+
+            if (availableCourses.length === 0) {
+                adultTabsContainer.style.display = 'none';
+                adultTabsContainer.innerHTML = '';
+                return;
+            }
+
+            adultTabsContainer.style.display = 'flex';
+            let aHtml = `<span class="bold mr-10" style="font-size: 0.72rem; color: #b45309; white-space: nowrap;">성인(만19+):</span>`;
+            aHtml += `<button class="tab-btn ${sheetAdultOnly && sheetFilter === 'all' ? 'active' : ''}" onclick="filterAdultCourse('all')" data-adult-course="all">성인 전체</button>`;
+            availableCourses.forEach(course => {
+                const shortLabel = typeof window.getShortCourseLabel === 'function'
+                    ? window.getShortCourseLabel(course)
+                    : String(course).replace(/기능사$/, '');
+                const isActive = sheetAdultOnly && sheetFilter === course ? 'active' : '';
+                aHtml += `<button class="tab-btn ${isActive}" onclick="filterAdultCourse('${course}')" data-adult-course="${course}">${shortLabel}(성인)</button>`;
+            });
+            adultTabsContainer.innerHTML = aHtml;
+        }
+
         function renderDynamicTabs() {
             const courseTabsContainer = document.getElementById('sheetCourseTabs');
             if (courseTabsContainer && window.global_course_options && window.global_course_options.length > 0) {
@@ -1962,19 +2003,7 @@
                 courseTabsContainer.innerHTML = html;
             }
 
-            const adultTabsContainer = document.getElementById('sheetAdultCourseTabs');
-            if (adultTabsContainer && window.global_course_options && window.global_course_options.length > 0) {
-                let aHtml = `<span class="bold mr-10" style="font-size: 0.72rem; color: #b45309; white-space: nowrap;">성인(만19+):</span>`;
-                aHtml += `<button class="tab-btn ${sheetAdultOnly && sheetFilter === 'all' ? 'active' : ''}" onclick="filterAdultCourse('all')" data-adult-course="all">성인 전체</button>`;
-                window.global_course_options.forEach(course => {
-                    const shortLabel = typeof window.getShortCourseLabel === 'function'
-                        ? window.getShortCourseLabel(course)
-                        : String(course).replace(/기능사$/, '');
-                    const isActive = sheetAdultOnly && sheetFilter === course ? 'active' : '';
-                    aHtml += `<button class="tab-btn ${isActive}" onclick="filterAdultCourse('${course}')" data-adult-course="${course}">${shortLabel}(성인)</button>`;
-                });
-                adultTabsContainer.innerHTML = aHtml;
-            }
+            renderAdultCourseTabs([]);
 
             const timeTabsContainer = document.getElementById('sheetTimeTabs');
             if (timeTabsContainer && window.global_time_options && window.global_time_options.length > 0) {
@@ -2380,6 +2409,11 @@
                         });
                     }
                 });
+
+                // Keep adult course tabs strictly synced to courses that actually have 만 19세+ adults this month
+                if (typeof renderAdultCourseTabs === 'function') {
+                    renderAdultCourseTabs(allCourseRows);
+                }
 
                 // 2. Filter Rows
                 let filteredRows = allCourseRows;
