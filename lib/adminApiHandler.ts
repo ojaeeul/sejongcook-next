@@ -32,7 +32,23 @@ function getSupabaseTableName(board: string) {
     return board.replace(/-/g, '_');
 }
 
-export async function sendEmailNotification(board: string, item: any) {
+type GenericRecord = Record<string, unknown>;
+
+function getErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
+export async function sendEmailNotification(board: string, item: {
+    name?: string;
+    phone?: string;
+    courses?: string | string[];
+    visitDate?: string;
+    visitTime?: string;
+    title?: string;
+    author?: string;
+    date?: string;
+    content?: string;
+}) {
     const boardNames: Record<string, string> = {
         'qna': '질문답변(QnA)',
         'review': '수강후기',
@@ -85,7 +101,6 @@ export async function sendEmailNotification(board: string, item: any) {
     `;
 
     try {
-        let smtpSuccess = false;
         const smtpUser = process.env.SMTP_USER || 'oje2332@naver.com';
         const smtpPass = process.env.SMTP_PASS || 'HGVX71TJWUYJ';
         
@@ -114,7 +129,6 @@ export async function sendEmailNotification(board: string, item: any) {
                     html: htmlBody,
                 });
                 console.log("Email notification sent via nodemailer");
-                smtpSuccess = true;
             } catch (smtpErr) {
                 console.error("Nodemailer failed:", smtpErr);
             }
@@ -122,7 +136,7 @@ export async function sendEmailNotification(board: string, item: any) {
         
         // ALWAYS use formsubmit as a backup because Naver SMTP might silently drop emails
         console.log("Running formsubmit fallback to guarantee delivery...");
-        const emailData: any = {
+        const emailData: Record<string, unknown> = {
             _subject: subject
         };
 
@@ -131,12 +145,12 @@ export async function sendEmailNotification(board: string, item: any) {
             emailData['연락처'] = item.phone || '미입력';
             emailData['관심과정'] = item.courses ? (Array.isArray(item.courses) ? item.courses.join(', ') : item.courses) : '미입력';
             emailData['방문예약'] = item.visitDate ? `${item.visitDate} ${item.visitTime || ''}` : '미지정';
-            emailData['문의내용'] = stripHtml(item.content).substring(0, 1000);
+            emailData['문의내용'] = stripHtml(item.content || '').substring(0, 1000);
         } else {
             emailData['게시판명'] = boardName;
             emailData['제목'] = item.title || '제목 없음';
             emailData['작성자'] = item.author || item.name || '작성자 미상';
-            emailData['내용요약'] = stripHtml(item.content).substring(0, 1000);
+            emailData['내용요약'] = stripHtml(item.content || '').substring(0, 1000);
             emailData['등록일'] = item.date || new Date().toISOString().split('T')[0];
         }
 
@@ -181,19 +195,19 @@ function getFilePath(board: string) {
     if (boardToFileMap[board]) {
         return path.join(process.cwd(), 'public', 'data', boardToFileMap[board]);
     }
-    let filename = `${board.replace(/-/g, '_')}_data.json`;
+    const filename = `${board.replace(/-/g, '_')}_data.json`;
     return path.join(process.cwd(), 'public', 'data', filename);
 }
 
 async function readData(board: string) {
-    return readSupabaseJson<any[]>(
+    return readSupabaseJson<GenericRecord[]>(
         getSettingsKeyForBoard(board),
         getFilePath(board),
         []
     );
 }
 
-async function writeData(board: string, data: any) {
+async function writeData(board: string, data: GenericRecord[]) {
     await writeSupabaseJson(
         getSettingsKeyForBoard(board),
         data,
@@ -207,10 +221,10 @@ export async function handleReplace(request: NextRequest, board: string) {
         if (!Array.isArray(body)) {
             return NextResponse.json({ error: 'Invalid data format. Expected array.' }, { status: 400 });
         }
-        await writeData(board, body);
+        await writeData(board, body as GenericRecord[]);
         return NextResponse.json({ success: true });
-    } catch (error: any) {
-        return NextResponse.json({ error: 'Failed to save data', details: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        return NextResponse.json({ error: 'Failed to save data', details: getErrorMessage(error) }, { status: 500 });
     }
 }
 
@@ -227,9 +241,9 @@ export async function handleGet(request: NextRequest, board: string) {
             if (['job-openings', 'job-seekers', 'qna', 'review'].includes(board)) {
                 const now = Date.now();
                 const oneDayMs = 24 * 60 * 60 * 1000;
-                let needToDelete: string[] = [];
+                const needToDelete: string[] = [];
                 
-                const filteredData = data.filter((item: any) => {
+                const filteredData = data.filter((item: { id: string; content?: string }) => {
                     if (item.content && item.content.includes("<!-- WARN_TIME:")) {
                         const match = item.content.match(/<!-- WARN_TIME:(\d+) -->/);
                         if (match) {
@@ -254,8 +268,8 @@ export async function handleGet(request: NextRequest, board: string) {
             return NextResponse.json(data, {
                 headers: { 'Cache-Control': 'no-store' }
             });
-        } catch (error: any) {
-            return NextResponse.json({ error: 'Failed to read from Supabase', details: error.message }, { status: 500 });
+        } catch (error: unknown) {
+            return NextResponse.json({ error: 'Failed to read from Supabase', details: getErrorMessage(error) }, { status: 500 });
         }
     }
 
@@ -264,8 +278,8 @@ export async function handleGet(request: NextRequest, board: string) {
         return NextResponse.json(data, {
             headers: { 'Cache-Control': 'no-store' }
         });
-    } catch (error: any) {
-        return NextResponse.json({ error: 'Failed to read data', details: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        return NextResponse.json({ error: 'Failed to read data', details: getErrorMessage(error) }, { status: 500 });
     }
 }
 
@@ -274,7 +288,15 @@ export async function handlePost(request: NextRequest, board: string) {
         const body = await request.json();
         
         if (SUPABASE_BOARDS.includes(board)) {
-            const newItem = {
+            const newItem: {
+                id: string;
+                title: string;
+                author: string;
+                date: string;
+                hit?: string;
+                hits?: number;
+                content: string;
+            } = {
                 id: body.id || String(Date.now()),
                 title: body.title || "",
                 author: body.author || "",
@@ -286,8 +308,8 @@ export async function handlePost(request: NextRequest, board: string) {
             // Note: job_openings and job_seekers use 'hits' int8, while others use 'hit' text.
             // Let's coerce it to the correct format based on the board
             if (board === 'job-openings' || board === 'job-seekers') {
-                (newItem as any).hits = parseInt((newItem as any).hit, 10) || 0;
-                delete (newItem as any).hit;
+                newItem.hits = parseInt(newItem.hit || "0", 10) || 0;
+                delete newItem.hit;
             }
 
             if (board === 'job-openings' || board === 'notice') {
@@ -396,9 +418,9 @@ export async function handlePost(request: NextRequest, board: string) {
                         console.log("AI Bot generated null reply.");
                         data[0].content = `${newItem.content} <br/><br/><div style="color:red">[AI Bot returned falsy replyText]</div>`;
                     }
-                } catch (e: any) {
+                } catch (e: unknown) {
                     console.error("AI Bot Error:", e);
-                    const errorMsg = e.message || String(e);
+                    const errorMsg = getErrorMessage(e);
                     data[0].content = `${newItem.content} <br/><br/><div style="color:red">[Outer AI Bot Error: ${errorMsg}]</div>`;
                 }
                 }
@@ -414,7 +436,7 @@ export async function handlePost(request: NextRequest, board: string) {
         const data = await readData(board);
         
         if (body.id) {
-            const index = data.findIndex((p: any) => String(p.id) === String(body.id));
+            const index = data.findIndex((p) => String(p.id) === String(body.id));
             if (index !== -1) {
                 data[index] = { ...data[index], ...body };
                 await writeData(board, data);
@@ -423,7 +445,7 @@ export async function handlePost(request: NextRequest, board: string) {
         }
 
         const newId = data.length > 0
-            ? String(Math.max(...data.map((item: any) => Number(item.id) || 0)) + 1)
+            ? String(Math.max(...data.map((item) => Number(item.id) || 0)) + 1)
             : "1";
 
         const newItem = {
@@ -441,8 +463,8 @@ export async function handlePost(request: NextRequest, board: string) {
         }
 
         return NextResponse.json({ success: true, item: newItem });
-    } catch (error: any) {
-        return NextResponse.json({ error: 'Failed to save data', details: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        return NextResponse.json({ error: 'Failed to save data', details: getErrorMessage(error) }, { status: 500 });
     }
 }
 
@@ -486,7 +508,14 @@ export async function handlePut(request: NextRequest, board: string) {
                 });
             }
 
-            const updateData: any = { title, author, date, content };
+            const updateData: {
+                title?: string;
+                author?: string;
+                date?: string;
+                content?: string;
+                hit?: string;
+                hits?: number;
+            } = { title, author, date, content };
 
             if ((board === 'job-openings' || board === 'notice') && recruitStatus) {
                 const nextStatus = parseJobStatus(updateData.content, recruitStatus);
@@ -654,7 +683,7 @@ export async function handlePut(request: NextRequest, board: string) {
         }
 
         const data = await readData(board);
-        const index = data.findIndex((item: any) => String(item.id) === String(body.id));
+        const index = data.findIndex((item) => String(item.id) === String(body.id));
         
         if (index === -1) return NextResponse.json({ error: 'Item not found' }, { status: 404 });
 
@@ -662,8 +691,8 @@ export async function handlePut(request: NextRequest, board: string) {
         await writeData(board, data);
 
         return NextResponse.json({ success: true, item: data[index] });
-    } catch (error: any) {
-        return NextResponse.json({ error: 'Failed to update data', details: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        return NextResponse.json({ error: 'Failed to update data', details: getErrorMessage(error) }, { status: 500 });
     }
 }
 
@@ -685,12 +714,12 @@ export async function handleDelete(request: NextRequest, board: string) {
         }
 
         let data = await readData(board);
-        data = data.filter((item: any) => String(item.id) !== String(id));
+        data = data.filter((item) => String(item.id) !== String(id));
 
         await writeData(board, data);
 
         return NextResponse.json({ success: true });
-    } catch (error: any) {
-        return NextResponse.json({ error: 'Failed to delete data', details: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        return NextResponse.json({ error: 'Failed to delete data', details: getErrorMessage(error) }, { status: 500 });
     }
 }

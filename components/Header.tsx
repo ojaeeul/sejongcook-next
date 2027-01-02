@@ -118,6 +118,7 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
                 <div className="max-w-[1200px] mx-auto px-4 h-[80px] flex justify-between items-center">
                     {/* Logo */}
                     <div className="flex-shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                         <a
                             href="/"
                             onClick={(e) => {
@@ -185,6 +186,7 @@ export default function Header({ initialShowAuthLinks = true }: { initialShowAut
                         </div>
 
                         <div className="flex gap-4">
+                            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                             <a
                                 href="/"
                                 onClick={(e) => {
