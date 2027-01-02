@@ -476,30 +476,54 @@
             margin-top: 0 !important;
         }
         
-        /* Floating Back Button for Face Only Mode */
+        /* Floating Back Button for Face Only / Register Camera Mode */
+        #floatingBackBtn,
+        .kiosk-back-btn {
+            background: rgba(30, 58, 138, 0.92);
+            color: #ffffff;
+            border: 2px solid rgba(147, 197, 253, 0.85);
+            padding: 14px 28px;
+            min-height: 58px;
+            min-width: 170px;
+            border-radius: 16px;
+            font-size: 1.45rem;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            transition: transform 0.12s ease, background 0.15s ease;
+        }
+        #floatingBackBtn .material-icons,
+        .kiosk-back-btn .material-icons {
+            font-size: 1.8rem;
+            font-weight: 900;
+        }
+        #floatingBackBtn:hover,
+        .kiosk-back-btn:hover {
+            background: rgba(37, 99, 235, 0.98);
+        }
+        #floatingBackBtn:active,
+        .kiosk-back-btn:active {
+            transform: scale(0.95);
+            background: rgba(29, 78, 216, 1);
+        }
         #floatingBackBtn {
             display: none;
             position: absolute;
-            top: 20px;
-            right: 20px;
-            z-index: 60;
-            background: rgba(0,0,0,0.5);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 20px;
-            font-size: 1.1rem;
-            font-weight: bold;
-            cursor: pointer;
-            backdrop-filter: blur(10px);
-            align-items: center;
-            gap: 8px;
+            top: 24px;
+            right: 24px;
+            z-index: 950;
         }
         #workspace.mode-face_only #floatingBackBtn, #workspace.mode-register_camera #floatingBackBtn {
-            display: flex;
-        }
-        #workspace.mode-face_only #floatingBackBtn:hover, #workspace.mode-register_camera #floatingBackBtn:hover {
-            background: rgba(0,0,0,0.8);
+            display: inline-flex;
         }
     </style>
     <link rel="manifest" href="manifest.json">
@@ -617,8 +641,8 @@
             <!-- Right Section: Keypad Controls -->
             <div id="keypadSection" class="kiosk-right"
                 style="width: 550px; background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(30px); border-left: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; position: relative;">
-                <button onclick="switchMode('home')"
-                    style="position: absolute; top: 40px; left: 40px; background: none; border: none; color: #94a3b8; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                <button type="button" class="kiosk-back-btn" onclick="switchMode('home')"
+                    style="position: absolute; top: 24px; left: 24px; z-index: 950;">
                     <span class="material-icons">arrow_back</span> 처음으로
                 </button>
 
