@@ -147,21 +147,66 @@ function switchMode(mode) {
 let humanEngine = null;
 let modelsLoaded = false;
 let modelsLoading = false;
+const FALLBACK_HUMAN_VERSION = '3.4.1';
+
+async function loadExternalScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing && typeof Human !== 'undefined' && Human.Human) {
+            resolve();
+            return;
+        }
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error(`Script load failed: ${src}`));
+        document.head.appendChild(s);
+    });
+}
+
+async function resolveManagedHumanConfig() {
+    const fallback = {
+        version: FALLBACK_HUMAN_VERSION,
+        scriptUrl: `https://cdn.jsdelivr.net/npm/@vladmandic/human@${FALLBACK_HUMAN_VERSION}/dist/human.js`,
+        modelBasePath: `https://cdn.jsdelivr.net/npm/@vladmandic/human@${FALLBACK_HUMAN_VERSION}/models/`,
+    };
+    try {
+        const res = await fetch(getFetchUrl('human-version'), { cache: 'no-store' });
+        if (!res.ok) return fallback;
+        const data = await res.json();
+        if (data && data.version && data.scriptUrl && data.modelBasePath) {
+            return data;
+        }
+    } catch (e) {
+        console.warn('Human version lookup failed, using fallback:', e);
+    }
+    return fallback;
+}
 
 async function loadFaceModels() {
     if (modelsLoaded || modelsLoading) return;
     modelsLoading = true;
     
     try {
+        const managed = await resolveManagedHumanConfig();
+        const wm = document.getElementById('versionWatermark');
+        if (wm) {
+            wm.textContent = `차세대 AI Human v${managed.version} (4개월 자동업)`;
+        }
+
+        showStatus(`차세대 AI Human v${managed.version} 불러오는 중...`, "#0284c7");
+        if (shutter) shutter.style.opacity = '1';
+
+        if (typeof Human === 'undefined' || !Human.Human) {
+            await loadExternalScriptOnce(managed.scriptUrl);
+        }
         if (typeof Human === 'undefined' || !Human.Human) {
             throw new Error('Human AI 라이브러리 로드 실패');
         }
 
-        showStatus("차세대 AI Human v3 엔진 불러오는 중...", "#0284c7");
-        if (shutter) shutter.style.opacity = '1';
-
         humanEngine = new Human.Human({
-            modelBasePath: 'https://cdn.jsdelivr.net/npm/@vladmandic/human/models/',
+            modelBasePath: managed.modelBasePath,
             backend: 'webgl',
             cacheSensitivity: 0.7,
             filter: { enabled: true, equalization: false },
@@ -186,7 +231,7 @@ async function loadFaceModels() {
         await humanEngine.warmup();
         
         modelsLoaded = true;
-        showStatus("차세대 AI Human v3 준비 완료!", "#059669");
+        showStatus(`차세대 AI Human v${managed.version} 준비 완료!`, "#059669");
         setTimeout(() => showStatus("", ""), 1500);
     } catch (e) {
         showStatus("AI 엔진 로드 실패. 관리자에게 문의하세요.", "red");
