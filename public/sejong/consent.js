@@ -812,20 +812,39 @@
         if (modal) modal.style.display = 'none';
     };
 
+    window.toggleConsentLockPw = () => {
+        const input = document.getElementById('consentLockPassword');
+        const btn = document.getElementById('btnToggleLockPw');
+        if (!input || !btn) return;
+        const hidden = input.style.webkitTextSecurity !== 'none';
+        input.style.webkitTextSecurity = hidden ? 'none' : 'disc';
+        btn.textContent = hidden ? '숨김' : '보기';
+        input.focus();
+    };
+
     window.submitConsentUnlock = async () => {
         const input = document.getElementById('consentLockPassword');
         const err = document.getElementById('consentLockError');
-        const password = input?.value || '';
+        const rawPw = input?.value || '';
+        const password = (typeof rawPw.normalize === 'function' ? rawPw.normalize('NFC') : rawPw).replace(/\s+/g, '');
+        if (!password) {
+            if (err) {
+                err.textContent = '비밀번호를 입력해 주세요.';
+                err.style.display = 'block';
+            }
+            return;
+        }
         try {
             const res = await fetch('/api/sejong/calendar-lock', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password }),
+                credentials: 'same-origin',
+                body: JSON.stringify({ action: 'unlock', password }),
             });
             const json = await res.json();
             if (!res.ok || !json.unlocked) {
                 if (err) {
-                    err.textContent = json.error || '비밀번호가 일치하지 않습니다.';
+                    err.textContent = json.error || '비밀번호가 일치하지 않습니다. (보기 버튼으로 입력한 한글을 확인해 주세요.)';
                     err.style.display = 'block';
                 }
                 return;
@@ -846,8 +865,8 @@
     async function loadAllData(stayInAdmin = false) {
         try {
             const [mRes, cRes] = await Promise.all([
-                fetch(`/api/sejong/members?t=${Date.now()}`, { cache: 'no-store' }),
-                fetch(`/api/sejong/consents?summary=true&t=${Date.now()}`, { cache: 'no-store' }),
+                fetch(`/api/sejong/members?t=${Date.now()}`, { cache: 'no-store', credentials: 'same-origin' }),
+                fetch(`/api/sejong/consents?summary=true&t=${Date.now()}`, { cache: 'no-store', credentials: 'same-origin' }),
             ]);
             const members = await mRes.json();
 
@@ -930,7 +949,7 @@
             document.getElementById('signNameDisplay').textContent = e.target.value.trim() || '-';
         });
         document.getElementById('consentLockPassword')?.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') window.submitConsentUnlock();
+            if (e.key === 'Enter' && !e.isComposing) window.submitConsentUnlock();
         });
         document.getElementById('padSearchInput')?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') window.runPadSearch();

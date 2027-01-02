@@ -41,7 +41,9 @@ function safeEqualHex(a: string, b: string): boolean {
 
 export function verifyCalendarPassword(password: string): boolean {
     if (!password || typeof password !== 'string') return false;
-    const actualHash = sha256Hex(password.trim());
+    const normalized = password.normalize('NFC').replace(/\s+/g, '');
+    if (!normalized) return false;
+    const actualHash = sha256Hex(normalized);
     return safeEqualHex(actualHash, getExpectedHash());
 }
 
