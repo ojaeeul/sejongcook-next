@@ -274,11 +274,13 @@
                 
                 <!-- Right Form Area -->
                 <div style="flex: 1; min-width: 0;">
-                    <div class="search-section" style="margin-bottom: 15px;">
-                        <form action="index.html" method="GET" class="search-input-wrapper" style="position: relative; max-width: 100%; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-radius: 12px; margin-bottom: 0;">
+                    <div class="search-section" style="margin-bottom: 15px; position: relative;">
+                        <form id="regCalendarSearchForm" onsubmit="return false;" class="search-input-wrapper" style="position: relative; max-width: 100%; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-radius: 12px; margin-bottom: 0;">
                             <span class="material-icons" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 20px; pointer-events: none;">search</span>
-                            <input type="text" name="search" placeholder="기존 수강생 검색 (이름, 전화번호 등 입력 후 엔터)..." style="width: 100%; padding: 14px 14px 14px 45px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 16px; transition: all 0.2s; outline: none; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); background: white;" onfocus="this.style.borderColor='#3b82f6';" onblur="this.style.borderColor='#e2e8f0';">
+                            <input id="regCalendarSearchInput" type="text" name="search" autocomplete="off" placeholder="이름 · 전화번호 검색 (이 페이지 달력에서 처음 등록 카드 열기)..." style="width: 100%; padding: 14px 92px 14px 45px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 16px; transition: all 0.2s; outline: none; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); background: white;" onfocus="this.style.borderColor='#3b82f6';" onblur="this.style.borderColor='#e2e8f0';">
+                            <button id="regCalendarSearchBtn" type="submit" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer;">카드검색</button>
                         </form>
+                        <div id="regCalendarSearchResults" style="display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; box-shadow: 0 12px 28px rgba(15,23,42,0.16); z-index: 999; max-height: 320px; overflow-y: auto;"></div>
                     </div>
                     <div class="form-container">
                         <form id="regForm" class="compact-form">
@@ -620,14 +622,16 @@
                 document.addEventListener('DOMContentLoaded', () => {
                     const masterInput = document.getElementById('masterDateSelector');
                     let regCountsByDate = {};
+                    let cachedMembersForSearch = [];
                     let inlineCalendarInstance = null;
 
                     window.refreshCalendarBadges = async function() {
                         try {
                             const res = await fetch(`/api/sejong/members?t=${Date.now()}`);
                             const allMembers = await res.json();
+                            cachedMembersForSearch = Array.isArray(allMembers) ? allMembers : [];
                             regCountsByDate = {};
-                            allMembers.forEach(m => {
+                            cachedMembersForSearch.forEach(m => {
                                 if (m.registeredDate) {
                                     regCountsByDate[m.registeredDate] = (regCountsByDate[m.registeredDate] || 0) + 1;
                                 }
@@ -639,6 +643,141 @@
                             console.error('Failed to refresh calendar badges', e);
                         }
                     };
+
+                    function getMemberRegDate(m) {
+                        return (m.registeredDate || m.start_date || m.paper_date || '').toString().slice(0, 10);
+                    }
+
+                    function statusBadgeText(status) {
+                        const s = String(status || '').trim().toLowerCase();
+                        if (s === 'completed' || s === '수료') return '수료';
+                        if (s === 'trash' || s === 'delete' || s === 'deleted' || s === '휴지통') return '휴지통';
+                        if (s === 'hold' || s === '휴학') return '휴학';
+                        return '수강중';
+                    }
+
+                    window.jumpCalendarAndShowCard = function(member) {
+                        if (!member) return;
+                        const targetDate = getMemberRegDate(member);
+                        const resultsEl = document.getElementById('regCalendarSearchResults');
+                        if (resultsEl) resultsEl.style.display = 'none';
+
+                        if (!targetDate || !/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+                            alert(`${member.name} 수강생의 처음 등록일 정보가 없습니다.`);
+                            return;
+                        }
+
+                        if (inlineCalendarInstance) {
+                            inlineCalendarInstance.setDate(targetDate, false);
+                            inlineCalendarInstance.jumpToDate(targetDate);
+                        }
+                        if (masterInput) {
+                            masterInput.value = targetDate;
+                        }
+                        const countEl = document.getElementById('selectedDateRegCount');
+                        if (countEl) {
+                            countEl.textContent = `등록 수강생: ${regCountsByDate[targetDate] || 1}명`;
+                        }
+                        if (typeof window.open3DSliderForDate === 'function') {
+                            window.open3DSliderForDate(targetDate, member.id);
+                        }
+                    };
+
+                    async function findMatchingMembers(rawQuery) {
+                        const q = (rawQuery || '').trim().toLowerCase();
+                        if (!q) return [];
+                        if (!cachedMembersForSearch.length) {
+                            await window.refreshCalendarBadges();
+                        }
+                        const qDigits = q.replace(/[^0-9]/g, '');
+                        return cachedMembersForSearch.filter(m => {
+                            const name = String(m.name || '').toLowerCase();
+                            const course = String(m.course || '').toLowerCase();
+                            const regDate = getMemberRegDate(m).toLowerCase();
+                            const phoneRaw = `${m.phone || ''} ${m.phone_guardian || ''} ${m.phone_home || ''}`;
+                            const phoneDigits = phoneRaw.replace(/[^0-9]/g, '');
+                            if (name.includes(q) || course.includes(q) || regDate.includes(q) || phoneRaw.toLowerCase().includes(q)) {
+                                return true;
+                            }
+                            if (qDigits.length >= 2 && phoneDigits.includes(qDigits)) {
+                                return true;
+                            }
+                            return false;
+                        });
+                    }
+
+                    function renderSearchResults(matches, query) {
+                        const resultsEl = document.getElementById('regCalendarSearchResults');
+                        if (!resultsEl) return;
+                        if (!query.trim()) {
+                            resultsEl.style.display = 'none';
+                            resultsEl.innerHTML = '';
+                            return;
+                        }
+                        if (matches.length === 0) {
+                            resultsEl.innerHTML = `<div style="padding: 16px; text-align: center; color: #64748b; font-size: 14px;">'${query.replace(/[<>&]/g, '')}' 와 일치하는 수강생이 없습니다.</div>`;
+                            resultsEl.style.display = 'block';
+                            return;
+                        }
+                        const header = `<div style="padding: 8px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #475569; font-weight: 700;">검색 결과 ${matches.length}명 — 클릭하면 달력에서 처음 등록 카드를 엽니다</div>`;
+                        const rows = matches.slice(0, 30).map((m, idx) => {
+                            const regDate = getMemberRegDate(m) || '등록일 없음';
+                            const phone = m.phone || m.phone_guardian || '-';
+                            const course = m.course || '-';
+                            const stLabel = statusBadgeText(m.status);
+                            const stBg = stLabel === '수강중' ? '#dcfce7; color:#166534' : (stLabel === '수료' ? '#dbeafe; color:#1e40af' : '#fee2e2; color:#991b1b');
+                            return `
+                                <div class="reg-search-row" data-idx="${idx}" style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:11px 14px; border-bottom:1px solid #f1f5f9; cursor:pointer; transition:background 0.15s;"
+                                    onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background='#ffffff'">
+                                    <div style="min-width:0;">
+                                        <div style="display:flex; align-items:center; gap:6px; font-weight:700; color:#0f172a; font-size:15px;">
+                                            <span>${String(m.name || '').replace(/[<>&]/g, '')}</span>
+                                            <span style="font-size:11px; padding:2px 6px; border-radius:999px; background:${stBg}; font-weight:700;">${stLabel}</span>
+                                        </div>
+                                        <div style="font-size:12px; color:#64748b; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${String(phone).replace(/[<>&]/g, '')} · ${String(course).replace(/[<>&]/g, '')}</div>
+                                    </div>
+                                    <div style="text-align:right; flex-shrink:0;">
+                                        <div style="font-size:11px; color:#94a3b8;">처음 등록일</div>
+                                        <div style="font-size:13px; font-weight:800; color:#2563eb;">${regDate}</div>
+                                    </div>
+                                </div>`;
+                        }).join('');
+                        resultsEl.innerHTML = header + rows;
+                        resultsEl.style.display = 'block';
+                        resultsEl.querySelectorAll('.reg-search-row').forEach(rowEl => {
+                            rowEl.addEventListener('click', () => {
+                                const m = matches[parseInt(rowEl.dataset.idx, 10)];
+                                window.jumpCalendarAndShowCard(m);
+                            });
+                        });
+                    }
+
+                    const searchForm = document.getElementById('regCalendarSearchForm');
+                    const searchInput = document.getElementById('regCalendarSearchInput');
+                    if (searchInput) {
+                        searchInput.addEventListener('input', async () => {
+                            const matches = await findMatchingMembers(searchInput.value);
+                            renderSearchResults(matches, searchInput.value);
+                        });
+                    }
+                    if (searchForm && searchInput) {
+                        searchForm.addEventListener('submit', async (e) => {
+                            e.preventDefault();
+                            const matches = await findMatchingMembers(searchInput.value);
+                            if (matches.length === 1) {
+                                window.jumpCalendarAndShowCard(matches[0]);
+                            } else {
+                                renderSearchResults(matches, searchInput.value);
+                            }
+                        });
+                    }
+                    document.addEventListener('click', (e) => {
+                        const sec = document.querySelector('.search-section');
+                        const resultsEl = document.getElementById('regCalendarSearchResults');
+                        if (sec && resultsEl && !sec.contains(e.target)) {
+                            resultsEl.style.display = 'none';
+                        }
+                    });
 
                     inlineCalendarInstance = flatpickr("#inlineCalendar", {
                         inline: true,
