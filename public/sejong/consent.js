@@ -238,7 +238,7 @@
                     </div>
                     <div class="member-item-meta">${isDisposed ? '보유기간 경과로 개인정보·서명 영구 파기됨' : `${escapeHtml(m.phone || m.phone_guardian || '연락처 없음')} · ${escapeHtml(m.course || '과정 없음')}`}</div>
                     <div class="member-item-badges">
-                        <span style="font-size:0.7rem;color:#94a3b8;white-space:nowrap;">${isDisposed ? `파기 ${escapeHtml(String(c?.disposedAt || '').slice(0, 10) || '-')}` : `등록 ${escapeHtml(m.registeredDate || '-')}`}</span>
+                        <span style="font-size:0.7rem;color:#94a3b8;">${isDisposed ? `파기 ${escapeHtml(String(c?.disposedAt || '').slice(0, 10) || '-')}` : `등록 ${escapeHtml(m.registeredDate || '-')}`}</span>
                         ${extraBadges.join('')}
                     </div>
                 </div>
@@ -669,7 +669,8 @@
             if (!m || !m.id || !m.name) return false;
             if (isInactiveForUnsignedList(m)) return false;
             if (String(m.notes || '').includes('[자동파기완료:')) return false;
-            if (consentMap.has(String(m.id))) return false;
+            const c = consentMap.get(String(m.id));
+            if (c && (c.hasSignature || c.consents?.privacyRequired || c.disposed)) return false;
 
             const dateStr = String(m.registeredDate || '').trim().replace(/[./]/g, '-');
             if (!dateStr) return false;
@@ -709,11 +710,33 @@
         });
     }
 
+    async function refreshConsentSummariesOnly() {
+        try {
+            const res = await fetch(`/api/sejong/consents?summary=true&t=${Date.now()}`, {
+                cache: 'no-store',
+                credentials: 'same-origin',
+            });
+            if (!res.ok) return;
+            const consentJson = await res.json();
+            const list = Array.isArray(consentJson?.consents) ? consentJson.consents : [];
+            consentMap = new Map();
+            list.forEach(c => {
+                if (c?.memberId) consentMap.set(String(c.memberId), c);
+            });
+            updateKPIs();
+            renderMemberList();
+            renderRecentUnsignedList();
+        } catch (e) {
+            console.warn('refreshConsentSummariesOnly failed:', e);
+        }
+    }
+
     window.switchToSignMode = () => {
         selectedMember = null;
         selectedConsent = null;
         applyViewMode('sign');
         renderRecentUnsignedList();
+        refreshConsentSummariesOnly();
         const searchEl = document.getElementById('padSearchInput');
         const resEl = document.getElementById('padResultList');
         const statusEl = document.getElementById('padSearchStatus');
@@ -737,6 +760,7 @@
         if (statusEl) statusEl.textContent = '';
         applyViewMode('sign');
         renderRecentUnsignedList();
+        refreshConsentSummariesOnly();
         setTimeout(() => searchEl?.focus(), 60);
     };
 
@@ -961,17 +985,57 @@
         }
     }
 
-    async function loadKioskVisibility() {
+    let kioskCountdownTimer = null;
+
+    function stopKioskCountdown() {
+        if (kioskCountdownTimer) {
+            clearInterval(kioskCountdownTimer);
+            kioskCountdownTimer = null;
+        }
+    }
+
+    function applyKioskVisibilityUI(visible, expiresAt) {
         const chk = document.getElementById('chkKioskConsentVisible');
         const label = document.getElementById('kioskConsentVisibleLabel');
+        stopKioskCountdown();
+
         if (!chk) return;
+        if (!visible) {
+            chk.checked = false;
+            if (label) label.textContent = '키오스크 아이콘 숨김';
+            return;
+        }
+
+        chk.checked = true;
+        const renderTick = () => {
+            if (!expiresAt) {
+                if (label) label.textContent = '키오스크 아이콘 표시중';
+                return;
+            }
+            const remainSec = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+            if (remainSec <= 0) {
+                stopKioskCountdown();
+                chk.checked = false;
+                if (label) label.textContent = '키오스크 아이콘 숨김';
+                return;
+            }
+            const mm = Math.floor(remainSec / 60);
+            const ss = String(remainSec % 60).padStart(2, '0');
+            if (label) label.textContent = `키오스크 표시중 (${mm}:${ss})`;
+        };
+
+        renderTick();
+        if (expiresAt) {
+            kioskCountdownTimer = setInterval(renderTick, 1000);
+        }
+    }
+
+    async function loadKioskVisibility() {
         try {
             const res = await fetch(`/api/sejong/consent-visibility?t=${Date.now()}`, { cache: 'no-store' });
             if (!res.ok) return;
             const data = await res.json();
-            const visible = Boolean(data?.visible);
-            chk.checked = visible;
-            if (label) label.textContent = visible ? '키오스크 아이콘 표시중' : '키오스크 아이콘 숨김';
+            applyKioskVisibilityUI(Boolean(data?.visible), typeof data?.expiresAt === 'number' ? data.expiresAt : null);
         } catch (e) {
             console.warn('loadKioskVisibility failed:', e);
         }
@@ -979,7 +1043,6 @@
 
     async function saveKioskVisibility(visible) {
         const chk = document.getElementById('chkKioskConsentVisible');
-        const label = document.getElementById('kioskConsentVisibleLabel');
         try {
             const res = await fetch('/api/sejong/consent-visibility', {
                 method: 'POST',
@@ -987,18 +1050,13 @@
                 credentials: 'same-origin',
                 body: JSON.stringify({ visible }),
             });
-            if (res.status === 401) {
-                if (chk) chk.checked = !visible;
-                window.openConsentUnlockModal();
-                return;
-            }
             const json = await res.json();
             if (!res.ok || !json.success) {
                 if (chk) chk.checked = !visible;
                 alert(json.error || '설정 저장 실패');
                 return;
             }
-            if (label) label.textContent = json.visible ? '키오스크 아이콘 표시중' : '키오스크 아이콘 숨김';
+            applyKioskVisibilityUI(Boolean(json.visible), typeof json.expiresAt === 'number' ? json.expiresAt : null);
         } catch {
             if (chk) chk.checked = !visible;
             alert('통신 오류가 발생했습니다.');

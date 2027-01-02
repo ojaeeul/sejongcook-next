@@ -828,17 +828,38 @@
         <span>동의서</span>
     </a>
     <script>
-        (async function syncKioskConsentVisibility() {
+        (function initKioskConsentVisibility() {
             const btn = document.getElementById('kioskConsentIconBtn');
             if (!btn) return;
-            try {
-                const res = await fetch('/api/sejong/consent-visibility?t=' + Date.now(), { cache: 'no-store' });
-                if (!res.ok) return;
-                const data = await res.json();
-                btn.style.display = data && data.visible ? 'inline-flex' : 'none';
-            } catch (e) {
-                console.warn('consent visibility check failed:', e);
+            let hideTimer = null;
+
+            async function sync() {
+                try {
+                    const res = await fetch('/api/sejong/consent-visibility?t=' + Date.now(), { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (hideTimer) {
+                        clearTimeout(hideTimer);
+                        hideTimer = null;
+                    }
+                    if (data && data.visible) {
+                        btn.style.display = 'inline-flex';
+                        if (typeof data.remainingSeconds === 'number' && data.remainingSeconds > 0) {
+                            hideTimer = setTimeout(() => {
+                                btn.style.display = 'none';
+                            }, data.remainingSeconds * 1000);
+                        }
+                    } else {
+                        btn.style.display = 'none';
+                    }
+                } catch (e) {
+                    console.warn('consent visibility check failed:', e);
+                }
             }
+
+            sync();
+            // Poll every 15s so toggling on consent.html reflects on kiosk without manual refresh
+            setInterval(sync, 15000);
         })();
     </script>
     <script>
