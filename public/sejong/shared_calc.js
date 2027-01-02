@@ -150,7 +150,7 @@ window.shouldShowMemberInYear = function (member, targetYear) {
     return true;
 };
 
-// Automatic Korean man-age (만 나이) & adult (>= 18) classifier.
+// Automatic Korean man-age (만 나이) & adult (>= 19, Civil Act Art. 4) classifier.
 // Dynamically calculated from KST current date so every student's age and
 // adult status update automatically whenever the year or birthday passes.
 window.parseMemberBirthDate = function (rawBirth, refYear) {
@@ -219,7 +219,7 @@ window.getMemberManAge = function (member, refDate) {
 window.isMemberAdult = function (member, refDate) {
     if (!member) return false;
     const age = window.getMemberManAge(member, refDate);
-    if (age !== null) return age >= 18;
+    if (age !== null) return age >= 19;
 
     const lvl = String(member.school_level || '').trim();
     if (lvl === '초등학교' || lvl === '중학교' || lvl === '고등학교') return false;

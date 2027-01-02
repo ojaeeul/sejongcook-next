@@ -17,7 +17,7 @@
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <script src="auto_calendar.js?v=20270102-2"></script>
-    <script src="shared_calc.js?v=20270102-4"></script>
+    <script src="shared_calc.js?v=20270102-5"></script>
     <script src="script.js?v=20261221-0" defer></script>
     <style>
         .sheet-container {
@@ -1397,9 +1397,9 @@
                             </label>
                         </div>
 
-                        <!-- Adult (만 18세+) Course Tabs -->
+                        <!-- Adult (만 19세+) Course Tabs -->
                         <div class="course-tabs adult-tabs" id="sheetAdultCourseTabs">
-                            <span class="bold mr-10" style="font-size: 0.72rem; color: #b45309; white-space: nowrap;">성인(만18+):</span>
+                            <span class="bold mr-10" style="font-size: 0.72rem; color: #b45309; white-space: nowrap;">성인(만19+):</span>
                             <button class="tab-btn" onclick="filterAdultCourse('all')" data-adult-course="all">성인 전체</button>
                         </div>
 
@@ -1964,7 +1964,7 @@
 
             const adultTabsContainer = document.getElementById('sheetAdultCourseTabs');
             if (adultTabsContainer && window.global_course_options && window.global_course_options.length > 0) {
-                let aHtml = `<span class="bold mr-10" style="font-size: 0.72rem; color: #b45309; white-space: nowrap;">성인(만18+):</span>`;
+                let aHtml = `<span class="bold mr-10" style="font-size: 0.72rem; color: #b45309; white-space: nowrap;">성인(만19+):</span>`;
                 aHtml += `<button class="tab-btn ${sheetAdultOnly && sheetFilter === 'all' ? 'active' : ''}" onclick="filterAdultCourse('all')" data-adult-course="all">성인 전체</button>`;
                 window.global_course_options.forEach(course => {
                     const shortLabel = typeof window.getShortCourseLabel === 'function'

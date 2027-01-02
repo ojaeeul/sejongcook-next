@@ -2790,7 +2790,7 @@ function renderMembers() {
                 rrnHtml = `<span style="cursor: pointer; text-decoration: underline; text-decoration-style: dotted;" data-masked="${maskedRrn}" data-original="${originalRrn}" data-dob="${dob}" onclick="${onclickJs}" title="클릭: 마스킹 -> 생년월일 -> 전체번호">${maskedRrn}</span>`;
             }
 
-            // Automatic yearly man-age (`만 N세`) and adult (`만 18세+`) badge
+            // Automatic yearly man-age (`만 N세`) and adult (`만 19세+`) badge
             const autoAge = typeof window.getMemberManAge === 'function' ? window.getMemberManAge(member) : null;
             const isAutoAdult = typeof window.isMemberAdult === 'function' ? window.isMemberAdult(member) : false;
             if (autoAge !== null) {
