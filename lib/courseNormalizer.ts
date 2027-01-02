@@ -152,14 +152,23 @@ export function normalizeCourseName(rawEntry: string): string {
     const trimmed = rawEntry.trim();
     if (!trimmed || IGNORE_NAMES.has(trimmed) || trimmed.includes('[삭제]')) return trimmed;
 
-    const match = trimmed.match(/^(.*?)\s*(\([^)]*\))\s*$/);
+    // Preserve trailing per-course status tag used by phonebook: "수료" | "종료" | "변경"
+    let statusSuffix = '';
+    let working = trimmed;
+    const statusMatch = working.match(/\s+(수료|종료|변경)$/);
+    if (statusMatch) {
+        statusSuffix = ` ${statusMatch[1]}`;
+        working = working.slice(0, statusMatch.index).trim();
+    }
+
+    const match = working.match(/^(.*?)\s*(\([^)]*\))\s*$/);
     if (match) {
         const base = getCanonicalCourseBase(match[1]);
         const suffix = match[2].trim();
-        return `${base}${suffix}`;
+        return `${base}${suffix}${statusSuffix}`;
     }
 
-    return getCanonicalCourseBase(trimmed);
+    return `${getCanonicalCourseBase(working)}${statusSuffix}`;
 }
 
 /**

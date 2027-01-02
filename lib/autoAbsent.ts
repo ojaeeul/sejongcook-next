@@ -206,6 +206,8 @@ export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<Au
             if (m.registeredDate && td.date < m.registeredDate) continue;
 
             for (const rawCourseScope of memberCourses) {
+                // Skip individual courses marked finished/closed/changed in phonebook
+                if (/\s+(수료|종료|변경)$/.test(rawCourseScope)) continue;
                 const courseNameScope = normalizeCourseName(rawCourseScope);
                 const match = courseNameScope.match(/(.*?)\((.*?)\)/);
                 const cleanCourseName = getCanonicalCourseBase(match ? match[1] : courseNameScope);

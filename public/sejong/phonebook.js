@@ -30,23 +30,47 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function fetchMembers() {
     try {
-        const response = await fetch(getFetchUrl('members'));
-        allMembers = await response.json();
-        
-        // Filter based on view mode
-        if (showingTrash) {
-            members = allMembers.filter(m => m.status === 'trash');
-        } else {
-            members = allMembers.filter(m => m.status !== 'completed' && m.status !== 'trash');
+        const [resMembers, resArchive] = await Promise.all([
+            fetch(getFetchUrl('members')),
+            fetch(getFetchUrl('phonebook-archive')).catch(() => null),
+        ]);
+        const liveMembers = await resMembers.json();
+        let archivedMembers = [];
+        if (resArchive && resArchive.ok) {
+            const parsed = await resArchive.json();
+            if (Array.isArray(parsed)) archivedMembers = parsed;
         }
 
-        // Extract unique courses and years
+        // Merge live members + permanently deleted archived contacts (live wins on same id)
+        const mergedMap = new Map();
+        archivedMembers.forEach(a => {
+            if (a && a.id && a.name) mergedMap.set(String(a.id), { ...a, __archived: true });
+        });
+        (Array.isArray(liveMembers) ? liveMembers : []).forEach(m => {
+            if (m && m.id && m.name) mergedMap.set(String(m.id), { ...m, __archived: false });
+        });
+        allMembers = Array.from(mergedMap.values());
+
+        // Phonebook ALWAYS preserves phone numbers even if completed / closed / trash / deleted
+        if (showingTrash) {
+            members = allMembers.filter(m => {
+                const st = String(m.status || '').trim().toLowerCase();
+                return st === 'trash' || st === 'delete' || st === 'deleted' || st === '삭제' || st === '휴지통' || m.__archived;
+            });
+        } else {
+            members = allMembers.slice();
+        }
+
+        // Extract unique courses and years (strip trailing 수료/종료/변경 tag for filter list)
         const courseSet = new Set();
         const yearSet = new Set();
 
         members.forEach(m => {
             if (m.course) {
-                m.course.split(',').forEach(c => courseSet.add(c.trim()));
+                m.course.split(',').forEach(c => {
+                    const clean = c.trim().replace(/\s+(수료|종료|변경)$/, '').trim();
+                    if (clean) courseSet.add(clean);
+                });
             }
             if (m.registeredDate) {
                 const year = m.registeredDate.substring(0, 4);
@@ -61,9 +85,83 @@ async function fetchMembers() {
         renderPhonebook();
     } catch (err) {
         console.error('Fetch error:', err);
-        document.getElementById('phonebookContainer').innerHTML = '<div style="color:red; text-align:center;">데이터를 불러오지 못했습니다.</div>';
+        const container = document.getElementById('phonebookPageLeft') || document.getElementById('phonebookContainer');
+        if (container) container.innerHTML = '<div style="color:red; text-align:center;">데이터를 불러오지 못했습니다.</div>';
     }
 }
+
+async function savePhonebookRecord(memberObj) {
+    const endpoint = memberObj && memberObj.__archived ? 'phonebook-archive' : 'members';
+    const payload = { ...memberObj };
+    delete payload.__archived;
+    const res = await fetch(getFetchUrl(endpoint, true), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('Save failed: ' + res.status);
+    return res;
+}
+
+function getMemberStatusBadgeHtml(m) {
+    const st = String(m.status || '').trim().toLowerCase();
+    if (st === 'completed' || st === '수료') return '<span class="pb-status-pill st-completed">수료</span>';
+    if (st === '종강') return '<span class="pb-status-pill st-closed">종강</span>';
+    if (st === 'hold' || st === '휴학') return '<span class="pb-status-pill st-hold">휴학</span>';
+    if (m.__archived || st === '삭제' || st === 'delete' || st === 'deleted') return '<span class="pb-status-pill st-trash">삭제</span>';
+    if (st === 'trash' || st === '휴지통') return '<span class="pb-status-pill st-trash">휴지통</span>';
+    return '';
+}
+
+function parseCourseItemStatus(rawCourse) {
+    const trimmed = String(rawCourse || '').trim();
+    const match = trimmed.match(/^(.*?)\s+(수료|종료|변경)$/);
+    if (match) return { base: match[1].trim(), status: match[2] };
+    return { base: trimmed, status: '수강중' };
+}
+
+window.updatePhonebookCourseStatus = async function(memberId, courseIndex, newStatus) {
+    const m = allMembers.find(item => String(item.id) === String(memberId));
+    if (!m) return;
+
+    const list = String(m.course || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+    if (courseIndex < 0 || courseIndex >= list.length) return;
+
+    const parsed = parseCourseItemStatus(list[courseIndex]);
+    let updatedItem = parsed.base;
+
+    if (newStatus === '수료' || newStatus === '종료') {
+        updatedItem = `${parsed.base} ${newStatus}`;
+    } else if (newStatus === '변경') {
+        const renamed = prompt(
+            `'${parsed.base}' 과정을 어떤 과정으로 변경하시겠습니까?\n(그대로 확인 시 '${parsed.base} 변경'으로 표시됩니다)`,
+            parsed.base
+        );
+        if (renamed === null) {
+            renderPage(); // revert dropdown selection
+            return;
+        }
+        const trimmedNew = renamed.trim();
+        updatedItem = trimmedNew && trimmedNew !== parsed.base ? `${trimmedNew} 변경` : `${parsed.base} 변경`;
+    } else {
+        updatedItem = parsed.base;
+    }
+
+    list[courseIndex] = updatedItem;
+    m.course = list.join(', ');
+
+    try {
+        await savePhonebookRecord(m);
+        renderPage();
+    } catch (e) {
+        console.error(e);
+        alert('과정 상태 저장에 실패했습니다.');
+        renderPage();
+    }
+};
 
 function populateFilters() {
     const cf = document.getElementById('courseFilter');
@@ -252,19 +350,27 @@ function renderPage() {
 
         pageItems.forEach(m => {
             const coursesStr = m.course || '';
-            const courseBadges = coursesStr ? coursesStr.split(',').map(c => `
-                <div class="course-badge">
-                    <i class="material-icons">menu_book</i>
-                    ${c.trim()}
-                </div>
-            `).join('') : '';
-
-            const getCourseBadge = (course) => {
-                const colorObj = getCourseColor(course);
-                return `<span style="background: white; border: 1px solid ${colorObj.bg}; color: ${colorObj.text}; padding: 1px 4px; border-radius: 50px; font-size: 0.6rem; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,0.05); display: inline-flex; align-items: center; gap: 2px; line-height: 1;">
-                    <i class="material-icons" style="font-size: 0.6rem;">domain</i> ${course}
-                </span>`;
-            };
+            const courseList = coursesStr ? coursesStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+            const courseBadges = courseList.length > 0 ? courseList.map((rawC, cIdx) => {
+                const { status: cStatus } = parseCourseItemStatus(rawC);
+                const statusClass = cStatus === '수료' ? 'status-completed'
+                    : (cStatus === '종료' ? 'status-closed'
+                    : (cStatus === '변경' ? 'status-changed' : ''));
+                const safeText = rawC.replace(/[<>&]/g, '');
+                return `
+                    <div class="course-badge ${statusClass}" onclick="event.stopPropagation();">
+                        <i class="material-icons">menu_book</i>
+                        <span>${safeText}</span>
+                        <select class="course-status-select" title="과정 상태 변경" onclick="event.stopPropagation();" onchange="updatePhonebookCourseStatus('${m.id}', ${cIdx}, this.value)">
+                            <option value="수강중" ${cStatus === '수강중' ? 'selected' : ''}>수강중</option>
+                            <option value="변경" ${cStatus === '변경' ? 'selected' : ''}>변경</option>
+                            <option value="수료" ${cStatus === '수료' ? 'selected' : ''}>수료</option>
+                            <option value="종료" ${cStatus === '종료' ? 'selected' : ''}>종료</option>
+                        </select>
+                    </div>
+                `;
+            }).join('') : '<span style="color:#cbd5e1; font-size:0.65rem;">-</span>';
+            const statusPillHtml = getMemberStatusBadgeHtml(m);
 
             const getPhoneButtons = (phone, courseName) => {
                 if (!phone) return '';
@@ -283,43 +389,46 @@ function renderPage() {
             const regDateText = m.registeredDate ? m.registeredDate.replace(/-/g, '.') : '';
 
             html += `
-                <div class="phone-card" style="display: flex; align-items: center; justify-content: flex-start; padding: 0; height: 40px; overflow: hidden;">
+                <div class="phone-card" style="display: flex; align-items: stretch; justify-content: flex-start; padding: 4px 0; min-height: 44px; height: auto; border-bottom: 1px dashed #e2e8f0;">
                     
-                    <!-- Left Column: Name & Reg Date -->
-                    <div style="width: 90px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid #e2e8f0; padding: 0 10px; flex-shrink: 0; height: 100%;">
-                        <div style="display: flex; align-items: center; gap: 2px;">
-                            <span class="member-name" style="font-size: 0.8rem; line-height: 1;">${m.name}</span>
+                    <!-- Left Column: Name, Status Pill & Reg Date -->
+                    <div style="width: 96px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid #e2e8f0; padding: 2px 8px; flex-shrink: 0;">
+                        <div style="display: flex; align-items: center; gap: 3px; flex-wrap: wrap;">
+                            <span class="member-name" style="font-size: 0.78rem; line-height: 1.15; min-width: 0;">${m.name}</span>
+                            ${statusPillHtml}
                         </div>
                         <span class="member-reg-date" style="margin-top: 2px; font-size: 0.6rem; line-height: 1;">${regDateText}</span>
                     </div>
                     
-                    <!-- Middle Column: Contact Info (Column layout for tight fitting) -->
-                    <div style="flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; border-right: 1px solid #e2e8f0; min-width: 120px; padding: 0 10px; height: 100%;">
-                        <div class="contact-box" style="display: flex; align-items: center; height: auto; width: 100%;">
-                            <span style="font-size: 0.7rem; font-weight: 700; color: #1e40af; width: 22px; flex-shrink: 0; line-height: 1;">(본)</span>
-                            <span class="phone-number" style="margin-left: 2px; flex-shrink: 0; width: 95px; font-size: 0.75rem; line-height: 1; cursor: pointer; text-decoration: underline; text-decoration-color: #cbd5e1; text-underline-offset: 2px;" onclick="editPhonebookNumber('${m.id}', 'phone')" title="전화번호 수정">${m.phone || '-'}</span>
+                    <!-- Middle Column: Contact Info -->
+                    <div style="width: 158px; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; border-right: 1px solid #e2e8f0; padding: 2px 6px;">
+                        <div class="contact-box" style="display: flex; align-items: center; height: auto; width: 100%; gap: 2px;">
+                            <span style="font-size: 0.66rem; font-weight: 700; color: #1e40af; width: 20px; flex-shrink: 0; line-height: 1;">(본)</span>
+                            <span class="phone-number" style="flex-shrink: 0; width: 88px; font-size: 0.73rem; line-height: 1.1; cursor: pointer; text-decoration: underline; text-decoration-color: #cbd5e1; text-underline-offset: 2px;" onclick="editPhonebookNumber('${m.id}', 'phone')" title="클릭하여 전화번호 수정">${m.phone || '-'}</span>
                             ${getPhoneButtons(m.phone, coursesStr)}
                         </div>
-                        <div class="contact-box" style="display: flex; align-items: center; height: auto; width: 100%;">
-                            <span style="font-size: 0.7rem; font-weight: 700; color: #475569; width: 22px; flex-shrink: 0; line-height: 1;">(부)</span>
-                            <span class="phone-number" style="margin-left: 2px; flex-shrink: 0; width: 95px; font-size: 0.75rem; line-height: 1; cursor: pointer; text-decoration: underline; text-decoration-color: #cbd5e1; text-underline-offset: 2px;" onclick="editPhonebookNumber('${m.id}', 'phone_guardian')" title="부모님 전화번호 수정">${m.phone_guardian || '-'}</span>
+                        <div class="contact-box" style="display: flex; align-items: center; height: auto; width: 100%; gap: 2px;">
+                            <span style="font-size: 0.66rem; font-weight: 700; color: #475569; width: 20px; flex-shrink: 0; line-height: 1;">(부)</span>
+                            <span class="phone-number" style="flex-shrink: 0; width: 88px; font-size: 0.73rem; line-height: 1.1; cursor: pointer; text-decoration: underline; text-decoration-color: #cbd5e1; text-underline-offset: 2px;" onclick="editPhonebookNumber('${m.id}', 'phone_guardian')" title="클릭하여 부모님 전화번호 수정">${m.phone_guardian || '-'}</span>
                             ${getPhoneButtons(m.phone_guardian, coursesStr)}
                         </div>
                     </div>
 
-                    <!-- Right Column: Courses -->
-                    <div class="course-badge-list hide-scrollbar" style="flex: 1; min-width: 90px; max-width: 220px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; justify-content: flex-start; padding: 2px 5px; gap: 2px; overflow-y: auto; overflow-x: hidden; margin-left: auto; cursor: pointer; height: 100%; border-right: 1px solid #e2e8f0;" onclick="showCourseOverlay(this, '${m.name}', '${coursesStr}')" title="크게 보기">
+                    <!-- Right Column: ALL Courses (no clipping!) + per-course status dropdown -->
+                    <div class="course-badge-list" style="flex: 1; min-width: 0; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: center; justify-content: flex-start; padding: 2px 6px; gap: 3px; margin-left: 0; cursor: pointer; border-right: 1px solid #e2e8f0;" onclick="showCourseOverlay(this, '${m.name}', '${coursesStr.replace(/'/g, '')}')" title="클릭하여 크게 보기">
                         ${courseBadges}
                     </div>
 
                     <!-- Action Column: Edit & Delete -->
-                    <div style="width: 70px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px; flex-shrink: 0; height: 100%;">
-                        ${showingTrash ? `
-                            <span onclick="restorePhonebookMember('${m.id}')" style="cursor: pointer; color: #10b981;" title="복구"><i class="material-icons" style="font-size: 1.1rem;">restore</i></span>
-                            <span onclick="deletePermanentPhonebook('${m.id}')" style="cursor: pointer; color: #ef4444;" title="완전 삭제"><i class="material-icons" style="font-size: 1.1rem;">delete_forever</i></span>
+                    <div style="width: 56px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 4px; flex-shrink: 0;">
+                        ${m.__archived ? `
+                            <span onclick="openEditMemberModal('${m.id}')" style="cursor: pointer; color: #3b82f6;" title="연락처 수정"><i class="material-icons" style="font-size: 1.05rem;">edit</i></span>
+                        ` : showingTrash ? `
+                            <span onclick="restorePhonebookMember('${m.id}')" style="cursor: pointer; color: #10b981;" title="복구"><i class="material-icons" style="font-size: 1.05rem;">restore</i></span>
+                            <span onclick="deletePermanentPhonebook('${m.id}')" style="cursor: pointer; color: #ef4444;" title="완전 삭제 (전화번호부엔 보존)"><i class="material-icons" style="font-size: 1.05rem;">delete_forever</i></span>
                         ` : `
-                            <span onclick="openEditMemberModal('${m.id}')" style="cursor: pointer; color: #3b82f6;" title="정보 수정"><i class="material-icons" style="font-size: 1.1rem;">edit</i></span>
-                            <span onclick="moveToTrashPhonebook('${m.id}')" style="cursor: pointer; color: #ef4444;" title="삭제"><i class="material-icons" style="font-size: 1.1rem;">delete</i></span>
+                            <span onclick="openEditMemberModal('${m.id}')" style="cursor: pointer; color: #3b82f6;" title="정보 수정"><i class="material-icons" style="font-size: 1.05rem;">edit</i></span>
+                            <span onclick="moveToTrashPhonebook('${m.id}')" style="cursor: pointer; color: #ef4444;" title="휴지통 이동 (전화번호 유지)"><i class="material-icons" style="font-size: 1.05rem;">delete</i></span>
                         `}
                     </div>
                 </div>
@@ -561,7 +670,7 @@ function updatePaginationUI() {
 }
 
 window.moveToTrashPhonebook = async function(memberId) {
-    if(!confirm('정말 이 수강생을 휴지통으로 이동하시겠습니까? (이동 시 모든 화면에서 숨김 처리됩니다)')) return;
+    if(!confirm('이 수강생을 휴지통으로 이동하시겠습니까?\n(※ 전화번호부에는 이름·연락처·과정 기록이 그대로 보존됩니다.)')) return;
     try {
         const m = members.find(m => String(m.id) === String(memberId));
         if (m) {
@@ -690,11 +799,7 @@ window.submitAddMember = async function() {
             m.course = course;
             
             try {
-                await fetch(getFetchUrl('members', true), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(m)
-                });
+                await savePhonebookRecord(m);
                 renderPhonebook();
                 closeAddMemberModal();
             } catch(e) {
@@ -738,11 +843,7 @@ window.editPhonebookNumber = async function(memberId, field) {
     if (newVal !== null && newVal !== currentVal) {
         m[field] = newVal.trim();
         try {
-            await fetch(getFetchUrl('members', true), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(m)
-            });
+            await savePhonebookRecord(m);
             renderPhonebook();
         } catch(e) {
             console.error(e);
@@ -843,7 +944,7 @@ window.restorePhonebookMember = async function(id) {
 };
 
 window.deletePermanentPhonebook = async function(id) {
-    if(!confirm("이 수강생을 완전히 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.")) return;
+    if(!confirm("수강생 대장에서 완전히 삭제하시겠습니까?\n(※ 전화번호부 보관함에 이름·연락처·과정은 영구 보존됩니다.)")) return;
     try {
         await fetch(getFetchUrl(`members?id=${id}`, true), { method: 'DELETE' });
         fetchMembers();

@@ -474,9 +474,16 @@
     function normalizeSejongCourseName(rawEntry) {
         var trimmed = String(rawEntry || '').trim();
         if (!trimmed || trimmed === '전화번호부 업로드' || trimmed.indexOf('[삭제]') !== -1) return trimmed;
-        var m = trimmed.match(/^(.*?)\s*(\([^)]*\))\s*$/);
-        if (m) return getCanonicalCourseBase(m[1]) + m[2].trim();
-        return getCanonicalCourseBase(trimmed);
+        var statusSuffix = '';
+        var working = trimmed;
+        var sm = working.match(/\s+(수료|종료|변경)$/);
+        if (sm) {
+            statusSuffix = ' ' + sm[1];
+            working = working.slice(0, sm.index).trim();
+        }
+        var m = working.match(/^(.*?)\s*(\([^)]*\))\s*$/);
+        if (m) return getCanonicalCourseBase(m[1]) + m[2].trim() + statusSuffix;
+        return getCanonicalCourseBase(working) + statusSuffix;
     }
 
     function normalizeSejongCourseList(courseField) {

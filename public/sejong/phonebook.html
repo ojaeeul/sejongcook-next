@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap"
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <script src="phonebook.js?v=20270102-1" defer></script>
+    <script src="phonebook.js?v=20270102-2" defer></script>
     <style>
                 .notebook-wrapper {
             display: block;
@@ -24,9 +24,10 @@
         .notebook {
             display: flex;
             width: 100%;
-            max-width: 1050px;
-            min-width: 850px;
-            height: 850px;
+            max-width: 1220px;
+            min-width: 960px;
+            min-height: 850px;
+            height: auto;
             margin: 0 auto;
             position: relative;
         }
@@ -259,7 +260,8 @@
             justify-content: space-between;
             transition: all 0.2s ease;
             font-size: 0.85rem;
-            height: 40px; /* match line height of notebook paper */
+            min-height: 44px; /* match line height of notebook paper, grows for multi-course rows */
+            height: auto;
         }
 
         .phone-card:hover {
@@ -369,20 +371,61 @@
         }
 
         .course-badge {
-            font-size: 0.55rem;
-            color: #475569;
-            background: rgba(248, 250, 252, 0.8);
-            padding: 2px 4px;
+            font-size: 0.68rem;
+            color: #1e293b;
+            background: rgba(248, 250, 252, 0.95);
+            padding: 2px 6px;
             border-radius: 6px;
             border: 1px solid #cbd5e1;
             display: inline-flex;
-            align-items: flex-start;
-            gap: 2px;
-            white-space: normal;
-            word-break: break-all;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
             text-align: left;
-            line-height: 1.1;
+            line-height: 1.25;
         }
+        .course-badge.status-completed {
+            background: #dbeafe;
+            border-color: #60a5fa;
+            color: #1e40af;
+            font-weight: 700;
+        }
+        .course-badge.status-closed {
+            background: #e2e8f0;
+            border-color: #94a3b8;
+            color: #475569;
+            font-weight: 700;
+        }
+        .course-badge.status-changed {
+            background: #ffedd5;
+            border-color: #fb923c;
+            color: #9a3412;
+            font-weight: 700;
+        }
+        .course-status-select {
+            font-size: 0.62rem;
+            font-weight: 700;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #334155;
+            padding: 1px 2px;
+            cursor: pointer;
+            outline: none;
+            height: 18px;
+        }
+        .pb-status-pill {
+            font-size: 0.56rem;
+            font-weight: 800;
+            padding: 1px 4px;
+            border-radius: 999px;
+            line-height: 1.1;
+            white-space: nowrap;
+        }
+        .pb-status-pill.st-completed { background: #dbeafe; color: #1d4ed8; }
+        .pb-status-pill.st-trash { background: #fee2e2; color: #b91c1c; }
+        .pb-status-pill.st-closed { background: #e2e8f0; color: #334155; }
+        .pb-status-pill.st-hold { background: #fef3c7; color: #92400e; }
         .course-badge i { font-size: 0.6rem; color: #94a3b8; }
 
         .search-bar-container {

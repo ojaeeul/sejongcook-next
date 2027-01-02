@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/sejongDataHandler';
 import { normalizeCourseList } from '@/lib/courseNormalizer';
+import { upsertPhonebookArchiveEntry } from '@/lib/phonebookArchive';
 import fs from 'fs';
 
 
@@ -74,6 +75,29 @@ export async function DELETE(req: NextRequest) {
 
         if (!memberId) {
             return NextResponse.json({ error: 'Missing member ID' }, { status: 400 });
+        }
+
+        // Preserve phonebook record permanently before deleting from `members`
+        try {
+            const { data: existingMember } = await supabase
+                .from('members')
+                .select('id,name,phone,phone_guardian,phone_home,course,registeredDate')
+                .eq('id', memberId)
+                .maybeSingle();
+            if (existingMember && existingMember.name) {
+                await upsertPhonebookArchiveEntry({
+                    id: String(existingMember.id),
+                    name: String(existingMember.name),
+                    phone: existingMember.phone || '',
+                    phone_guardian: existingMember.phone_guardian || '',
+                    phone_home: existingMember.phone_home || '',
+                    course: existingMember.course || '',
+                    registeredDate: existingMember.registeredDate || '',
+                    status: '삭제',
+                });
+            }
+        } catch (archErr) {
+            console.error('Phonebook archive backup failed:', archErr);
         }
 
         const { error } = await supabase.from('members').delete().eq('id', memberId);
