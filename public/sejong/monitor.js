@@ -192,10 +192,10 @@ async function loadFaceModels() {
         const managed = await resolveManagedHumanConfig();
         const wm = document.getElementById('versionWatermark');
         if (wm) {
-            wm.textContent = `차세대 AI Human v${managed.version} (4개월 자동업)`;
+            wm.textContent = `AI Human v${managed.version}`;
         }
 
-        showStatus(`차세대 AI Human v${managed.version} 불러오는 중...`, "#0284c7");
+        showStatus(`AI Human v${managed.version}...`, "#0284c7");
         if (shutter) shutter.style.opacity = '1';
 
         if (typeof Human === 'undefined' || !Human.Human) {
@@ -231,7 +231,7 @@ async function loadFaceModels() {
         await humanEngine.warmup();
         
         modelsLoaded = true;
-        showStatus(`차세대 AI Human v${managed.version} 준비 완료!`, "#059669");
+        showStatus(`AI Human v${managed.version}`, "#059669");
         setTimeout(() => showStatus("", ""), 1500);
     } catch (e) {
         showStatus("AI 엔진 로드 실패. 관리자에게 문의하세요.", "red");
