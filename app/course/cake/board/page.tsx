@@ -1,32 +1,22 @@
-import BoardList from "@/components/BoardList";
-import BakingCourseShell from "@/components/BakingCourseShell";
-import { promises as fs } from 'fs';
-import path from 'path';
+'use client';
 
-interface Post {
-    id: string;
-    category: string;
-    title: string;
-    author: string;
-    date: string;
-    hit: string;
-    content?: string;
-}
+import BoardList, { Post } from '@/components/BoardList';
+import BakingCourseShell from '@/components/BakingCourseShell';
+import { useEffect, useState } from 'react';
 
-async function getCakePosts() {
-    const filePath = path.join(process.cwd(), 'data', 'cake_posts.json');
-    try {
-        const fileContents = await fs.readFile(filePath, 'utf8');
-        const data: Post[] = JSON.parse(fileContents);
-        return data.reverse(); // Newest first
-    } catch (e) {
-        console.error("Failed to load cake posts:", e);
-        return [];
-    }
-}
+export default function CakeBoardPage() {
+    const [posts, setPosts] = useState<Post[]>([]);
 
-export default async function CakeBoardPage() {
-    const posts = await getCakePosts();
+    useEffect(() => {
+        fetch('/api/admin/data/cake?_t=' + Date.now(), { cache: 'no-store' })
+            .then((res) => (res.ok ? res.json() : []))
+            .then((data) => {
+                if (Array.isArray(data)) {
+                    setPosts([...data].reverse());
+                }
+            })
+            .catch((e) => console.error('Failed to load cake posts:', e));
+    }, []);
 
     return (
         <div className="modern-container" style={{ padding: '40px 0' }}>
@@ -38,6 +28,7 @@ export default async function CakeBoardPage() {
                     boardName="케익 게시판"
                     posts={posts}
                     basePath=""
+                    showWriteButton={false}
                 />
             </BakingCourseShell>
         </div>

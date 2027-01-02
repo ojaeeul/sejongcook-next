@@ -4,7 +4,7 @@ import CourseSidebar from "@/components/CourseSidebar";
 import ActionButtons from "@/components/ActionButtons";
 import Editor from "@/components/Editor";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import SuccessModal from "@/components/SuccessModal";
 
 function HobbyContent() {
@@ -22,9 +22,27 @@ function HobbyContent() {
         </div>
     `);
 
-    const handleSave = () => {
-        // alert("저장되었습니다. (데모)");
-        setShowSuccessModal(true);
+    useEffect(() => {
+        fetch('/api/admin/data/course-content?course=hobby&_t=' + Date.now(), { cache: 'no-store' })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((saved) => {
+                if (saved && typeof saved.main === 'string') setContent(saved.main);
+            })
+            .catch((e) => console.error('Failed to load hobby content:', e));
+    }, []);
+
+    const handleSave = async () => {
+        try {
+            const res = await fetch('/api/admin/data/course-content', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ course: 'hobby', tab: 'main', content }),
+            });
+            if (!res.ok) throw new Error('저장에 실패했습니다.');
+            setShowSuccessModal(true);
+        } catch (err) {
+            alert('저장에 실패했습니다: ' + (err instanceof Error ? err.message : '알 수 없는 오류'));
+        }
     };
 
     const handleConfirmSuccess = () => {

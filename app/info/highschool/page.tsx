@@ -4,7 +4,7 @@ import InfoPageShell, { InfoPageContainer } from "@/components/InfoPageShell";
 import ActionButtons from "@/components/ActionButtons";
 import Editor from "@/components/Editor";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import SuccessModal from "@/components/SuccessModal";
 
 const INITIAL_CONTENT = `
@@ -321,12 +321,27 @@ function Content() {
 
     const [content, setContent] = useState(INITIAL_CONTENT);
 
-    const handleSave = () => {
-        // if (confirm("저장하시겠습니까?")) {
-        //     alert("저장되었습니다. (데모)");
-        //     router.push('/info/highschool');
-        // }
-        setShowSuccessModal(true);
+    useEffect(() => {
+        fetch('/api/admin/data/course-content?course=info_highschool&_t=' + Date.now(), { cache: 'no-store' })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((saved) => {
+                if (saved && typeof saved.main === 'string') setContent(saved.main);
+            })
+            .catch((e) => console.error('Failed to load highschool content:', e));
+    }, []);
+
+    const handleSave = async () => {
+        try {
+            const res = await fetch('/api/admin/data/course-content', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ course: 'info_highschool', tab: 'main', content }),
+            });
+            if (!res.ok) throw new Error('저장에 실패했습니다.');
+            setShowSuccessModal(true);
+        } catch (err) {
+            alert('저장에 실패했습니다: ' + (err instanceof Error ? err.message : '알 수 없는 오류'));
+        }
     };
 
     const handleConfirmSuccess = () => {

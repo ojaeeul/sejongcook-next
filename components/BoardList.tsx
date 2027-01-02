@@ -53,8 +53,12 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
     const isCourseBoard =
         boardCode === 'course/baking/board' ||
         boardCode === 'course/cooking/board' ||
+        boardCode === 'course/dessert' ||
+        boardCode === 'course/cake/board' ||
         boardCode === 'baking' ||
-        boardCode === 'cooking';
+        boardCode === 'cooking' ||
+        boardCode === 'dessert' ||
+        boardCode === 'cake';
     const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
     const showDateAndHits = isCourseBoard
         ? isAdmin || !visibility.hideCourseBoardMetaForPublic
@@ -165,6 +169,8 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
         if (boardCode === 'seekers') return 'job-seekers';
         if (boardCode === 'cooking' || boardCode === 'course/cooking/board') return 'cooking-board';
         if (boardCode === 'baking' || boardCode === 'course/baking/board') return 'baking-board';
+        if (boardCode === 'dessert' || boardCode === 'course/dessert') return 'dessert-board';
+        if (boardCode === 'cake' || boardCode === 'course/cake/board') return 'cake-board';
         if (boardCode === 'openings') return 'job-openings';
         return boardCode;
     };
@@ -174,6 +180,8 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
         if (boardCode === 'openings') return 'job-openings';
         if (boardCode === 'course/cooking/board') return 'cooking';
         if (boardCode === 'course/baking/board') return 'baking';
+        if (boardCode === 'course/dessert') return 'dessert';
+        if (boardCode === 'course/cake/board') return 'cake';
         return boardCode;
     };
 

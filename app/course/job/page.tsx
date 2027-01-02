@@ -5,7 +5,7 @@ import ActionButtons from "@/components/ActionButtons";
 import Editor from "@/components/Editor";
 import SuccessModal from "@/components/SuccessModal";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 
 function JobContent() {
     const searchParams = useSearchParams();
@@ -22,11 +22,27 @@ function JobContent() {
         </div>
     `);
 
-    const handleSave = () => {
-        if (confirm("저장하시겠습니까?")) {
-            // alert("저장되었습니다. (데모)");
-            // router.push('/course/job');
+    useEffect(() => {
+        fetch('/api/admin/data/course-content?course=job&_t=' + Date.now(), { cache: 'no-store' })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((saved) => {
+                if (saved && typeof saved.main === 'string') setContent(saved.main);
+            })
+            .catch((e) => console.error('Failed to load job content:', e));
+    }, []);
+
+    const handleSave = async () => {
+        if (!confirm("저장하시겠습니까?")) return;
+        try {
+            const res = await fetch('/api/admin/data/course-content', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ course: 'job', tab: 'main', content }),
+            });
+            if (!res.ok) throw new Error('저장에 실패했습니다.');
             setShowSuccessModal(true);
+        } catch (err) {
+            alert('저장에 실패했습니다: ' + (err instanceof Error ? err.message : '알 수 없는 오류'));
         }
     };
 

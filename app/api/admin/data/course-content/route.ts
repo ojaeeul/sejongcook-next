@@ -5,6 +5,12 @@ import { readSupabaseJson, writeSupabaseJson } from '@/lib/supabaseJsonStore';
 const ALLOWED_KEYS: Record<string, string> = {
     baking: 'course_baking_sections',
     cooking_license: 'course_cooking_license_sections',
+    cake: 'course_cake_content',
+    hobby: 'course_hobby_content',
+    job: 'course_job_content',
+    info_guide: 'info_guide_content',
+    info_highschool: 'info_highschool_content',
+    info_university: 'info_university_content',
 };
 
 export async function GET(req: NextRequest) {
