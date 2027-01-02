@@ -85,9 +85,14 @@ export async function runAutoAbsent(options: AutoAbsentOptions = {}): Promise<Au
     const holidaysData = (Array.isArray(holidaysRes.data?.value) ? holidaysRes.data?.value : []) as ManualHoliday[];
     const members = (Array.isArray(membersRes.data) ? membersRes.data : []) as MemberRow[];
 
-    const activeMembers = members.filter(
-        (m) => m.status !== '수료' && m.status !== '환불' && m.status !== '퇴원' && m.status !== '휴학'
-    );
+    const INACTIVE_STATUSES = new Set([
+        '수료', '환불', '퇴원', '휴학', '삭제', '휴지통',
+        'completed', 'trash', 'delete', 'deleted', 'hold', 'inactive', 'refund', 'withdrawn',
+    ]);
+    const activeMembers = members.filter((m) => {
+        const st = String(m.status || '').trim().toLowerCase();
+        return !INACTIVE_STATUSES.has(st);
+    });
 
     const now = getNowKST();
     const todayStr = formatDateKST(now);
