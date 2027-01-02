@@ -56,6 +56,7 @@ export default function DessertBoardPage() {
                     boardName="디저트 게시판"
                     posts={posts}
                     basePath=""
+                    showWriteButton={false}
                 />
             </BakingCourseShell>
         </div>

@@ -213,7 +213,10 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
 
     // Determine Write Link
     const getWriteLink = () => {
-        if (showWriteButton) return `${basePath ? basePath + '/' : ''}${boardCode}/write`;
+        if (showWriteButton) {
+            const prefix = basePath ? `${basePath.replace(/\/$/, '')}/` : '/';
+            return `${prefix}${boardCode.replace(/^\//, '')}/write`;
+        }
         return `/admin/${getAdminSection()}/new`;
     };
 
