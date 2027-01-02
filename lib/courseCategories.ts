@@ -7,15 +7,15 @@ export const COURSE_BOARD_CATEGORIES = [
 ] as const;
 
 export const COOKING_ENGLISH_CATEGORIES = [
-    { value: 'overview', label: 'overview (조리안내)' },
-    { value: 'korean', label: 'korean (한식)' },
-    { value: 'western', label: 'western (양식)' },
-    { value: 'chinese', label: 'chinese (중식)' },
-    { value: 'japanese', label: 'japanese (일식)' },
-    { value: 'puffer', label: 'puffer (복어)' },
-    { value: 'industrial', label: 'industrial (산업기사)' },
-    { value: 'brunch', label: 'brunch (브런치)' },
-    { value: 'life', label: 'life (생활·취미요리)' },
+    { value: 'overview', label: 'overview' },
+    { value: 'korean', label: 'korean' },
+    { value: 'western', label: 'western' },
+    { value: 'chinese', label: 'chinese' },
+    { value: 'japanese', label: 'japanese' },
+    { value: 'puffer', label: 'puffer' },
+    { value: 'industrial', label: 'industrial' },
+    { value: 'brunch', label: 'brunch' },
+    { value: 'life', label: 'life' },
 ] as const;
 
 const COOKING_LABEL_MAP: Record<string, string> = Object.fromEntries(
