@@ -518,10 +518,25 @@
 
             selectedConsent = json.consent;
             consentMap.set(String(selectedMember.id), json.consent);
-            applySavedConsent(json.consent);
+            lastSavedRecord = json.consent;
+            lastSavedMember = selectedMember;
             updateKPIs();
             renderMemberList();
-            alert(`${memberName} 수강생 동의서가 저장 및 보관되었습니다.`);
+
+            if (isSignMode) {
+                // Hide personal form right away so next student cannot view prior student's data
+                document.querySelector('.consent-doc-panel').style.display = 'none';
+                document.getElementById('padLookupCard')?.classList.remove('visible');
+                const doneTitle = document.getElementById('padDoneTitle');
+                if (doneTitle) doneTitle.textContent = `${memberName}님 동의서 서명이 완료되었습니다!`;
+                document.getElementById('padDoneCard')?.classList.add('visible');
+                const backBtn = document.getElementById('btnPadBackToSearch');
+                if (backBtn) backBtn.style.display = 'none';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                applySavedConsent(json.consent);
+                alert(`${memberName} 수강생 동의서가 저장 및 보관되었습니다.`);
+            }
         } catch (e) {
             alert(`동의서 저장 오류: ${e.message || e}`);
         } finally {
@@ -559,6 +574,167 @@
     };
 
     let isArchiveUnlocked = false;
+    let isSignMode = true; // Default: private single-student tablet mode
+    let lastSavedRecord = null;
+    let lastSavedMember = null;
+
+    function maskPhone(phone) {
+        const str = String(phone || '').trim();
+        const digits = str.replace(/[^0-9]/g, '');
+        if (digits.length === 11) {
+            return `${digits.slice(0, 3)}-****-${digits.slice(7)}`;
+        }
+        if (digits.length === 10) {
+            return `${digits.slice(0, 3)}-***-${digits.slice(6)}`;
+        }
+        if (digits.length >= 4) {
+            return `***-${digits.slice(-4)}`;
+        }
+        return '연락처 미입력';
+    }
+
+    function applyViewMode(mode) {
+        isSignMode = mode === 'sign';
+        const docPanel = document.querySelector('.consent-doc-panel');
+        const lookupCard = document.getElementById('padLookupCard');
+        const doneCard = document.getElementById('padDoneCard');
+        const backBtn = document.getElementById('btnPadBackToSearch');
+
+        if (isSignMode) {
+            document.body.classList.add('sign-mode');
+            if (selectedMember) {
+                if (lookupCard) lookupCard.classList.remove('visible');
+                if (doneCard) doneCard.classList.remove('visible');
+                if (docPanel) docPanel.style.display = 'block';
+                if (backBtn) backBtn.style.display = 'inline-flex';
+            } else {
+                if (lookupCard) lookupCard.classList.add('visible');
+                if (doneCard) doneCard.classList.remove('visible');
+                if (docPanel) docPanel.style.display = 'none';
+                if (backBtn) backBtn.style.display = 'none';
+            }
+        } else {
+            document.body.classList.remove('sign-mode');
+            if (lookupCard) lookupCard.classList.remove('visible');
+            if (doneCard) doneCard.classList.remove('visible');
+            if (docPanel) docPanel.style.display = 'block';
+            if (backBtn) backBtn.style.display = 'none';
+        }
+    }
+
+    window.switchToSignMode = () => {
+        selectedMember = null;
+        selectedConsent = null;
+        applyViewMode('sign');
+        const searchEl = document.getElementById('padSearchInput');
+        const resEl = document.getElementById('padResultList');
+        const statusEl = document.getElementById('padSearchStatus');
+        if (searchEl) searchEl.value = '';
+        if (resEl) resEl.innerHTML = '';
+        if (statusEl) statusEl.textContent = '';
+    };
+
+    window.resetPadToSearch = () => {
+        selectedMember = null;
+        selectedConsent = null;
+        lastSavedRecord = null;
+        lastSavedMember = null;
+        document.getElementById('emptySelectionView').style.display = 'block';
+        document.getElementById('consentFormWrap').style.display = 'none';
+        const searchEl = document.getElementById('padSearchInput');
+        const resEl = document.getElementById('padResultList');
+        const statusEl = document.getElementById('padSearchStatus');
+        if (searchEl) searchEl.value = '';
+        if (resEl) resEl.innerHTML = '';
+        if (statusEl) statusEl.textContent = '';
+        applyViewMode('sign');
+        setTimeout(() => searchEl?.focus(), 60);
+    };
+
+    window.reopenJustSavedForPrint = () => {
+        if (!lastSavedMember || !lastSavedRecord) return;
+        selectedMember = lastSavedMember;
+        selectedConsent = lastSavedRecord;
+        document.getElementById('padDoneCard')?.classList.remove('visible');
+        document.querySelector('.consent-doc-panel').style.display = 'block';
+        document.getElementById('emptySelectionView').style.display = 'none';
+        document.getElementById('consentFormWrap').style.display = 'block';
+        document.getElementById('autoLoadedBanner').style.display = 'none';
+        const backBtn = document.getElementById('btnPadBackToSearch');
+        if (backBtn) backBtn.style.display = 'inline-flex';
+        applySavedConsent(lastSavedRecord);
+        setTimeout(() => window.print(), 200);
+    };
+
+    window.runPadSearch = async () => {
+        const rawQ = (document.getElementById('padSearchInput')?.value || '').trim();
+        const statusEl = document.getElementById('padSearchStatus');
+        const listEl = document.getElementById('padResultList');
+        if (!listEl || !statusEl) return;
+
+        if (!rawQ) {
+            statusEl.textContent = '성명 또는 휴대폰 뒷번호 4자리를 입력해 주세요.';
+            listEl.innerHTML = '';
+            return;
+        }
+        const digitsQ = rawQ.replace(/[^0-9]/g, '');
+        const isLast4 = digitsQ.length === 4 && /^[0-9]+$/.test(rawQ);
+        const lowerQ = rawQ.toLowerCase();
+
+        const matches = allMembers.filter(m => {
+            const name = String(m.name || '').toLowerCase();
+            const phoneDigits = String(m.phone || '').replace(/[^0-9]/g, '');
+            const gDigits = String(m.phone_guardian || '').replace(/[^0-9]/g, '');
+            if (isLast4) {
+                return phoneDigits.endsWith(digitsQ) || gDigits.endsWith(digitsQ);
+            }
+            if (name === lowerQ) return true;
+            if (lowerQ.length >= 2 && name.includes(lowerQ)) return true;
+            if (digitsQ.length >= 4 && (phoneDigits.includes(digitsQ) || gDigits.includes(digitsQ))) return true;
+            return false;
+        });
+
+        if (matches.length === 0) {
+            statusEl.textContent = '일치하는 수강생을 찾지 못했습니다. 다시 확인하거나 신규 등록을 진행해 주세요.';
+            listEl.innerHTML = '';
+            return;
+        }
+
+        if (matches.length === 1) {
+            statusEl.textContent = '';
+            listEl.innerHTML = '';
+            await selectMember(matches[0], false);
+            applyViewMode('sign');
+            return;
+        }
+
+        statusEl.textContent = `${matches.length}명이 검색되었습니다. 본인의 카드를 터치해 주세요.`;
+        listEl.innerHTML = matches.slice(0, 8).map(m => {
+            const masked = maskPhone(m.phone || m.phone_guardian);
+            return `
+                <div class="pad-result-card" data-pad-id="${escapeHtml(String(m.id))}">
+                    <div>
+                        <div class="pad-result-name">${escapeHtml(m.name || '')}</div>
+                        <div class="pad-result-sub">${escapeHtml(masked)} · ${escapeHtml(m.course || '과정 없음')}</div>
+                    </div>
+                    <span class="badge badge-face" style="font-size:0.78rem;padding:6px 10px;">선택 →</span>
+                </div>
+            `;
+        }).join('');
+
+        listEl.querySelectorAll('.pad-result-card').forEach(card => {
+            card.addEventListener('click', async () => {
+                const id = card.getAttribute('data-pad-id');
+                const found = matches.find(x => String(x.id) === id);
+                if (found) {
+                    statusEl.textContent = '';
+                    listEl.innerHTML = '';
+                    await selectMember(found, false);
+                    applyViewMode('sign');
+                }
+            });
+        });
+    };
 
     function updateLockButton() {
         const btn = document.getElementById('btnConsentLockToggle');
@@ -573,8 +749,8 @@
     }
 
     window.openConsentUnlockModal = async () => {
-        if (isArchiveUnlocked) {
-            if (!confirm('동의서 보관함을 다시 잠그시겠습니까?')) return;
+        if (isArchiveUnlocked && !isSignMode) {
+            if (!confirm('동의서 보관함을 다시 잠그고 태블릿 서명 모드로 돌아갈까요?')) return;
             await fetch('/api/sejong/calendar-lock', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -585,11 +761,12 @@
             updateLockButton();
             updateKPIs();
             renderMemberList();
-            if (selectedMember) {
-                selectedConsent = null;
-                applyUnsignedStatus();
-                setSignatureViewMode(false, '', '');
-            }
+            window.switchToSignMode();
+            return;
+        }
+        if (isArchiveUnlocked && isSignMode) {
+            applyViewMode('admin');
+            await loadAllData(true);
             return;
         }
         const modal = document.getElementById('consentUnlockModal');
@@ -629,7 +806,8 @@
             window.closeConsentUnlockModal();
             isArchiveUnlocked = true;
             updateLockButton();
-            await loadAllData();
+            applyViewMode('admin');
+            await loadAllData(true);
         } catch {
             if (err) {
                 err.textContent = '통신 오류가 발생했습니다.';
@@ -638,7 +816,7 @@
         }
     };
 
-    async function loadAllData() {
+    async function loadAllData(stayInAdmin = false) {
         try {
             const [mRes, cRes] = await Promise.all([
                 fetch(`/api/sejong/members?t=${Date.now()}`, { cache: 'no-store' }),
@@ -669,10 +847,22 @@
             const params = new URLSearchParams(window.location.search);
             const targetId = params.get('memberId');
             const isAuto = params.get('auto') === '1';
+            const modeParam = params.get('mode');
+
+            if (modeParam === 'admin' && isArchiveUnlocked) {
+                applyViewMode('admin');
+            } else if (stayInAdmin && isArchiveUnlocked) {
+                applyViewMode('admin');
+            } else {
+                // Default to privacy tablet sign mode (never expose other students' info)
+                applyViewMode('sign');
+            }
+
             if (targetId) {
                 const found = allMembers.find(m => String(m.id) === String(targetId));
                 if (found) {
                     await selectMember(found, isAuto);
+                    applyViewMode(stayInAdmin && isArchiveUnlocked ? 'admin' : 'sign');
                 }
             }
         } catch (e) {
@@ -682,7 +872,7 @@
         }
     }
 
-    window.reloadConsentData = loadAllData;
+    window.reloadConsentData = () => loadAllData(!isSignMode);
 
     document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('memberSearchInput')?.addEventListener('input', renderMemberList);
@@ -715,7 +905,10 @@
         document.getElementById('consentLockPassword')?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') window.submitConsentUnlock();
         });
+        document.getElementById('padSearchInput')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') window.runPadSearch();
+        });
 
-        loadAllData();
+        loadAllData(false);
     });
 })();
