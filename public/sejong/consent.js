@@ -238,7 +238,7 @@
                     </div>
                     <div class="member-item-meta">${isDisposed ? '보유기간 경과로 개인정보·서명 영구 파기됨' : `${escapeHtml(m.phone || m.phone_guardian || '연락처 없음')} · ${escapeHtml(m.course || '과정 없음')}`}</div>
                     <div class="member-item-badges">
-                        <span style="font-size:0.7rem;color:#94a3b8;">${isDisposed ? `파기 ${escapeHtml(String(c?.disposedAt || '').slice(0, 10) || '-')}` : `등록 ${escapeHtml(m.registeredDate || '-')}`}</span>
+                        <span style="font-size:0.7rem;color:#94a3b8;white-space:nowrap;">${isDisposed ? `파기 ${escapeHtml(String(c?.disposedAt || '').slice(0, 10) || '-')}` : `등록 ${escapeHtml(m.registeredDate || '-')}`}</span>
                         ${extraBadges.join('')}
                     </div>
                 </div>
