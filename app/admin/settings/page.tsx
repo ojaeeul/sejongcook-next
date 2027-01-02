@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Settings, Save, EyeOff, Eye, ShieldCheck, Lock } from 'lucide-react';
+import { Settings, Save, EyeOff, Eye, ShieldCheck, Lock, Download } from 'lucide-react';
 import {
     BoardVisibilitySettings,
     DEFAULT_BOARD_VISIBILITY,
@@ -52,6 +52,46 @@ export default function SettingsPage() {
     const [showAuthPassword, setShowAuthPassword] = useState(false);
     const [authPasswordError, setAuthPasswordError] = useState('');
     const [verifyingAuthPassword, setVerifyingAuthPassword] = useState(false);
+
+    const [downloadingBackup, setDownloadingBackup] = useState(false);
+    const [backupStatus, setBackupStatus] = useState('');
+
+    const handleDownloadBackup = async () => {
+        setDownloadingBackup(true);
+        setBackupStatus('');
+        try {
+            const res = await fetch('/api/sejong/backup?_t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.error || '백업 다운로드에 실패했습니다.');
+            }
+            const blob = await res.blob();
+            const disposition = res.headers.get('Content-Disposition') || '';
+            const match = disposition.match(/filename="([^"]+)"/);
+            const filename = match ? match[1] : `sejong-backup-${new Date().toISOString().slice(0, 10)}.json`;
+
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+
+            let summary = `백업 완료 (${filename})`;
+            const rawCounts = res.headers.get('X-Backup-Counts');
+            if (rawCounts) {
+                const c = JSON.parse(decodeURIComponent(rawCounts));
+                summary = `백업 완료: 수강생 ${c.members ?? 0}명 · 출석 ${c.attendance ?? 0}건 · 납부 ${c.payments ?? 0}건 · 설정/동의서 ${c.settings ?? 0}건 (${filename})`;
+            }
+            setBackupStatus(summary);
+        } catch (e: unknown) {
+            alert(e instanceof Error ? e.message : '백업 다운로드 중 오류가 발생했습니다.');
+        } finally {
+            setDownloadingBackup(false);
+        }
+    };
 
     useEffect(() => {
         fetchBoardVisibilitySettings().then(setBoardVisibility);
@@ -202,6 +242,35 @@ export default function SettingsPage() {
                 <div>
                     <h1 className="text-2xl font-bold text-gray-800">환경 설정</h1>
                     <p className="text-gray-500">Supabase 연결 설정을 관리합니다.</p>
+                </div>
+            </div>
+
+            <div className="bg-white rounded-xl shadow-sm border border-emerald-200 p-6 mb-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 className="text-lg font-semibold text-gray-800 border-l-4 border-emerald-500 pl-3 flex items-center gap-2">
+                            <Download size={18} className="text-emerald-600" />
+                            원클릭 전체 데이터 백업 (로컬 저장)
+                        </h2>
+                        <p className="text-sm text-gray-500 mt-1.5">
+                            수강생 · 출석 · 수강료 납부 · 매출/지출 · 개인정보 동의서 · 전화번호부 · 게시판 · 설정 전체를
+                            <strong> JSON 파일 1개</strong>로 내 컴퓨터(다운로드 폴더)에 즉시 저장합니다.
+                        </p>
+                        {backupStatus && (
+                            <p className="text-xs font-bold text-emerald-700 mt-2 bg-emerald-50 inline-block px-3 py-1 rounded-md border border-emerald-200">
+                                {backupStatus}
+                            </p>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        disabled={downloadingBackup}
+                        onClick={handleDownloadBackup}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-colors disabled:opacity-60 flex-shrink-0 cursor-pointer"
+                    >
+                        <Download size={17} />
+                        {downloadingBackup ? '백업 만드는 중...' : '전체 데이터 백업 내려받기'}
+                    </button>
                 </div>
             </div>
 
