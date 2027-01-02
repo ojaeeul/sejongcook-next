@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Settings, Save, EyeOff, ShieldCheck } from 'lucide-react';
+import { Settings, Save, EyeOff, Eye, ShieldCheck, Lock } from 'lucide-react';
 import {
     BoardVisibilitySettings,
     DEFAULT_BOARD_VISIBILITY,
@@ -47,6 +47,11 @@ export default function SettingsPage() {
     const [hideAuthLinks, setHideAuthLinks] = useState(false);
     const [savingAuthLinks, setSavingAuthLinks] = useState(false);
     const [rawSiteSettingsObj, setRawSiteSettingsObj] = useState<Record<string, unknown>>({ id: '1', autoApprove: false, showAuthLinks: true });
+    const [authUnlockModalOpen, setAuthUnlockModalOpen] = useState(false);
+    const [authPassword, setAuthPassword] = useState('');
+    const [showAuthPassword, setShowAuthPassword] = useState(false);
+    const [authPasswordError, setAuthPasswordError] = useState('');
+    const [verifyingAuthPassword, setVerifyingAuthPassword] = useState(false);
 
     useEffect(() => {
         fetchBoardVisibilitySettings().then(setBoardVisibility);
@@ -65,7 +70,7 @@ export default function SettingsPage() {
             .catch(() => {});
     }, []);
 
-    const handleUpdateHideAuthLinks = async (shouldHide: boolean) => {
+    const persistHideAuthLinks = async (shouldHide: boolean) => {
         setHideAuthLinks(shouldHide);
         setSavingAuthLinks(true);
         try {
@@ -86,6 +91,48 @@ export default function SettingsPage() {
             alert('로그인/회원가입 표시 설정 저장에 실패했습니다.');
         } finally {
             setSavingAuthLinks(false);
+        }
+    };
+
+    const handleUpdateHideAuthLinks = async (shouldHide: boolean) => {
+        // Require Korean password verification (`오재을`, checked server-side) to unhide (`숨김 중` -> `표시 중`)
+        if (!shouldHide && hideAuthLinks) {
+            setAuthPassword('');
+            setShowAuthPassword(false);
+            setAuthPasswordError('');
+            setAuthUnlockModalOpen(true);
+            return;
+        }
+        await persistHideAuthLinks(shouldHide);
+    };
+
+    const handleSubmitAuthUnlock = async () => {
+        const trimmed = authPassword.normalize('NFC').replace(/\s+/g, '');
+        if (!trimmed) {
+            setAuthPasswordError('비밀번호를 입력해 주세요.');
+            return;
+        }
+        setVerifyingAuthPassword(true);
+        setAuthPasswordError('');
+        try {
+            const res = await fetch('/api/sejong/calendar-lock', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: trimmed }),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok || !json.unlocked) {
+                setAuthPasswordError(json.error || '비밀번호가 일치하지 않습니다.');
+                return;
+            }
+            setAuthUnlockModalOpen(false);
+            setAuthPassword('');
+            setShowAuthPassword(false);
+            await persistHideAuthLinks(false);
+        } catch {
+            setAuthPasswordError('비밀번호 확인 중 오류가 발생했습니다.');
+        } finally {
+            setVerifyingAuthPassword(false);
         }
     };
 
@@ -173,9 +220,12 @@ export default function SettingsPage() {
                 <div className="mt-5 space-y-3 pt-4 border-t border-gray-100">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg border border-amber-200 bg-amber-50/70">
                         <div>
-                            <div className="text-sm font-bold text-gray-800">홈페이지 상단 &apos;로그인 · 회원가입&apos; 표시</div>
+                            <div className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
+                                <Lock size={14} className="text-amber-600" />
+                                홈페이지 상단 &apos;로그인 · 회원가입&apos; 표시
+                            </div>
                             <div className="text-xs text-gray-500 mt-0.5">
-                                체크하면 메인 오른쪽 상단의 &apos;로그인 · 회원가입&apos; 글자가 숨겨집니다. (숨겨도 /admin/login 또는 /login 주소로 로그인 가능)
+                                체크하면 메인 오른쪽 상단의 &apos;로그인 · 회원가입&apos; 글자가 숨겨집니다. 숨김 해제 시 비밀번호가 필요합니다. (숨겨도 /admin/login 또는 /login 주소로 로그인 가능)
                             </div>
                         </div>
                         <label className="inline-flex items-center gap-2.5 px-4 py-2 rounded-lg border border-gray-200 bg-white cursor-pointer select-none flex-shrink-0">
@@ -642,6 +692,85 @@ export default function SettingsPage() {
                     </div>
                 </form>
             </div>
+
+            {authUnlockModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4">
+                    <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-2xl border border-gray-200">
+                        <div className="flex items-center gap-2 text-gray-900 font-bold text-lg mb-1">
+                            <Lock size={20} className="text-amber-600" />
+                            숨김 해제 비밀번호 확인
+                        </div>
+                        <p className="text-xs text-gray-500 mb-4">
+                            &apos;로그인 · 회원가입&apos; 표시 숨김을 해제하려면 비밀번호를 입력해 주세요.
+                        </p>
+
+                        <div className="relative flex items-center">
+                            <input
+                                type="text"
+                                autoFocus
+                                autoComplete="off"
+                                value={authPassword}
+                                onChange={(e) => {
+                                    setAuthPassword(e.target.value);
+                                    if (authPasswordError) setAuthPasswordError('');
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                                        e.preventDefault();
+                                        handleSubmitAuthUnlock();
+                                    } else if (e.key === 'Escape') {
+                                        setAuthUnlockModalOpen(false);
+                                    }
+                                }}
+                                placeholder="비밀번호 입력"
+                                style={
+                                    {
+                                        WebkitTextSecurity: showAuthPassword ? 'none' : 'disc',
+                                    } as React.CSSProperties
+                                }
+                                className="w-full rounded-lg border border-gray-300 px-3.5 py-2.5 pr-20 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowAuthPassword((prev) => !prev)}
+                                className="absolute right-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                                title={showAuthPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
+                            >
+                                {showAuthPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                                {showAuthPassword ? '숨기기' : '보기'}
+                            </button>
+                        </div>
+
+                        {authPasswordError && (
+                            <p className="mt-2 text-xs font-semibold text-red-600">{authPasswordError}</p>
+                        )}
+
+                        <div className="mt-5 flex justify-end gap-2">
+                            <button
+                                type="button"
+                                disabled={verifyingAuthPassword}
+                                onClick={() => {
+                                    setAuthUnlockModalOpen(false);
+                                    setAuthPassword('');
+                                    setShowAuthPassword(false);
+                                    setAuthPasswordError('');
+                                }}
+                                className="rounded-lg border border-gray-200 bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200"
+                            >
+                                취소
+                            </button>
+                            <button
+                                type="button"
+                                disabled={verifyingAuthPassword}
+                                onClick={handleSubmitAuthUnlock}
+                                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                            >
+                                {verifyingAuthPassword ? '확인 중...' : '해제 확인'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
