@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap"
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <script src="phonebook.js?v=20270102-4" defer></script>
+    <script src="phonebook.js?v=20270102-5" defer></script>
     <style>
                 .notebook-wrapper {
             display: block;
@@ -372,21 +372,29 @@
             display: none;
         }
 
+        .course-badge-list {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 3px;
+            margin-left: 0;
+            align-content: center;
+        }
         .course-badge {
-            font-size: 0.72rem;
+            font-size: 0.66rem;
             color: #1e293b;
             background: rgba(248, 250, 252, 0.98);
-            padding: 3px 6px;
-            border-radius: 6px;
+            padding: 2px 4px;
+            border-radius: 5px;
             border: 1px solid #cbd5e1;
-            display: inline-flex;
+            display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 5px;
+            gap: 3px;
             white-space: nowrap;
             text-align: left;
-            line-height: 1.25;
+            line-height: 1.2;
             width: 100%;
+            min-width: 0;
             box-sizing: border-box;
         }
         .course-badge.status-completed {
@@ -408,16 +416,22 @@
             font-weight: 700;
         }
         .course-status-select {
-            font-size: 0.62rem;
-            font-weight: 700;
-            border: 1px solid #cbd5e1;
-            border-radius: 4px;
-            background: #ffffff;
-            color: #334155;
-            padding: 1px 2px;
+            width: auto !important;
+            min-width: 0 !important;
+            max-width: 54px !important;
+            flex: 0 0 auto !important;
+            font-size: 0.6rem !important;
+            font-weight: 700 !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 4px !important;
+            background: #ffffff !important;
+            color: #334155 !important;
+            padding: 1px 2px !important;
+            margin: 0 !important;
             cursor: pointer;
             outline: none;
-            height: 18px;
+            height: 18px !important;
+            line-height: 1 !important;
         }
         .pb-status-pill {
             font-size: 0.56rem;

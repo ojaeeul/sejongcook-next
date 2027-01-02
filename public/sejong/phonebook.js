@@ -359,10 +359,7 @@ function renderPage() {
                 const safeText = rawC.replace(/[<>&]/g, '');
                 return `
                     <div class="course-badge ${statusClass}" onclick="event.stopPropagation();">
-                        <span style="display:inline-flex; align-items:center; gap:3px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
-                            <i class="material-icons" style="font-size:12px; color:#64748b; flex-shrink:0;">menu_book</i>
-                            <span>${safeText}</span>
-                        </span>
+                        <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeText}">${safeText}</span>
                         <select class="course-status-select" title="과정 상태 변경" onclick="event.stopPropagation();" onchange="updatePhonebookCourseStatus('${m.id}', ${cIdx}, this.value)">
                             <option value="수강중" ${cStatus === '수강중' ? 'selected' : ''}>수강중</option>
                             <option value="변경" ${cStatus === '변경' ? 'selected' : ''}>변경</option>
@@ -416,8 +413,8 @@ function renderPage() {
                         </div>
                     </div>
 
-                    <!-- Right Column: ALL Courses stacked cleanly (zero clipping, zero overlap!) -->
-                    <div class="course-badge-list" style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 3px 6px; gap: 3px; margin-left: 0; cursor: pointer; border-right: 1px solid #e2e8f0; box-sizing: border-box;" onclick="showCourseOverlay(this, '${m.name}', '${coursesStr.replace(/'/g, '')}')" title="클릭하여 크게 보기">
+                    <!-- Right Column: 2-column grid showing ALL Courses cleanly -->
+                    <div class="course-badge-list" style="flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; padding: 3px 5px; gap: 3px; margin-left: 0; cursor: pointer; border-right: 1px solid #e2e8f0; box-sizing: border-box;" onclick="showCourseOverlay(this, '${m.name}', '${coursesStr.replace(/'/g, '')}')" title="클릭하여 크게 보기">
                         ${courseBadges}
                     </div>
 
