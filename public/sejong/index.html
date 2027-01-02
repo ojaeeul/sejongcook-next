@@ -531,58 +531,45 @@
         </div>
     </div>
     <script>
-        function toggleEditRrnBirth(forceState) {
+        function toggleEditRrnBirth() {
             const rrnContainer = document.getElementById('edit_rrn_container');
             const birthContainer = document.getElementById('edit_birth_container');
             const label = document.getElementById('edit_rrn_birth_label');
-            const rrnInput = document.getElementById('resident_num');
-            const rrnDisplay = document.getElementById('resident_num_display');
-            const birthDate = document.getElementById('birth_date');
-            
-            const isCurrentlyRrn = rrnContainer.style.display !== 'none';
-            let toBirth = isCurrentlyRrn;
-            if (forceState === 'birth') toBirth = true;
-            if (forceState === 'rrn') toBirth = false;
 
-            if (toBirth) {
-                rrnContainer.style.display = 'none';
-                birthContainer.style.display = 'flex';
-                label.innerHTML = '생년월일';
-                
-                const currentYear = new Date().getFullYear();
-                const yySelect = document.getElementById('birth_yy');
-                const mmSelect = document.getElementById('birth_mm');
-                const ddSelect = document.getElementById('birth_dd');
-                
-                if (yySelect.options.length <= 1) {
-                    for (let y = currentYear; y >= 1930; y--) {
-                        yySelect.options.add(new Option(y, y));
-                    }
-                    for (let m = 1; m <= 12; m++) {
-                        const val = m.toString().padStart(2, '0');
-                        mmSelect.options.add(new Option(val, val));
-                    }
-                    for (let d = 1; d <= 31; d++) {
-                        const val = d.toString().padStart(2, '0');
-                        ddSelect.options.add(new Option(val, val));
-                    }
+            if (rrnContainer) rrnContainer.style.display = 'none';
+            if (birthContainer) birthContainer.style.display = 'flex';
+            if (label) label.innerHTML = '생년월일';
+
+            const currentYear = new Date().getFullYear();
+            const yySelect = document.getElementById('birth_yy');
+            const mmSelect = document.getElementById('birth_mm');
+            const ddSelect = document.getElementById('birth_dd');
+
+            if (yySelect && mmSelect && ddSelect && yySelect.options.length <= 1) {
+                for (let y = currentYear; y >= 1930; y--) {
+                    yySelect.options.add(new Option(y, y));
                 }
-            } else {
-                rrnContainer.style.display = 'flex';
-                birthContainer.style.display = 'none';
-                label.innerHTML = '주민등록번호';
+                for (let m = 1; m <= 12; m++) {
+                    const val = m.toString().padStart(2, '0');
+                    mmSelect.options.add(new Option(val, val));
+                }
+                for (let d = 1; d <= 31; d++) {
+                    const val = d.toString().padStart(2, '0');
+                    ddSelect.options.add(new Option(val, val));
+                }
             }
         }
 
         function updateEditBirthDate() {
-            const yy = document.getElementById('birth_yy').value;
-            const mm = document.getElementById('birth_mm').value;
-            const dd = document.getElementById('birth_dd').value;
-            if (yy && mm && dd) {
-                document.getElementById('birth_date').value = `${yy}-${mm}-${dd}`;
-            } else {
-                document.getElementById('birth_date').value = '';
-            }
+            const yyEl = document.getElementById('birth_yy');
+            const mmEl = document.getElementById('birth_mm');
+            const ddEl = document.getElementById('birth_dd');
+            const birthEl = document.getElementById('birth_date');
+            if (!yyEl || !mmEl || !ddEl || !birthEl) return;
+            const yy = yyEl.value;
+            const mm = mmEl.value;
+            const dd = ddEl.value;
+            birthEl.value = (yy && mm && dd) ? `${yy}-${mm}-${dd}` : '';
         }
 
         function toggleEditMemberType() {
