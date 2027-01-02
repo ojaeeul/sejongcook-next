@@ -1281,11 +1281,13 @@
                 보관된 동의서·서명 이미지를 열람·삭제하려면 관리자 비밀번호를 입력해 주세요. (힌트: 원장님 성함)<br>
                 <span style="color:#64748b; font-size:0.78rem;">※ 신규 등록 수강생의 서명 작성·저장은 잠금 상태에서도 바로 가능합니다.</span>
             </p>
-            <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
-                <input type="text" id="consentLockPassword" placeholder="비밀번호 입력 (한글 가능)" autocomplete="off" autocapitalize="none" spellcheck="false" style="flex:1; box-sizing:border-box; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.95rem; -webkit-text-security:disc;">
-                <button type="button" id="btnToggleLockPw" onclick="window.toggleConsentLockPw()" style="padding:10px 12px; border:1px solid #cbd5e1; background:#f8fafc; color:#334155; border-radius:8px; font-size:0.82rem; font-weight:700; cursor:pointer; white-space:nowrap;">보기</button>
+            <div style="position:relative; display:flex; align-items:center; margin-bottom:8px;">
+                <input type="text" id="consentLockPassword" placeholder="비밀번호 입력 (한글 가능)" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:100%; box-sizing:border-box; padding:10px 44px 10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.95rem; -webkit-text-security:disc;">
+                <button type="button" id="btnToggleLockPw" onclick="window.toggleConsentLockPw()" title="비밀번호 보기/숨김" aria-label="비밀번호 보기/숨김" style="position:absolute; right:6px; top:50%; transform:translateY(-50%); border:none; background:transparent; color:#475569; padding:4px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; border-radius:6px;">
+                    <span class="material-icons" id="iconToggleLockPw" style="font-size:21px;">visibility</span>
+                </button>
             </div>
-            <div style="font-size:0.74rem; color:#64748b; margin-bottom:8px;">※ 한글이 안 보일 때는 오른쪽 <strong>보기</strong> 버튼을 눌러 확인하세요.</div>
+            <div style="font-size:0.74rem; color:#64748b; margin-bottom:8px;">※ 오른쪽 눈 표시(👁)를 누르면 입력한 비밀번호를 확인할 수 있습니다.</div>
             <div id="consentLockError" style="display:none; color:#dc2626; font-size:0.8rem; font-weight:700; margin-bottom:8px;"></div>
             <div style="display:flex; gap:8px;">
                 <button type="button" onclick="window.closeConsentUnlockModal()" class="btn-consent" style="flex:1; background:#e2e8f0; color:#1e293b; padding:10px;">닫기</button>
@@ -1294,7 +1296,7 @@
         </div>
     </div>
 
-    <script src="consent.js?v=20270102-6"></script>
+    <script src="consent.js?v=20270102-7"></script>
 </body>
 
 </html>

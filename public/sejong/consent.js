@@ -800,7 +800,12 @@
         const input = document.getElementById('consentLockPassword');
         const err = document.getElementById('consentLockError');
         if (err) err.style.display = 'none';
-        if (input) input.value = '';
+        if (input) {
+            input.value = '';
+            input.style.webkitTextSecurity = 'disc';
+        }
+        const iconEl = document.getElementById('iconToggleLockPw');
+        if (iconEl) iconEl.textContent = 'visibility';
         if (modal) {
             modal.style.display = 'flex';
             setTimeout(() => input?.focus(), 50);
@@ -814,11 +819,11 @@
 
     window.toggleConsentLockPw = () => {
         const input = document.getElementById('consentLockPassword');
-        const btn = document.getElementById('btnToggleLockPw');
-        if (!input || !btn) return;
+        const icon = document.getElementById('iconToggleLockPw');
+        if (!input || !icon) return;
         const hidden = input.style.webkitTextSecurity !== 'none';
         input.style.webkitTextSecurity = hidden ? 'none' : 'disc';
-        btn.textContent = hidden ? '숨김' : '보기';
+        icon.textContent = hidden ? 'visibility_off' : 'visibility';
         input.focus();
     };
 
