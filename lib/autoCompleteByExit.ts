@@ -49,12 +49,19 @@ function cleanCourseBase(raw: string): string {
     return getCanonicalCourseBase(base) || base;
 }
 
+function extractLatestCompletedDate(notes: string): string | null {
+    const matches = Array.from(notes.matchAll(/\[수료일:\s*(\d{4}-\d{2}-\d{2})\]/g));
+    if (matches.length === 0) return null;
+    const dates = matches.map((m) => m[1]).sort();
+    return dates[dates.length - 1] || null;
+}
+
 export interface AutoCompleteSingleResult {
     completed: boolean;
     memberId: string;
     memberName?: string;
     completedDate?: string;
-    reason?: 'future_date' | 'not_found' | 'already_inactive' | 'partial_course' | 'updated';
+    reason?: 'future_date' | 'not_found' | 'already_inactive' | 'already_processed_exit' | 'partial_course' | 'updated';
 }
 
 export interface AutoCompleteBatchResult {
@@ -96,6 +103,15 @@ export async function completeMemberIfExitDue(
         return { completed: false, memberId, memberName: member.name || undefined, reason: 'already_inactive' };
     }
 
+    // Re-enrollment (`재수강` / `retaking`) protection:
+    // If an older `[수료일: YYYY-MM-DD]` is already recorded in notes, ignore any `]` marker
+    // on or before that previous completion date so the Cron never re-archives a retaking student.
+    const existingNotes = String(member.notes || '');
+    const latestCompletedDate = extractLatestCompletedDate(existingNotes);
+    if (latestCompletedDate && normalizedDate <= latestCompletedDate) {
+        return { completed: false, memberId, memberName: member.name || undefined, reason: 'already_processed_exit' };
+    }
+
     const activeCourses = String(member.course || '')
         .split(',')
         .map((c) => c.trim())
@@ -113,10 +129,15 @@ export async function completeMemberIfExitDue(
 
         if (exitErr) throw exitErr;
 
-        const hasGlobalExit = (memberExitRows || []).some((r) => !r.course || r.course === 'ALL');
+        const relevantExitRows = (memberExitRows || []).filter((r) => {
+            const d = String(r.date || '').split('T')[0];
+            return !latestCompletedDate || d > latestCompletedDate;
+        });
+
+        const hasGlobalExit = relevantExitRows.some((r) => !r.course || r.course === 'ALL');
         if (!hasGlobalExit) {
             const exitedBases = new Set(
-                (memberExitRows || [])
+                relevantExitRows
                     .map((r) => cleanCourseBase(String(r.course || '')))
                     .filter(Boolean)
             );
@@ -130,10 +151,10 @@ export async function completeMemberIfExitDue(
         }
     }
 
-    const existingNotes = String(member.notes || '');
-    const updatedNotes = existingNotes.includes('[수료일:')
+    const markerTag = `[수료일: ${normalizedDate}]`;
+    const updatedNotes = existingNotes.includes(markerTag)
         ? existingNotes
-        : `${existingNotes}${existingNotes ? '\n' : ''}[수료일: ${normalizedDate}]`;
+        : `${existingNotes}${existingNotes ? '\n' : ''}${markerTag}`;
 
     const { error: updErr } = await supabase
         .from('members')
