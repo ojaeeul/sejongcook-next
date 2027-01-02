@@ -339,11 +339,21 @@
         setSignatureViewMode(false, '', '');
         updateMinorVisibility();
 
-        // Fetch full consent record (including signature image) if signed
+        // Fetch full consent record (including signature image) if signed & archive unlocked
+        if (!isArchiveUnlocked) {
+            applyUnsignedStatus();
+            return;
+        }
         try {
             const res = await fetch(`/api/sejong/consents?memberId=${encodeURIComponent(String(member.id))}&t=${Date.now()}`, {
                 cache: 'no-store',
             });
+            if (res.status === 401) {
+                isArchiveUnlocked = false;
+                updateLockButton();
+                applyUnsignedStatus();
+                return;
+            }
             if (res.ok) {
                 const json = await res.json();
                 if (json && json.consent) {
@@ -528,6 +538,12 @@
             const res = await fetch(`/api/sejong/consents?memberId=${encodeURIComponent(String(selectedMember.id))}`, {
                 method: 'DELETE',
             });
+            if (res.status === 401) {
+                isArchiveUnlocked = false;
+                updateLockButton();
+                window.openConsentUnlockModal();
+                return;
+            }
             const json = await res.json();
             if (!res.ok || !json.success) throw new Error(json.error || '삭제 실패');
 
@@ -542,6 +558,86 @@
         }
     };
 
+    let isArchiveUnlocked = false;
+
+    function updateLockButton() {
+        const btn = document.getElementById('btnConsentLockToggle');
+        if (!btn) return;
+        if (isArchiveUnlocked) {
+            btn.textContent = '🔓 보관함 열림 (잠그기)';
+            btn.style.background = '#059669';
+        } else {
+            btn.textContent = '🔒 보관함 잠금 해제';
+            btn.style.background = '#1e293b';
+        }
+    }
+
+    window.openConsentUnlockModal = async () => {
+        if (isArchiveUnlocked) {
+            if (!confirm('동의서 보관함을 다시 잠그시겠습니까?')) return;
+            await fetch('/api/sejong/calendar-lock', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'lock' }),
+            });
+            isArchiveUnlocked = false;
+            consentMap = new Map();
+            updateLockButton();
+            updateKPIs();
+            renderMemberList();
+            if (selectedMember) {
+                selectedConsent = null;
+                applyUnsignedStatus();
+                setSignatureViewMode(false, '', '');
+            }
+            return;
+        }
+        const modal = document.getElementById('consentUnlockModal');
+        const input = document.getElementById('consentLockPassword');
+        const err = document.getElementById('consentLockError');
+        if (err) err.style.display = 'none';
+        if (input) input.value = '';
+        if (modal) {
+            modal.style.display = 'flex';
+            setTimeout(() => input?.focus(), 50);
+        }
+    };
+
+    window.closeConsentUnlockModal = () => {
+        const modal = document.getElementById('consentUnlockModal');
+        if (modal) modal.style.display = 'none';
+    };
+
+    window.submitConsentUnlock = async () => {
+        const input = document.getElementById('consentLockPassword');
+        const err = document.getElementById('consentLockError');
+        const password = input?.value || '';
+        try {
+            const res = await fetch('/api/sejong/calendar-lock', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password }),
+            });
+            const json = await res.json();
+            if (!res.ok || !json.unlocked) {
+                if (err) {
+                    err.textContent = json.error || '비밀번호가 일치하지 않습니다.';
+                    err.style.display = 'block';
+                }
+                return;
+            }
+            window.closeConsentUnlockModal();
+            isArchiveUnlocked = true;
+            updateLockButton();
+            await loadAllData();
+        } catch {
+            if (err) {
+                err.textContent = '통신 오류가 발생했습니다.';
+                err.style.display = 'block';
+            }
+        }
+    };
+
     async function loadAllData() {
         try {
             const [mRes, cRes] = await Promise.all([
@@ -549,17 +645,23 @@
                 fetch(`/api/sejong/consents?summary=true&t=${Date.now()}`, { cache: 'no-store' }),
             ]);
             const members = await mRes.json();
-            const consentJson = await cRes.json();
 
             allMembers = (Array.isArray(members) ? members : [])
                 .filter(m => m && m.name && !['trash', 'delete', 'deleted'].includes(String(m.status || '').toLowerCase()))
                 .sort((a, b) => String(b.registeredDate || '').localeCompare(String(a.registeredDate || '')) || String(b.id).localeCompare(String(a.id)));
 
             consentMap = new Map();
-            const list = Array.isArray(consentJson?.consents) ? consentJson.consents : [];
-            list.forEach(c => {
-                if (c?.memberId) consentMap.set(String(c.memberId), c);
-            });
+            if (cRes.status === 401) {
+                isArchiveUnlocked = false;
+            } else if (cRes.ok) {
+                isArchiveUnlocked = true;
+                const consentJson = await cRes.json();
+                const list = Array.isArray(consentJson?.consents) ? consentJson.consents : [];
+                list.forEach(c => {
+                    if (c?.memberId) consentMap.set(String(c.memberId), c);
+                });
+            }
+            updateLockButton();
 
             updateKPIs();
             renderMemberList();
@@ -609,6 +711,9 @@
         document.getElementById('fieldBirthDate')?.addEventListener('input', updateMinorVisibility);
         document.getElementById('fieldName')?.addEventListener('input', (e) => {
             document.getElementById('signNameDisplay').textContent = e.target.value.trim() || '-';
+        });
+        document.getElementById('consentLockPassword')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') window.submitConsentUnlock();
         });
 
         loadAllData();

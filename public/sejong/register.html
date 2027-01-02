@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://npmcdn.com/flatpickr/dist/l10n/ko.js"></script>
 
-    <script src="script.js?v=20270102-consent" defer></script>
+    <script src="script.js?v=20270102-legal" defer></script>
     <script src="questions_data.js?v=20261221-0" defer></script>
     <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
 </head>
@@ -399,18 +399,15 @@
                                             <option value="남">남</option>
                                         </select>
                                     </td>
-                                    <td class="th-dark" style="width: 15%; cursor: pointer;" onclick="toggleRrnBirth()" id="rrn_birth_label" title="클릭하여 생년월일/주민번호 전환">주민등록번호</td>
+                                    <td class="th-dark" style="width: 15%;" id="rrn_birth_label" title="주민번호 뒷자리는 법령상 수집하지 않습니다">생년월일</td>
                                     <td>
-                                        <div id="rrn_container" style="display: flex; width: 100%;">
-                                            <input type="text" id="resident_num_display" placeholder="000000-0000000" style="text-align: center; width: 100%;" 
-                                                oninput="handleRrnInput(this)" 
-                                                onclick="toggleRrnDisplayMode(this)"
-                                                onfocus="this.dataset.focused = 'true'; renderRrnDisplay(this);" 
-                                                onblur="this.dataset.focused = 'false'; renderRrnDisplay(this);">
+                                        <div id="rrn_container" style="display: none; width: 100%;">
+                                            <input type="text" id="resident_num_display" placeholder="예: 950312 (앞 6자리)" maxlength="6" style="text-align: center; width: 100%;" 
+                                                oninput="handleRrnInput(this)">
                                             <input type="hidden" id="resident_num" name="resident_num">
                                         </div>
-                                        <div id="birth_container" style="display: none; width: 100%;">
-                                            <input type="text" id="birth_date" name="birth_date" placeholder="예: 2026.01.01" style="text-align: center; width: 100%;" onblur="formatBirthDateInput(this)">
+                                        <div id="birth_container" style="display: flex; width: 100%;">
+                                            <input type="text" id="birth_date" name="birth_date" placeholder="예: 1995.03.12" style="text-align: center; width: 100%;" onblur="formatBirthDateInput(this)">
                                         </div>
                                     </td>
                                 </tr>
@@ -753,16 +750,16 @@
                         setVal('name', member.name || '');
                         setVal('gender', member.gender || '');
 
-                        // RRN / Birth date
-                        setVal('resident_num', member.resident_num || '');
-                        setVal('birth_date', member.birth_date || '');
+                        // Birth date (do not display or collect trailing 7 RRN digits)
+                        const rawBirth = String(member.birth_date || member.resident_num || '').trim();
+                        const safeBirth = /^\d{6}-?\d{7}$/.test(rawBirth)
+                            ? rawBirth.replace(/[^0-9]/g, '').slice(0, 6)
+                            : rawBirth;
+                        setVal('resident_num', safeBirth);
+                        setVal('birth_date', safeBirth);
                         const rrnDisp = document.getElementById('resident_num_display');
                         if (rrnDisp) {
-                            rrnDisp.value = member.resident_num || '';
-                            rrnDisp.dataset.focused = 'true';
-                            if (typeof window.renderRrnDisplay === 'function') {
-                                window.renderRrnDisplay(rrnDisp);
-                            }
+                            rrnDisp.value = safeBirth;
                         }
 
                         // Address (handle cases where only address_detail is saved in DB)
@@ -1234,18 +1231,15 @@
                                 <option value="남">남</option>
                             </select>
                         </td>
-                        <td class="th-dark" style="width: 15%; cursor: pointer;" onclick="toggleEditRrnBirth()" id="edit_rrn_birth_label" title="클릭하여 생년월일/주민번호 전환">주민등록번호</td>
+                        <td class="th-dark" style="width: 15%;" id="edit_rrn_birth_label" title="주민번호 뒷자리는 법령상 수집하지 않습니다">생년월일</td>
                         <td>
-                            <div id="edit_rrn_container" style="display: flex; width: 100%;">
-                                <input type="text" id="resident_num_display" placeholder="000000-0000000" style="text-align: center; width: 100%;" 
-                                    oninput="handleRrnInput(this)" 
-                                    onclick="toggleRrnDisplayMode(this)"
-                                    onfocus="this.dataset.focused = 'true'; renderRrnDisplay(this);" 
-                                    onblur="this.dataset.focused = 'false'; renderRrnDisplay(this);">
+                            <div id="edit_rrn_container" style="display: none; width: 100%;">
+                                <input type="text" id="resident_num_display" placeholder="예: 950312 (앞 6자리)" maxlength="6" style="text-align: center; width: 100%;" 
+                                    oninput="handleRrnInput(this)">
                                 <input type="hidden" id="resident_num" name="resident_num">
                             </div>
-                            <div id="edit_birth_container" style="display: none; width: 100%;">
-                                <input type="text" name="birth_date" placeholder="예: 2026.01.01" style="text-align: center; width: 100%;" onblur="formatBirthDateInput(this)">
+                            <div id="edit_birth_container" style="display: flex; width: 100%;">
+                                <input type="text" name="birth_date" placeholder="예: 1995.03.12" style="text-align: center; width: 100%;" onblur="formatBirthDateInput(this)">
                             </div>
                         </td>
                     </tr>

@@ -27,12 +27,41 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(filteredList);
 }
 
+function sanitizeResidentNumToBirthDate(raw: unknown): string {
+    const str = String(raw || '').trim();
+    if (!str) return '';
+    // Keep standard YYYY-MM-DD / YYYY.MM.DD birthdates as-is
+    const ymd = str.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$/);
+    if (ymd) {
+        return `${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`;
+    }
+    // Never store trailing 7 RRN digits (개인정보 보호법 제24조의2)
+    const digits = str.replace(/[^0-9]/g, '');
+    if (digits.length >= 7) {
+        const yy = digits.slice(0, 2);
+        const mm = digits.slice(2, 4);
+        const dd = digits.slice(4, 6);
+        const genderDigit = digits[6];
+        const century = ['3', '4', '7', '8'].includes(genderDigit) ? '20' : '19';
+        const mmNum = Number(mm);
+        const ddNum = Number(dd);
+        if (mmNum >= 1 && mmNum <= 12 && ddNum >= 1 && ddNum <= 31) {
+            return `${century}${yy}-${mm}-${dd}`;
+        }
+        return digits.slice(0, 6);
+    }
+    return str;
+}
+
 export async function POST(req: NextRequest) {
     let payload: any = null;
     try {
         const data = await req.json();
         if (typeof data.course === 'string') {
             data.course = normalizeCourseList(data.course);
+        }
+        if (data.resident_num !== undefined) {
+            data.resident_num = sanitizeResidentNumToBirthDate(data.resident_num);
         }
         payload = data;
 

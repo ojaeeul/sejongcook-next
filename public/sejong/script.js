@@ -463,7 +463,7 @@ async function handleModalRegister(e) {
     // ------------------------------------------
 
     data.course = courses.join(', ');
-    if (data.birth_date && !data.resident_num) data.resident_num = data.birth_date;
+    if (data.birth_date) data.resident_num = data.birth_date;
     if (data.gender !== undefined) delete data.gender;
     if (data.birth_date !== undefined) delete data.birth_date;
 
@@ -823,11 +823,12 @@ function openEditModal(memberId) {
         }
         
         if (window.toggleEditRrnBirth) {
-            if (member.birth_date && !member.resident_num) {
-                window.toggleEditRrnBirth('birth');
-            } else {
-                window.toggleEditRrnBirth('rrn');
-            }
+            window.toggleEditRrnBirth('birth');
+        }
+        const editBirthEl = editForm.querySelector('input[name="birth_date"]');
+        if (editBirthEl) {
+            const rawBirth = String(member.birth_date || member.resident_num || '').trim();
+            editBirthEl.value = /^\d{6}-\d{7}$/.test(rawBirth) ? rawBirth.slice(0, 6) : rawBirth;
         }
         editForm.address.value = member.address || '';
         editForm.address_detail.value = member.address_detail || '';
@@ -1154,7 +1155,7 @@ async function handleEditSubmit(e) {
     // Handle Remarks Type and Cleanup
     const selectedType = document.getElementById('edit_remark_type').value;
     data.type = selectedType;
-    if (data.birth_date && !data.resident_num) data.resident_num = data.birth_date;
+    if (data.birth_date) data.resident_num = data.birth_date;
     if (data.gender !== undefined) delete data.gender;
     if (data.birth_date !== undefined) delete data.birth_date;
 
@@ -1335,7 +1336,7 @@ async function handleRegister(e) {
         }
         delete data.start_date;
     }
-    if (data.birth_date && !data.resident_num) data.resident_num = data.birth_date;
+    if (data.birth_date) data.resident_num = data.birth_date;
     if (data.gender !== undefined) delete data.gender;
     if (data.birth_date !== undefined) delete data.birth_date;
 
@@ -1530,12 +1531,11 @@ function setupAutoFormatting() {
 }
 
 function formatResidentNum(val) {
+    // 법령 준수(개인정보 보호법 제24조의2): 주민등록번호 뒷자리(7자리)는 수집하지 않고 생년월일 6자리까지만 허용
     if (!val) return '';
-    val = val.replace(/[^0-9]/g, ''); // numbers only
-    if (val.length > 13) val = val.substring(0, 13);
-
-    if (val.length < 7) return val;
-    return val.substring(0, 6) + '-' + val.substring(6);
+    val = val.replace(/[^0-9]/g, '');
+    if (val.length > 6) val = val.substring(0, 6);
+    return val;
 }
 
 function formatPhoneNumber(val) {
@@ -1639,95 +1639,28 @@ window.toggleJobOther = function () {
     }
 };
 
-window.toggleRrnBirth = function(forceShow = null) {
+window.toggleRrnBirth = function() {
+    // 법령 준수(개인정보 보호법 제24조의2): 항상 생년월일 입력만 허용
     const rrnContainer = document.getElementById('rrn_container');
     const birthContainer = document.getElementById('birth_container');
     const label = document.getElementById('rrn_birth_label');
-    
-    if (!rrnContainer || !birthContainer || !label) return;
-    
-    let toShow = forceShow;
-    if (!toShow) {
-        toShow = (rrnContainer.style.display !== 'none') ? 'birth' : 'rrn';
-    }
-    
-    if (toShow === 'birth') {
-        rrnContainer.style.display = 'none';
-        birthContainer.style.display = 'flex';
-        label.innerText = '생년월일';
-    } else {
-        rrnContainer.style.display = 'flex';
-        birthContainer.style.display = 'none';
-        label.innerText = '주민등록번호';
-    }
+    if (rrnContainer) rrnContainer.style.display = 'none';
+    if (birthContainer) birthContainer.style.display = 'flex';
+    if (label) label.innerText = '생년월일';
 };
 
 window.handleRrnInput = function(el) {
     const hiddenInput = document.getElementById('resident_num');
-    
-    // Check if the user is typing a date format manually
     if (el.value.match(/^\d{4}[-.]\s?\d{2}[-.]\s?\d{2}/)) {
         if (hiddenInput) hiddenInput.value = el.value;
-        return; // Don't autofill gender/dob from this yet as it's not an RRN
+        return;
     }
-
     let val = el.value.replace(/[^0-9]/g, '');
-    if (val.length > 13) val = val.substring(0, 13);
-    
+    if (val.length > 6) val = val.substring(0, 6);
+    el.value = val;
     if (hiddenInput) {
-        if (val.length >= 7) {
-            hiddenInput.value = val.substring(0, 6) + '-' + val.substring(6);
-        } else {
-            hiddenInput.value = val;
-        }
+        hiddenInput.value = val;
     }
-    
-    // Auto-fill birthdate and gender
-    if (val.length >= 7) {
-        const yearPrefixStr = val.substring(0, 2);
-        const monthStr = val.substring(2, 4);
-        const dayStr = val.substring(4, 6);
-        const genderDigit = val.charAt(6);
-        
-        let yearPrefix = '';
-        let genderVal = '';
-        
-        if (['1', '2', '5', '6'].includes(genderDigit)) {
-            yearPrefix = '19';
-        } else if (['3', '4', '7', '8'].includes(genderDigit)) {
-            yearPrefix = '20';
-        }
-        
-        if (['1', '3', '5', '7'].includes(genderDigit)) {
-            genderVal = '남';
-        } else if (['2', '4', '6', '8'].includes(genderDigit)) {
-            genderVal = '여';
-        }
-        
-        if (yearPrefix) {
-            const fullYear = yearPrefix + yearPrefixStr;
-            const fullMonth = monthStr;
-            const fullDay = dayStr;
-            
-            const birthInputRegister = document.getElementById('birth_date');
-            const editForm = document.getElementById('editStudentForm');
-            const birthInputEdit = editForm ? editForm.elements['birth_date'] : null;
-            
-            const formattedBirth = `${fullYear}.${fullMonth}.${fullDay}`;
-            
-            // gender might be 'edit_gender' (in index.html) or 'gender' (in register.html)
-            const genderSelect = document.getElementById('edit_gender') || document.getElementById('gender');
-            
-            if (birthInputRegister) birthInputRegister.value = formattedBirth;
-            if (birthInputEdit) birthInputEdit.value = formattedBirth;
-            
-            if (genderSelect && genderVal) {
-                genderSelect.value = genderVal;
-            }
-        }
-    }
-    
-    window.renderRrnDisplay(el);
 };
 
 window.toggleRrnDisplayMode = function(el) {

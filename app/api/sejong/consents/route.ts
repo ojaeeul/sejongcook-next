@@ -9,9 +9,16 @@ import {
     StudentConsentRecord,
     toConsentSummary,
 } from '@/lib/consents';
+import { calendarLockedResponse, isCalendarUnlocked } from '@/lib/calendarLock';
 
 export async function GET(req: NextRequest) {
     try {
+        // Protect viewing stored personal consent records & signature images (개인정보 보호법 제29조)
+        const unlocked = await isCalendarUnlocked(req);
+        if (!unlocked) {
+            return calendarLockedResponse();
+        }
+
         const { searchParams } = new URL(req.url);
         const memberId = searchParams.get('memberId')?.trim();
         const summary = searchParams.get('summary') === 'true';
@@ -135,6 +142,11 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
     try {
+        const unlocked = await isCalendarUnlocked(req);
+        if (!unlocked) {
+            return calendarLockedResponse();
+        }
+
         const { searchParams } = new URL(req.url);
         const memberId = searchParams.get('memberId')?.trim();
         if (!memberId) {

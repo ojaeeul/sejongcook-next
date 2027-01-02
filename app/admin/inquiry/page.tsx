@@ -167,13 +167,13 @@ export default function AdminInquiryPage() {
 
                 <h3 style="font-size: 18px; margin-top: 20px;">[5. 동의 거부권 안내 및 개인정보 보호 문의처]</h3>
                 <ul style="margin-top: 5px; padding-left: 20px;">
-                    <li>귀하는 개인정보 수집·이용 및 마케팅 활용에 대한 동의를 거부할 권리가 있으나, 필수 동의 항목 거부 시 원활한 온라인 상담 접수, 방문 예약 및 수강 안내 서비스 이용이 제한됩니다.</li>
+                    <li>귀하는 개인정보 수집·이용에 대한 동의를 거부할 권리가 있으나, 필수 동의 항목 거부 시 원활한 온라인 상담 접수, 방문 예약 및 수강 안내 서비스 이용이 제한됩니다. (마케팅·광고 수신 동의는 선택 사항이며 미동의해도 상담·수강에 불이익이 없습니다.)</li>
                     <li><strong>열람·정정·삭제 요청 및 문의처:</strong> 세종요리제과기술학원 (대표 오재을 / TEL. 031-986-1933 / 이메일: sejongcooking@naver.com)</li>
                 </ul>
 
                 <div style="margin-top: 40px; padding: 20px; background-color: #f9f9f9; border-left: 4px solid #4f46e5;">
                     <p style="margin: 5px 0;"><strong>▶ 본인은 세종요리제과기술학원의 위와 같은 개인정보 수집 및 이용에 동의합니다. (필수 동의 완료)</strong></p>
-                    <p style="margin: 5px 0;"><strong>▶ 본인은 마케팅 활용 동의 및 광고(안내) 수신에 동의합니다. (필수 동의 완료)</strong></p>
+                    <p style="margin: 5px 0;"><strong>▶ 본인은 마케팅 활용 동의 및 광고(안내) 수신에 동의합니다. (선택 동의)</strong></p>
                 </div>
             `;
 
