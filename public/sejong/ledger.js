@@ -498,7 +498,7 @@ function getAllLedgerMonthStats(memberId, year, month) {
     const member = membersData.find(m => String(m.id) === String(memberId));
     if (!member || !member.course) return [];
 
-    let courses = member.course.split(',').map(c => c.trim()).filter(c => c && !c.includes('[삭제]')).map(c => c.split('(')[0]);
+    let courses = member.course.split(',').map(c => c.trim()).filter(c => c && !c.includes('[삭제]')).map(c => c.replace(/\s+(수료|종료|변경)$/, '').split('(')[0].replace(/\s+(수료|종료|변경)$/, '').trim());
     const hasJeggwa = courses.some(c => c.includes('제과') && !c.includes('제과제빵'));
     const hasJeppang = courses.some(c => c.includes('제빵') && !c.includes('제과제빵'));
     if (hasJeggwa && hasJeppang) {

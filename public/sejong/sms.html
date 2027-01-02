@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap"
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <script src="shared_calc.js?v=20261221-0"></script>
+    <script src="shared_calc.js?v=20270102-1"></script>
     <script src="sms_v4.js?v=20261221-0" defer></script>
     <style>
         .sms-container {
@@ -1094,7 +1094,7 @@
                         
                         if (courses.length > 0) {
                             courses.forEach(courseFull => {
-                                let courseName = courseFull.replace(/\([^)]*\)/g, '').trim();
+                                let courseName = courseFull.replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim();
                                 allCourseRows.push({ member: m, courseName: courseName });
                             });
                         }

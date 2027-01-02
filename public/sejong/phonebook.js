@@ -134,6 +134,13 @@ window.updatePhonebookCourseStatus = async function(memberId, courseIndex, newSt
     let updatedItem = parsed.base;
 
     if (newStatus === '수료' || newStatus === '종료') {
+        const confirmed = confirm(
+            `'${m.name}' 수강생의 '${parsed.base}' 과정을 '${newStatus}' 상태로 표시하시겠습니까?\n\n※ 이 표시(${newStatus})는 전화번호부에서만 구분 표시되며, 수료생 보관함이나 휴지통으로 이동되지 않습니다.`
+        );
+        if (!confirmed) {
+            renderPage(); // revert dropdown selection
+            return;
+        }
         updatedItem = `${parsed.base} ${newStatus}`;
     } else if (newStatus === '변경') {
         const renamed = prompt(
@@ -147,6 +154,15 @@ window.updatePhonebookCourseStatus = async function(memberId, courseIndex, newSt
         const trimmedNew = renamed.trim();
         updatedItem = trimmedNew && trimmedNew !== parsed.base ? `${trimmedNew} 변경` : `${parsed.base} 변경`;
     } else {
+        if (parsed.status !== '수강중') {
+            const confirmed = confirm(
+                `'${m.name}' 수강생의 '${parsed.base}' 과정을 '수강중'으로 되돌리시겠습니까?`
+            );
+            if (!confirmed) {
+                renderPage(); // revert dropdown selection
+                return;
+            }
+        }
         updatedItem = parsed.base;
     }
 

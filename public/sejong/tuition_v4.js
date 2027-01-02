@@ -72,7 +72,7 @@ let courseFees = {
 
 function calculateTotalFee(courseStr, memberType) {
     if (!courseStr) return courseFees['all'] || DEFAULT_PRICE;
-    const courses = courseStr.split(',').map(s => s.split('(')[0].trim());
+    const courses = courseStr.split(',').map(s => s.replace(/\s+(수료|종료|변경)$/, '').split('(')[0].replace(/\s+(수료|종료|변경)$/, '').trim());
     let total = 0;
     courses.forEach(c => {
         let fee;
@@ -410,13 +410,13 @@ function getMemberEighthDayInMonth(memberId, year, month, courseFilter = null) {
         // 동기화 데이터 (sejong_ledger_sync) 병합
         try {
             const syncData = JSON.parse(localStorage.getItem('sejong_ledger_sync') || '{}');
-            const cleanFilter = courseFilter ? courseFilter.replace(/\([^)]*\)/g, '').trim() : 'all';
+            const cleanFilter = courseFilter ? courseFilter.replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim() : 'all';
             
             Object.keys(syncData).forEach(k => {
                 const parts = k.split('_');
                 if (parts.length >= 4 && parts[0] === String(memberId) && parseInt(parts[1]) === year && parseInt(parts[2]) === month) {
                     const courseFull = parts.slice(3).join('_');
-                    const cleanSyncCourse = courseFull === 'all' ? 'all' : courseFull.replace(/\([^)]*\)/g, '').trim();
+                    const cleanSyncCourse = courseFull === 'all' ? 'all' : courseFull.replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim();
                     
                     if (cleanFilter === 'all' || cleanSyncCourse === cleanFilter || (cleanFilter === '미지정' && courseFull === 'all')) {
                         const val = syncData[k];
@@ -555,7 +555,7 @@ function renderTable() {
         }
 
         myCourses.forEach(fullCourse => {
-            const courseNameOnly = fullCourse ? fullCourse.split('(')[0].trim() : '';
+            const courseNameOnly = fullCourse ? fullCourse.replace(/\s+(수료|종료|변경)$/, '').split('(')[0].replace(/\s+(수료|종료|변경)$/, '').trim() : '';
             if (window.currentState.course !== 'all' && courseNameOnly !== window.currentState.course) return;
 
             const courseFee = calculateTotalFee(courseNameOnly, m.type);
@@ -1056,7 +1056,7 @@ function renderGroupedView(rows, tableCard) {
 
 function getCourseShort(courseStr) {
     if (!courseStr) return '';
-    return courseStr.split(',').map(s => s.split('(')[0].trim()).join(', ');
+    return courseStr.split(',').map(s => s.replace(/\s+(수료|종료|변경)$/, '').split('(')[0].replace(/\s+(수료|종료|변경)$/, '').trim()).join(', ');
 }
 
 async function togglePayment(memberId, forcedStatus = null, courseName = null, amount = null, targetYear = null, targetMonth = null) {
@@ -1202,7 +1202,7 @@ function exportToCSV() {
         if (myCourses.length === 0) myCourses.push('');
 
         myCourses.forEach(fullCourse => {
-            const courseNameOnly = fullCourse ? fullCourse.split('(')[0].trim() : '';
+            const courseNameOnly = fullCourse ? fullCourse.replace(/\s+(수료|종료|변경)$/, '').split('(')[0].replace(/\s+(수료|종료|변경)$/, '').trim() : '';
             if (window.currentState.course !== 'all' && courseNameOnly !== window.currentState.course) return;
 
             const normalizeCourse = (c) => (!c || c === 'null') ? null : String(c).trim();
@@ -1542,7 +1542,7 @@ function getLedgerMonthStatsForBadge(memberId, targetYear, targetMonth, courseFi
 function getUnpaidCountForMonth(year, month) {
     let unpaidCount = 0;
     membersData.forEach(m => {
-        let courses = (m.course || "").split(",").map(c => c.trim()).filter(c => c && !c.includes("[삭제]")).map(c => c.split('(')[0].trim());
+        let courses = (m.course || "").split(",").map(c => c.trim()).filter(c => c && !c.includes("[삭제]")).map(c => c.replace(/\s+(수료|종료|변경)$/, '').split('(')[0].replace(/\s+(수료|종료|변경)$/, '').trim());
         
         // ledger.js와 동일한 제과/제빵 병합 로직 추가
         const hasJeggwa = courses.some(c => c.includes('제과') && !c.includes('제과제빵'));

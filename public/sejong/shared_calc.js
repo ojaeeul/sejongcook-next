@@ -123,12 +123,12 @@ window.calculateRedBoxesForMonth = function (member, targetYear, targetMonth, al
     if (courseFilter) {
         rowLogsRaw = rowLogsRaw.filter(l => {
             if (!l.course) {
-                const memCourses = (member.course || '').split(',').map(c => c.replace(/\([^)]*\)/g, '').trim()).filter(Boolean);
+                const memCourses = (member.course || '').split(',').map(c => c.replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim()).filter(Boolean);
                 if (memCourses.length <= 1) return true;
                 return false;
             }
-            const cClean = String(l.course).replace(/\([^)]*\)/g, '').trim();
-            const fClean = String(courseFilter).replace(/\([^)]*\)/g, '').trim();
+            const cClean = String(l.course).replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim();
+            const fClean = String(courseFilter).replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim();
             const cList = cClean.split(',').map(c => c.trim());
             return cList.includes(fClean);
         });
@@ -148,8 +148,8 @@ window.calculateRedBoxesForMonth = function (member, targetYear, targetMonth, al
             if (String(p.memberId) !== String(member.id)) return false;
             if (p.status !== 'paid') return false;
             if (courseFilter && p.course) {
-                const pCourse = String(p.course).replace(/\([^)]*\)/g, '').trim();
-                const fClean = String(courseFilter).replace(/\([^)]*\)/g, '').trim();
+                const pCourse = String(p.course).replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim();
+                const fClean = String(courseFilter).replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim();
                 if (!pCourse.includes(fClean) && !fClean.includes(pCourse)) return false;
             }
             return true;
@@ -386,9 +386,9 @@ window.calculateRedBoxesForMonth = function (member, targetYear, targetMonth, al
             let coursesToCheck = [];
             
             if (courseFilter) {
-                coursesToCheck = String(courseFilter).split(',').map(c => c.replace(/\([^)]*\)/g, '').trim()).filter(c => c && !c.includes('[삭제]'));
+                coursesToCheck = String(courseFilter).split(',').map(c => c.replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim()).filter(c => c && !c.includes('[삭제]'));
             } else if (member.course) {
-                coursesToCheck = String(member.course).split(',').map(c => c.replace(/\([^)]*\)/g, '').trim()).filter(c => c && !c.includes('[삭제]'));
+                coursesToCheck = String(member.course).split(',').map(c => c.replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim()).filter(c => c && !c.includes('[삭제]'));
             }
 
             if (coursesToCheck.length > 0) {
@@ -575,7 +575,7 @@ window.calculateRedBoxesForMonth = function (member, targetYear, targetMonth, al
 
             const courses = m.course.split(',').map(c => c.trim());
             for (const cName of courses) {
-                const cleanCourseName = cName.replace(/\([^)]*\)/g, '').trim();
+                const cleanCourseName = cName.replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim();
                 const tightCourseName = cleanCourseName.replace(/\s/g, '');
 
                 let isClassDay = false;
@@ -591,7 +591,7 @@ window.calculateRedBoxesForMonth = function (member, targetYear, targetMonth, al
                         if (String(a.memberId) !== String(m.id)) return false;
                         if (a.date !== todayStr) return false;
                         if (!a.course) return true; // 글로벌 기록인 경우 포함
-                        const aCourseClean = a.course.replace(/\([^)]*\)/g, '').trim();
+                        const aCourseClean = a.course.replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim();
                         return aCourseClean.includes(cleanCourseName) || aCourseClean.includes(tightCourseName);
                     });
 

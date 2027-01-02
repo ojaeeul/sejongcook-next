@@ -17,7 +17,7 @@
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <script src="auto_calendar.js?v=20270102-2"></script>
-    <script src="shared_calc.js?v=20261221-0"></script>
+    <script src="shared_calc.js?v=20270102-1"></script>
     <script src="script.js?v=20261221-0" defer></script>
     <style>
         .sheet-container {
@@ -2287,7 +2287,7 @@
                             allCourseRows.push({ member: m, courseFull: '', courseName: '' });
                         } else {
                             courses.forEach(courseFull => {
-                                let courseName = courseFull.replace(/\([^)]*\)/g, '').trim();
+                                let courseName = courseFull.replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim();
                             allCourseRows.push({ member: m, courseFull: courseFull, courseName: courseName });
                         });
                     }
@@ -2317,6 +2317,9 @@
                 // 성능 최적화: 월이나 출석 데이터가 변경되었을 때만 재계산
                 const currentSyncStateStr = `${currentYear}_${currentMonth}_${lastAttendanceHash}`;
                 if (window.lastLedgerSyncStateStr !== currentSyncStateStr) {
+                    Object.keys(window.ledgerSyncData).forEach(k => {
+                        if (/\s+(수료|종료|변경)$/.test(k)) delete window.ledgerSyncData[k];
+                    });
                     if (typeof window.calculateRedBoxesForMonth === 'function') {
                         allCourseRows.forEach(row => {
                             const m = row.member;
@@ -2962,7 +2965,7 @@
                     tdNote.className = 'col-note';
                     if (m && rowData) {
                         const part = rowData.courseFull;
-                        let cName = part.replace(/\([^)]*\)/g, '').trim();
+                        let cName = part.replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim();
                         let cTime = '';
                         const match = part.match(/\(([^)]+)\)/);
                         if (match) cTime = match[1];
@@ -3052,13 +3055,13 @@
                     // [버그 수정] 과거 시뮬레이션 잔상이 뱃지에 남는 현상 방지
                     try {
                         const syncData = JSON.parse(localStorage.getItem('sejong_ledger_sync') || '{}');
-                        const cleanFilter = cName ? cName.replace(/\([^)]*\)/g, '').trim() : 'all';
+                        const cleanFilter = cName ? cName.replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim() : 'all';
                         
                         Object.keys(syncData).forEach(k => {
                             const parts = k.split('_');
                             if (parts.length >= 4 && parts[0] === String(m.id) && parseInt(parts[1]) === targetYear && parseInt(parts[2]) === month) {
                                 const courseFull = parts.slice(3).join('_');
-                                const cleanSyncCourse = courseFull === 'all' ? 'all' : courseFull.replace(/\([^)]*\)/g, '').trim();
+                                const cleanSyncCourse = courseFull === 'all' ? 'all' : courseFull.replace(/\s+(수료|종료|변경)$/, '').replace(/\([^)]*\)/g, '').replace(/\s+(수료|종료|변경)$/, '').trim();
                                 
                                 if (cleanFilter === 'all' || cleanFilter === '' || cleanSyncCourse === cleanFilter || (cleanFilter === '미지정' && courseFull === 'all')) {
                                     const val = syncData[k];

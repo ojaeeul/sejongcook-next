@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://npmcdn.com/flatpickr/dist/l10n/ko.js"></script>
     <script src="auto_calendar.js?v=20270102-1"></script>
-    <script src="shared_calc.js?v=20261221-0"></script>
+    <script src="shared_calc.js?v=20270102-1"></script>
     <script src="sms_expected.js?v=20270102-1" defer></script>
     <style>
         .sms-container {
@@ -1096,7 +1096,7 @@
                     allMembers.forEach(m => {
                         if (m.status === 'trash' || m.status === 'delete' || m.status === 'completed' || m.status === 'hold') return;
                         
-                        let courses = (m.course || '').split(',').map(c => c.trim()).filter(c => c !== '' && !c.includes('[삭제]')).map(c => c.split('(')[0].trim());
+                        let courses = (m.course || '').split(',').map(c => c.trim()).filter(c => c !== '' && !c.includes('[삭제]')).map(c => c.replace(/\s+(수료|종료|변경)$/, '').split('(')[0].replace(/\s+(수료|종료|변경)$/, '').trim());
                         const hasJeggwa = courses.some(c => c.includes('제과') && !c.includes('제과제빵'));
                         const hasJeppang = courses.some(c => c.includes('제빵') && !c.includes('제과제빵'));
                         if (hasJeggwa && hasJeppang) {
@@ -1253,7 +1253,7 @@
                         const member = (typeof membersDataRaw !== 'undefined' ? membersDataRaw : allMembers).find(m => String(m.id) === String(memberId));
                         if (!member || !member.course) return [];
 
-                        let courses = String(member.course).split(',').map(c => c.trim()).filter(c => c && !c.includes('[삭제]')).map(c => c.split('(')[0]);
+                        let courses = String(member.course).split(',').map(c => c.trim()).filter(c => c && !c.includes('[삭제]')).map(c => c.replace(/\s+(수료|종료|변경)$/, '').split('(')[0].replace(/\s+(수료|종료|변경)$/, '').trim());
                         const hasJeggwa = courses.some(c => c.includes('제과') && !c.includes('제과제빵'));
                         const hasJeppang = courses.some(c => c.includes('제빵') && !c.includes('제과제빵'));
                         if (hasJeggwa && hasJeppang) {
