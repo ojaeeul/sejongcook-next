@@ -554,6 +554,86 @@
             transform: scale(0.9);
         }
 
+        /* Fluorescent Name Highlighter (6 translucent colors + eraser) */
+        .highlighter-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 8px;
+            margin-left: 8px;
+            border-radius: 999px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+        .hl-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #475569;
+            margin-right: 2px;
+            white-space: nowrap;
+        }
+        .hl-swatch {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid rgba(15, 23, 42, 0.22);
+            cursor: pointer;
+            padding: 0;
+            box-sizing: border-box;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+            flex-shrink: 0;
+        }
+        .hl-swatch:hover {
+            transform: scale(1.14);
+        }
+        .hl-swatch.active {
+            border-color: #0f172a;
+            box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0f172a;
+            transform: scale(1.1);
+        }
+        .hl-eraser-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            height: 22px;
+            padding: 0 7px;
+            border-radius: 999px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #475569;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.12s ease;
+        }
+        .hl-eraser-btn:hover {
+            background: #f1f5f9;
+        }
+        .hl-eraser-btn.active {
+            background: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
+        }
+        body.hl-mode-active table.attendance-table td.col-name {
+            cursor: crosshair !important;
+            user-select: none !important;
+        }
+        body.hl-mode-eraser table.attendance-table td.col-name {
+            cursor: cell !important;
+            user-select: none !important;
+        }
+        table.attendance-table tr.row-highlighted td {
+            background-image: linear-gradient(var(--hl-bg), var(--hl-bg)) !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        table.attendance-table tr.row-highlighted td.col-name {
+            background-image: linear-gradient(var(--hl-bg), var(--hl-bg)) !important;
+        }
+
         @media print {
             .col-stat-sum {
                 width: 3% !important;
@@ -782,6 +862,15 @@
             }
             .red-box-day-badge {
                 display: none !important;
+            }
+            .highlighter-bar {
+                display: none !important;
+            }
+            table.attendance-table tr.row-highlighted td {
+                background-image: linear-gradient(var(--hl-bg), var(--hl-bg)) !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
             }
 
             table.attendance-table th {
@@ -1392,6 +1481,16 @@
                                 <div class="legend-item active text-muted-sm ml-10" id="brush-toggle"
                                     onclick="setBrush(null)">
                                     기본</div>
+                                <div class="highlighter-bar" id="sheetHighlighterBar" title="형광색을 선택하고 이름 위를 클릭하거나 드래그하세요. 인쇄 시 해당 출석 라인 전체가 형광색으로 출력됩니다.">
+                                    <span class="hl-label">형광펜</span>
+                                    <button type="button" class="hl-swatch" data-hl-color="rgba(254, 240, 138, 0.58)" style="background: rgba(254, 240, 138, 0.85); border-color: #eab308;" title="형광 노랑 (클릭 후 이름 드래그)" onclick="selectHighlighter('rgba(254, 240, 138, 0.58)', this)"></button>
+                                    <button type="button" class="hl-swatch" data-hl-color="rgba(187, 247, 208, 0.60)" style="background: rgba(187, 247, 208, 0.9); border-color: #22c55e;" title="형광 연두 (클릭 후 이름 드래그)" onclick="selectHighlighter('rgba(187, 247, 208, 0.60)', this)"></button>
+                                    <button type="button" class="hl-swatch" data-hl-color="rgba(186, 230, 253, 0.60)" style="background: rgba(186, 230, 253, 0.9); border-color: #0ea5e9;" title="형광 하늘 (클릭 후 이름 드래그)" onclick="selectHighlighter('rgba(186, 230, 253, 0.60)', this)"></button>
+                                    <button type="button" class="hl-swatch" data-hl-color="rgba(251, 207, 232, 0.60)" style="background: rgba(251, 207, 232, 0.9); border-color: #ec4899;" title="형광 분홍 (클릭 후 이름 드래그)" onclick="selectHighlighter('rgba(251, 207, 232, 0.60)', this)"></button>
+                                    <button type="button" class="hl-swatch" data-hl-color="rgba(254, 215, 170, 0.62)" style="background: rgba(254, 215, 170, 0.9); border-color: #f97316;" title="형광 주황 (클릭 후 이름 드래그)" onclick="selectHighlighter('rgba(254, 215, 170, 0.62)', this)"></button>
+                                    <button type="button" class="hl-swatch" data-hl-color="rgba(233, 213, 255, 0.62)" style="background: rgba(233, 213, 255, 0.9); border-color: #a855f7;" title="형광 보라 (클릭 후 이름 드래그)" onclick="selectHighlighter('rgba(233, 213, 255, 0.62)', this)"></button>
+                                    <button type="button" class="hl-eraser-btn" id="hlEraserBtn" title="형광색 지우기 (클릭 후 이름 위를 드래그)" onclick="selectHighlighter('ERASE', this)">🧹 형광지우기</button>
+                                </div>
                             </div>
                         </div>
 
@@ -1662,6 +1761,104 @@
             setBrush(strType);
         };
 
+        let sheetHighlightsMap = {};
+        try {
+            sheetHighlightsMap = JSON.parse(localStorage.getItem('sejong_sheet_highlights') || '{}') || {};
+        } catch (e) { sheetHighlightsMap = {}; }
+        let activeHighlighter = null; // null | rgba(...) | 'ERASE'
+        let isDraggingHighlight = false;
+        let hlSaveTimer = null;
+
+        function getHighlightKey(memberId, courseScope) {
+            return `${memberId}__${courseScope || 'all'}`;
+        }
+
+        function saveSheetHighlights() {
+            try {
+                localStorage.setItem('sejong_sheet_highlights', JSON.stringify(sheetHighlightsMap));
+            } catch (e) {}
+            if (hlSaveTimer) clearTimeout(hlSaveTimer);
+            hlSaveTimer = setTimeout(() => {
+                fetch(`${SHEET_API_BASE}/sheet-highlights`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(sheetHighlightsMap)
+                }).catch(err => console.warn('Highlight save failed:', err));
+            }, 300);
+        }
+
+        async function loadSheetHighlights() {
+            try {
+                const res = await fetch(`${SHEET_API_BASE}/sheet-highlights?t=${Date.now()}`);
+                if (!res.ok) return;
+                const remote = await res.json();
+                if (remote && typeof remote === 'object' && !Array.isArray(remote)) {
+                    sheetHighlightsMap = remote;
+                    localStorage.setItem('sejong_sheet_highlights', JSON.stringify(sheetHighlightsMap));
+                }
+            } catch (e) {}
+        }
+
+        function clearHighlighterUI() {
+            document.querySelectorAll('.hl-swatch').forEach(el => el.classList.remove('active'));
+            const eraserBtn = document.getElementById('hlEraserBtn');
+            if (eraserBtn) eraserBtn.classList.remove('active');
+            document.body.classList.remove('hl-mode-active', 'hl-mode-eraser');
+        }
+
+        window.selectHighlighter = function (colorOrErase, btnEl) {
+            if (activeHighlighter === colorOrErase) {
+                activeHighlighter = null;
+                clearHighlighterUI();
+                const toggleBtn = document.getElementById('brush-toggle');
+                if (toggleBtn) toggleBtn.classList.add('active');
+                return;
+            }
+            activeStatusBrush = null;
+            document.querySelectorAll('.legend-item').forEach(item => item.classList.remove('active'));
+            clearHighlighterUI();
+            activeHighlighter = colorOrErase;
+            if (btnEl) btnEl.classList.add('active');
+            if (colorOrErase === 'ERASE') {
+                document.body.classList.add('hl-mode-eraser');
+            } else {
+                document.body.classList.add('hl-mode-active');
+            }
+        };
+
+        function applyRowHighlight(trEl, color) {
+            if (!trEl) return;
+            if (color) {
+                trEl.classList.add('row-highlighted');
+                trEl.style.setProperty('--hl-bg', color);
+            } else {
+                trEl.classList.remove('row-highlighted');
+                trEl.style.removeProperty('--hl-bg');
+            }
+        }
+
+        function paintHighlightForRow(memberId, courseScope, trEl) {
+            if (!activeHighlighter || !memberId) return;
+            const key = getHighlightKey(memberId, courseScope);
+            if (activeHighlighter === 'ERASE') {
+                if (sheetHighlightsMap[key]) {
+                    delete sheetHighlightsMap[key];
+                    applyRowHighlight(trEl, null);
+                    saveSheetHighlights();
+                }
+            } else {
+                if (sheetHighlightsMap[key] !== activeHighlighter) {
+                    sheetHighlightsMap[key] = activeHighlighter;
+                    applyRowHighlight(trEl, activeHighlighter);
+                    saveSheetHighlights();
+                }
+            }
+        }
+
+        window.addEventListener('mouseup', () => {
+            isDraggingHighlight = false;
+        });
+
         async function setBrush(status) {
             const strStatus = status === null ? null : String(status);
             // Add confirmation specifically when enabling the 'extension' (연장) brush
@@ -1673,6 +1870,8 @@
             }
 
             activeStatusBrush = strStatus;
+            activeHighlighter = null;
+            clearHighlighterUI();
 
             // Update UI
             document.querySelectorAll('.legend-item').forEach(item => item.classList.remove('active'));
@@ -2068,6 +2267,7 @@
 
                 await Promise.all([
                     fetchMembers().catch(e => console.error("Members error:", e)),
+                    loadSheetHighlights().catch(e => console.error(e)),
                     fetchAttendance().catch(e => console.error(e)),
                     fetchHolidays().catch(e => console.error(e)),
                     fetchTimetable().catch(e => console.error(e)),
@@ -2575,7 +2775,23 @@
                     const tdName = document.createElement('td');
                     tdName.className = 'col-name';
                     tdName.textContent = m ? m.name : '';
-                    if (m) tdName.style.fontWeight = 'bold';
+                    if (m) {
+                        tdName.style.fontWeight = 'bold';
+                        const hlKey = getHighlightKey(m.id, rowCourseNameScope);
+                        if (sheetHighlightsMap[hlKey]) {
+                            applyRowHighlight(tr, sheetHighlightsMap[hlKey]);
+                        }
+                        tdName.addEventListener('mousedown', (e) => {
+                            if (!activeHighlighter || e.button !== 0) return;
+                            e.preventDefault();
+                            isDraggingHighlight = true;
+                            paintHighlightForRow(m.id, rowCourseNameScope, tr);
+                        });
+                        tdName.addEventListener('mouseover', () => {
+                            if (!activeHighlighter || !isDraggingHighlight) return;
+                            paintHighlightForRow(m.id, rowCourseNameScope, tr);
+                        });
+                    }
                     tr.appendChild(tdName);
 
                     // Col 3: No
