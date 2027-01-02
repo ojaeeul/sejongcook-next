@@ -31,6 +31,10 @@ import {
     getJobStatusLabel,
     getJobStatusBadgeClass,
 } from "@/lib/jobStatus";
+import {
+    getCourseCategoryBadgeClass,
+    getCourseCategoryOptions,
+} from "@/lib/courseCategories";
 
 export default function BoardList({ boardCode, boardName, posts, basePath = '/community', showWriteButton = true }: { boardCode: string, boardName: string, posts: Post[], basePath?: string, showWriteButton?: boolean }) {
     const router = useRouter();
@@ -43,6 +47,8 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
     const [statusOverrides, setStatusOverrides] = useState<Record<string, JobRecruitStatus>>({});
     const [statusFilter, setStatusFilter] = useState<'all' | JobRecruitStatus>('all');
     const [savingStatusId, setSavingStatusId] = useState<string | null>(null);
+    const [categoryOverrides, setCategoryOverrides] = useState<Record<string, string>>({});
+    const [savingCategoryId, setSavingCategoryId] = useState<string | null>(null);
     const [movingPostId, setMovingPostId] = useState<string | null>(null);
 
     const isJobOpenings = boardCode === 'openings';
@@ -163,6 +169,39 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
         // Use query param for static export compatibility
         const url = `${basePath ? basePath : ''}/${boardCode}/view?id=${postId}`;
         router.push(url);
+    };
+
+    const getPostCategory = (post: Post): string => {
+        const key = String(post.id);
+        return categoryOverrides[key] ?? post.category ?? '수업뉴스';
+    };
+
+    const handleCourseCategoryChange = async (
+        e: React.ChangeEvent<HTMLSelectElement>,
+        postId: string | number
+    ) => {
+        e.stopPropagation();
+        const nextCategory = e.target.value;
+        const key = String(postId);
+        setSavingCategoryId(key);
+        setCategoryOverrides((prev) => ({ ...prev, [key]: nextCategory }));
+        try {
+            const res = await fetch(`/api/admin/data/${getApiBoardName()}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: postId, category: nextCategory }),
+            });
+            if (!res.ok) throw new Error('Failed to update category');
+        } catch {
+            alert('분류 변경에 실패했습니다.');
+            setCategoryOverrides((prev) => {
+                const copy = { ...prev };
+                delete copy[key];
+                return copy;
+            });
+        } finally {
+            setSavingCategoryId(null);
+        }
     };
 
     const getAdminSection = () => {
@@ -360,12 +399,35 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                                                             </span>
                                                         )
                                                     )}
-                                                    {post.category && (
-                                                        <span className="bg-[#3e2723] text-white text-[10px] font-bold px-1.5 py-0.5 rounded uppercase leading-none">
+                                                    {isCourseBoard ? (
+                                                        isAdmin ? (
+                                                            <select
+                                                                value={getPostCategory(post)}
+                                                                disabled={savingCategoryId === String(post.id)}
+                                                                onClick={(e) => e.stopPropagation()}
+                                                                onChange={(e) => handleCourseCategoryChange(e, post.id)}
+                                                                title="분류 선택"
+                                                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border outline-none cursor-pointer flex-shrink-0 ${getCourseCategoryBadgeClass(getPostCategory(post))}`}
+                                                            >
+                                                                {getCourseCategoryOptions(getPostCategory(post)).map((opt) => (
+                                                                    <option key={opt} value={opt} className="bg-white text-gray-800">
+                                                                        {opt}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        ) : (
+                                                            <span
+                                                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border flex-shrink-0 leading-none ${getCourseCategoryBadgeClass(getPostCategory(post))}`}
+                                                            >
+                                                                {getPostCategory(post)}
+                                                            </span>
+                                                        )
+                                                    ) : post.category && (
+                                                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase leading-none ${getCourseCategoryBadgeClass(post.category)}`}>
                                                             {post.category}
                                                         </span>
                                                     )}
-                                                    <span className={`font-medium text-[15px] block break-words flex items-center ${isRecruitStatusBoard && getPostStatus(post) === 'ended' ? 'text-gray-400' : 'text-gray-700'}`}>
+                                                    <span className={`font-medium text-[15px] block break-words flex items-center ${(isRecruitStatusBoard && getPostStatus(post) === 'ended') || (isCourseBoard && getPostCategory(post) === '종료') ? 'text-gray-400' : 'text-gray-700'}`}>
                                                         {post.title.includes("[비밀글]") && <span className="text-amber-600 mr-1" title="비밀글">🔒</span>}
                                                         {post.title.includes("[비밀글]") && !isAdmin && !myPosts.includes(String(post.id)) 
                                                             ? "비밀글로 보호된 게시물입니다." 

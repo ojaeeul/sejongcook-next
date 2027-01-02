@@ -4,6 +4,8 @@ import BakingCourseShell from "@/components/BakingCourseShell";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from 'react';
+import { useAuth } from "@/context/AuthContext";
+import { getCourseCategoryBadgeClass, getCourseCategoryOptions } from "@/lib/courseCategories";
 
 interface Post {
     id: string | number;
@@ -25,9 +27,41 @@ function extractImage(content?: string): string | null {
 }
 
 export default function BakingGalleryPage() {
+    const { isAdmin } = useAuth();
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
+    const [savingId, setSavingId] = useState<string | null>(null);
+
+    const handleCategoryChange = async (
+        e: React.ChangeEvent<HTMLSelectElement>,
+        postId: string | number
+    ) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const nextCategory = e.target.value;
+        const key = String(postId);
+        const prev = posts.find((p) => String(p.id) === key)?.category;
+        setSavingId(key);
+        setPosts((list) =>
+            list.map((p) => (String(p.id) === key ? { ...p, category: nextCategory } : p))
+        );
+        try {
+            const res = await fetch('/api/admin/data/baking', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: postId, category: nextCategory }),
+            });
+            if (!res.ok) throw new Error('분류 변경 실패');
+        } catch {
+            setPosts((list) =>
+                list.map((p) => (String(p.id) === key ? { ...p, category: prev || '갤러리' } : p))
+            );
+            alert('분류 변경에 실패했습니다.');
+        } finally {
+            setSavingId(null);
+        }
+    };
 
     useEffect(() => {
         const fetchPosts = async () => {
@@ -94,8 +128,26 @@ export default function BakingGalleryPage() {
                                                     </svg>
                                                 </div>
                                             )}
-                                            {post.category && (
-                                                <span className="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded">
+                                            {isAdmin ? (
+                                                <select
+                                                    value={post.category || '갤러리'}
+                                                    disabled={savingId === String(post.id)}
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        e.stopPropagation();
+                                                    }}
+                                                    onChange={(e) => handleCategoryChange(e, post.id)}
+                                                    title="분류 선택"
+                                                    className={`absolute top-2 left-2 z-10 text-xs font-bold px-2 py-1 rounded border outline-none cursor-pointer shadow ${getCourseCategoryBadgeClass(post.category)}`}
+                                                >
+                                                    {getCourseCategoryOptions(post.category).map((opt) => (
+                                                        <option key={opt} value={opt} className="bg-white text-gray-800">
+                                                            {opt}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            ) : post.category && (
+                                                <span className={`absolute top-2 left-2 text-xs font-bold px-2 py-1 rounded ${getCourseCategoryBadgeClass(post.category)}`}>
                                                     {post.category}
                                                 </span>
                                             )}

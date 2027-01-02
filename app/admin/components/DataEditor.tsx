@@ -9,6 +9,7 @@ import Link from 'next/link';
 import SuccessModal from '@/components/SuccessModal';
 import ShinyLaurelBanner from '@/components/ShinyLaurelBanner';
 import GalleryPickerModal from '@/components/GalleryPickerModal';
+import { COURSE_BOARD_CATEGORIES, getCourseCategoryOptions } from '@/lib/courseCategories';
 import { JobRecruitStatus, parseJobStatus, stripJobStatusMarker } from '@/lib/jobStatus';
 
 // Dynamically import SunEditor to avoid SSR issues
@@ -28,10 +29,12 @@ interface DataEditorProps {
 export default function DataEditor({ title, initialData, type, backLink }: DataEditorProps) {
     const router = useRouter();
     const isRecruitStatusType = type === 'job-openings' || type === 'notice';
+    const isCourseCategoryType = ['baking', 'dessert', 'cake', 'cooking'].includes(type);
     const [formData, setFormData] = useState({
         title: initialData?.title || '',
         author: initialData?.author || 'Admin',
         date: initialData?.date || new Date().toISOString().split('T')[0],
+        category: initialData?.category || (isCourseCategoryType ? COURSE_BOARD_CATEGORIES[0] : undefined),
         content: isRecruitStatusType ? stripJobStatusMarker(initialData?.content || '') : (initialData?.content || ''),
         recruitStatus: (isRecruitStatusType
             ? parseJobStatus(initialData?.content, initialData?.recruitStatus)
@@ -243,11 +246,11 @@ export default function DataEditor({ title, initialData, type, backLink }: DataE
                             </div>
                         )}
 
-                        {type === 'baking' && (
+                        {isCourseCategoryType && (
                             <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700">카테고리</label>
+                                <label className="text-sm font-medium text-gray-700">분류 (카테고리)</label>
                                 <select
-                                    value={formData.category || '갤러리'}
+                                    value={formData.category || '수업뉴스'}
                                     onChange={(e) => {
                                         const val = e.target.value;
                                         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -255,8 +258,11 @@ export default function DataEditor({ title, initialData, type, backLink }: DataE
                                     }}
                                     className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 >
-                                    <option value="갤러리">갤러리</option>
-                                    <option value="수업뉴스">수업뉴스</option>
+                                    {getCourseCategoryOptions(formData.category).map((opt) => (
+                                        <option key={opt} value={opt}>
+                                            {opt}
+                                        </option>
+                                    ))}
                                 </select>
                             </div>
                         )}

@@ -8,6 +8,7 @@ import { useEffect, useState, Suspense } from "react";
 import AlertModal from "@/components/AlertModal";
 import { useAuth } from "@/context/AuthContext";
 import { DEFAULT_BOARD_VISIBILITY, fetchBoardVisibilitySettings } from "@/lib/boardVisibility";
+import { getCourseCategoryBadgeClass, getCourseCategoryOptions } from "@/lib/courseCategories";
 
 interface Post {
     id: string;
@@ -26,8 +27,29 @@ function BakingPostDetailContent() {
     const id = searchParams.get('id');
     const [post, setPost] = useState<Post | null>(null);
     const [loading, setLoading] = useState(true);
+    const [savingCategory, setSavingCategory] = useState(false);
     const [hideMeta, setHideMeta] = useState(DEFAULT_BOARD_VISIBILITY.hideCourseBoardMetaForPublic);
     const showMeta = isAdmin || !hideMeta;
+
+    const handleCategoryChange = async (nextCategory: string) => {
+        if (!post) return;
+        const prevCategory = post.category;
+        setSavingCategory(true);
+        setPost({ ...post, category: nextCategory });
+        try {
+            const res = await fetch('/api/admin/data/baking', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: post.id, category: nextCategory }),
+            });
+            if (!res.ok) throw new Error('분류 변경 실패');
+        } catch {
+            setPost((p) => (p ? { ...p, category: prevCategory } : p));
+            alert('분류 변경에 실패했습니다.');
+        } finally {
+            setSavingCategory(false);
+        }
+    };
 
     // Alert Modal State
     const [showAlert, setShowAlert] = useState(false);
@@ -103,9 +125,25 @@ function BakingPostDetailContent() {
                     {/* Post Header */}
                     <div className="p-6 md:p-10 border-b border-gray-100 bg-gray-50/50">
                         <div className="flex items-center gap-2 mb-4">
-                            <span className="bg-[#3e2723] text-white text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
-                                {post.category || '공지'}
-                            </span>
+                            {isAdmin ? (
+                                <select
+                                    value={post.category || '수업뉴스'}
+                                    disabled={savingCategory}
+                                    onChange={(e) => handleCategoryChange(e.target.value)}
+                                    title="분류 선택"
+                                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border outline-none cursor-pointer ${getCourseCategoryBadgeClass(post.category)}`}
+                                >
+                                    {getCourseCategoryOptions(post.category).map((opt) => (
+                                        <option key={opt} value={opt} className="bg-white text-gray-800">
+                                            {opt}
+                                        </option>
+                                    ))}
+                                </select>
+                            ) : (
+                                <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border tracking-wider ${getCourseCategoryBadgeClass(post.category)}`}>
+                                    {post.category || '수업뉴스'}
+                                </span>
+                            )}
                             {showMeta && (
                                 <>
                                     <span className="text-gray-400 text-sm">|</span>
