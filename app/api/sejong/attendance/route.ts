@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/sejongDataHandler';
+import { completeMemberIfExitDue, isExitAttendanceStatus } from '@/lib/autoCompleteByExit';
 
 
 export async function GET(req: NextRequest) {
@@ -91,6 +92,20 @@ export async function POST(req: NextRequest) {
             // Insert new one
             const { error: insErr } = await supabase.from('attendance').insert(data);
             if (insErr) throw insErr;
+
+            // If 종료출석 (`]`) is recorded on today or a past date (KST), auto-graduate immediately
+            if (isExitAttendanceStatus(data.status) && data.memberId && data.date) {
+                try {
+                    const autoCompleted = await completeMemberIfExitDue(
+                        String(data.memberId),
+                        String(data.date),
+                        data.course || null
+                    );
+                    return NextResponse.json({ success: true, autoCompleted });
+                } catch (acErr) {
+                    console.error('Auto-complete on exit attendance failed:', acErr);
+                }
+            }
         }
 
         return NextResponse.json({ success: true });

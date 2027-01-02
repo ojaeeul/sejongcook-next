@@ -435,8 +435,8 @@
         }
 
         .stat-makeup {
-            color: #2563eb !important;
-            border-color: #2563eb !important;
+            color: #dc2626 !important;
+            border-color: #dc2626 !important;
         }
 
         .dropdown-menu {
@@ -3251,14 +3251,21 @@
             if (window.isSavingAttendance || saveQueue.length === 0) return;
             window.isSavingAttendance = true;
             
+            let autoCompletedNames = [];
             while (saveQueue.length > 0) {
                 const req = saveQueue.shift();
                 try {
-                    await fetch(`${SHEET_API_BASE}/attendance`, {
+                    const saveRes = await fetch(`${SHEET_API_BASE}/attendance`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ memberId: req.memberId, date: req.dateStr, status: req.status || 'unchecked', course: req.course }),
                     });
+                    if (saveRes.ok) {
+                        const saveJson = await saveRes.json().catch(() => null);
+                        if (saveJson && saveJson.autoCompleted && saveJson.autoCompleted.completed) {
+                            autoCompletedNames.push(saveJson.autoCompleted.memberName || String(req.memberId));
+                        }
+                    }
                     localStorage.setItem('sejong_attendance_sync', Date.now().toString());
                 } catch (e) {
                     console.error("Save failed", e);
@@ -3266,6 +3273,13 @@
             }
             
             window.isSavingAttendance = false;
+            if (autoCompletedNames.length > 0) {
+                const uniq = [...new Set(autoCompletedNames)];
+                alert(`종료출석 날짜가 되어 '${uniq.join(', ')}' 수강생을 자동으로 '수료' 처리하고 수료생 보관함으로 이동했습니다.`);
+                if (typeof fetchMembers === 'function') {
+                    await fetchMembers();
+                }
+            }
             // Force re-fetch to ensure sync with server, but debounce it by 1 second to allow rapid clicking
             if (renderSheetTimeout) clearTimeout(renderSheetTimeout);
             renderSheetTimeout = setTimeout(() => {

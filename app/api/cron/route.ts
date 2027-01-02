@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/sejongDataHandler';
 import { runAutoAbsent } from '@/lib/autoAbsent';
+import { runAutoCompleteByExit } from '@/lib/autoCompleteByExit';
 import { checkAndAutoUpgradeHumanVersion } from '@/lib/humanVersionUpdater';
 import { runPrivacyRetentionDisposal } from '@/lib/privacyRetention';
 
@@ -14,6 +15,9 @@ export async function GET() {
         // 2. Daily automatic absent processing (runs at 22:00 KST / 13:00 UTC)
         const autoAbsent = await runAutoAbsent({ lookbackDays: 31 });
 
+        // 2.5. Auto-complete members whose 종료출석 (`]`) date has arrived (<= today KST)
+        const autoCompleteByExit = await runAutoCompleteByExit();
+
         // 3. Automatic safe @vladmandic/human upgrade check (every 4 months / 120 days)
         const humanAutoUpgrade = await checkAndAutoUpgradeHumanVersion(false);
 
@@ -24,6 +28,7 @@ export async function GET() {
             status: 'ok',
             time: new Date().toISOString(),
             autoAbsent,
+            autoCompleteByExit,
             humanAutoUpgrade: {
                 checked: humanAutoUpgrade.checked,
                 upgraded: humanAutoUpgrade.upgraded,
