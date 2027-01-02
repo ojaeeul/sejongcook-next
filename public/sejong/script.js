@@ -2790,6 +2790,16 @@ function renderMembers() {
                 rrnHtml = `<span style="cursor: pointer; text-decoration: underline; text-decoration-style: dotted;" data-masked="${maskedRrn}" data-original="${originalRrn}" data-dob="${dob}" onclick="${onclickJs}" title="클릭: 마스킹 -> 생년월일 -> 전체번호">${maskedRrn}</span>`;
             }
 
+            // Automatic yearly man-age (`만 N세`) and adult (`만 18세+`) badge
+            const autoAge = typeof window.getMemberManAge === 'function' ? window.getMemberManAge(member) : null;
+            const isAutoAdult = typeof window.isMemberAdult === 'function' ? window.isMemberAdult(member) : false;
+            if (autoAge !== null) {
+                rrnHtml += ` <span style="display:inline-block; margin-left:3px; padding:1px 5px; border-radius:999px; font-size:0.68rem; font-weight:700; background:${isAutoAdult ? '#fef3c7' : '#e0f2fe'}; color:${isAutoAdult ? '#92400e' : '#0369a1'}; white-space:nowrap;">만 ${autoAge}세</span>`;
+            }
+            if (isAutoAdult && !String(remarks).includes('성인')) {
+                remarks = remarks && remarks !== '일반' ? `${remarks} · 성인` : '성인';
+            }
+
             const displayPhoneWithPrefix = (phoneStr) => {
                 if (!phoneStr) return '';
                 let clean = phoneStr.trim();

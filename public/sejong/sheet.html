@@ -17,7 +17,7 @@
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <script src="auto_calendar.js?v=20270102-2"></script>
-    <script src="shared_calc.js?v=20270102-3"></script>
+    <script src="shared_calc.js?v=20270102-4"></script>
     <script src="script.js?v=20261221-0" defer></script>
     <style>
         .sheet-container {
@@ -593,6 +593,34 @@
         }
         #sheetCourseTabs::-webkit-scrollbar {
             display: none;
+        }
+
+        #sheetAdultCourseTabs {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 8px;
+        }
+        #sheetAdultCourseTabs > button {
+            font-size: 0.68rem;
+            padding: 3px 8px;
+            letter-spacing: -0.4px;
+            flex-shrink: 0;
+            white-space: nowrap;
+            border-color: #fde68a;
+            background: #fffbeb;
+            color: #92400e;
+        }
+        #sheetAdultCourseTabs > button:hover {
+            border-color: #f59e0b;
+            background: #fef3c7;
+        }
+        #sheetAdultCourseTabs > button.active {
+            background: #d97706 !important;
+            border-color: #b45309 !important;
+            color: #ffffff !important;
+            font-weight: 700;
         }
 
         .tab-btn {
@@ -1358,7 +1386,7 @@
                             </div>
                         </div>
 
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
                             <div class="course-tabs mb-0" id="sheetCourseTabs" style="margin-bottom: 0;">
                                 <button class="tab-btn active" onclick="filterCourse('all')">전체</button>
                             </div>
@@ -1367,6 +1395,12 @@
                                 <input type="checkbox" id="showOnlyPaymentStudents" onchange="renderSheet()">
                                 당월 결제 예정자만 표시
                             </label>
+                        </div>
+
+                        <!-- Adult (만 18세+) Course Tabs -->
+                        <div class="course-tabs adult-tabs" id="sheetAdultCourseTabs">
+                            <span class="bold mr-10" style="font-size: 0.72rem; color: #b45309; white-space: nowrap;">성인(만18+):</span>
+                            <button class="tab-btn" onclick="filterAdultCourse('all')" data-adult-course="all">성인 전체</button>
                         </div>
 
                         <!-- Time Tabs -->
@@ -1537,6 +1571,7 @@
             '브런치': [5]
         };
         let sheetFilter = 'all';
+        let sheetAdultOnly = false;
         let sheetTimeFilter = 'all';
         let activeStatusBrush = null; // 'present', 'absent', 'extension', or null (toggle)
 
@@ -1927,6 +1962,20 @@
                 courseTabsContainer.innerHTML = html;
             }
 
+            const adultTabsContainer = document.getElementById('sheetAdultCourseTabs');
+            if (adultTabsContainer && window.global_course_options && window.global_course_options.length > 0) {
+                let aHtml = `<span class="bold mr-10" style="font-size: 0.72rem; color: #b45309; white-space: nowrap;">성인(만18+):</span>`;
+                aHtml += `<button class="tab-btn ${sheetAdultOnly && sheetFilter === 'all' ? 'active' : ''}" onclick="filterAdultCourse('all')" data-adult-course="all">성인 전체</button>`;
+                window.global_course_options.forEach(course => {
+                    const shortLabel = typeof window.getShortCourseLabel === 'function'
+                        ? window.getShortCourseLabel(course)
+                        : String(course).replace(/기능사$/, '');
+                    const isActive = sheetAdultOnly && sheetFilter === course ? 'active' : '';
+                    aHtml += `<button class="tab-btn ${isActive}" onclick="filterAdultCourse('${course}')" data-adult-course="${course}">${shortLabel}(성인)</button>`;
+                });
+                adultTabsContainer.innerHTML = aHtml;
+            }
+
             const timeTabsContainer = document.getElementById('sheetTimeTabs');
             if (timeTabsContainer && window.global_time_options && window.global_time_options.length > 0) {
                 let html = `<span class="bold mr-10">시간:</span><button class="tab-btn active" onclick="filterTime('all')" data-time="all">전체</button>`;
@@ -2121,8 +2170,9 @@
 
         function filterCourse(course) {
             sheetFilter = course;
+            sheetAdultOnly = false;
             // Update Course Tabs Only
-            const container = document.querySelector('.course-tabs:not(.time-tabs)');
+            const container = document.getElementById('sheetCourseTabs');
             if (container) {
                 container.querySelectorAll('.tab-btn').forEach(btn => {
                     if (btn.textContent === course || (course === 'all' && btn.textContent === '전체')) {
@@ -2130,6 +2180,27 @@
                     } else {
                         btn.classList.remove('active');
                     }
+                });
+            }
+            const adultContainer = document.getElementById('sheetAdultCourseTabs');
+            if (adultContainer) {
+                adultContainer.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            }
+            renderSheet();
+        }
+
+        function filterAdultCourse(course) {
+            sheetFilter = course;
+            sheetAdultOnly = true;
+            const courseContainer = document.getElementById('sheetCourseTabs');
+            if (courseContainer) {
+                courseContainer.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            }
+            const adultContainer = document.getElementById('sheetAdultCourseTabs');
+            if (adultContainer) {
+                adultContainer.querySelectorAll('.tab-btn').forEach(btn => {
+                    if (btn.dataset.adultCourse === course) btn.classList.add('active');
+                    else btn.classList.remove('active');
                 });
             }
             renderSheet();
@@ -2202,7 +2273,9 @@
 
                 // 1. Static Headers
                 // Custom first header for Course Name + Time + Registered Date
-                let courseNameDisplay = sheetFilter === 'all' ? '문제은행' : sheetFilter;
+                let courseNameDisplay = sheetFilter === 'all'
+                    ? (sheetAdultOnly ? '성인 전체' : '문제은행')
+                    : (sheetAdultOnly ? `${typeof window.getShortCourseLabel === 'function' ? window.getShortCourseLabel(sheetFilter) : sheetFilter}(성인)` : sheetFilter);
                 if (sheetTimeFilter !== 'all') {
                     const timeLabel = sheetTimeFilter === '10:00' ? '오전 10시' :
                         sheetTimeFilter === '12:00' ? '오전 12시' :
@@ -2316,6 +2389,9 @@
                         const normalizedCourseName = r.courseName.replace(/\s/g, ''); // Normalize target name
                         return normalizedCourseName.includes(searchKey);
                     });
+                }
+                if (sheetAdultOnly && typeof window.isMemberAdult === 'function') {
+                    filteredRows = filteredRows.filter(r => window.isMemberAdult(r.member));
                 }
                 if (sheetTimeFilter !== 'all') {
                     filteredRows = filteredRows.filter(r => r.courseFull.includes(sheetTimeFilter));

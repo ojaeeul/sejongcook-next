@@ -150,6 +150,88 @@ window.shouldShowMemberInYear = function (member, targetYear) {
     return true;
 };
 
+// Automatic Korean man-age (만 나이) & adult (>= 18) classifier.
+// Dynamically calculated from KST current date so every student's age and
+// adult status update automatically whenever the year or birthday passes.
+window.parseMemberBirthDate = function (rawBirth, refYear) {
+    const s = String(rawBirth || '').trim();
+    if (!s) return null;
+    const currentYY = Number(refYear || new Date().getFullYear()) % 100;
+
+    let m = s.match(/^(\d{4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/);
+    if (m) {
+        const y = parseInt(m[1], 10);
+        const mo = parseInt(m[2], 10);
+        const d = parseInt(m[3], 10);
+        if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return { year: y, month: mo, day: d };
+    }
+
+    m = s.match(/^(\d{2})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+    if (m) {
+        const yy = parseInt(m[1], 10);
+        const y = yy <= currentYY ? 2000 + yy : 1900 + yy;
+        const mo = parseInt(m[2], 10);
+        const d = parseInt(m[3], 10);
+        if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return { year: y, month: mo, day: d };
+    }
+
+    m = s.match(/^(\d{4})$/);
+    if (m) {
+        // Year-only birth: treat conservatively as Dec 31 so age increments only after turning year+1
+        return { year: parseInt(m[1], 10), month: 12, day: 31 };
+    }
+
+    const digits = s.replace(/\D/g, '');
+    if (digits.length >= 6) {
+        const yy = parseInt(digits.slice(0, 2), 10);
+        const mo = parseInt(digits.slice(2, 4), 10);
+        const d = parseInt(digits.slice(4, 6), 10);
+        if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+            let y;
+            if (digits.length >= 7 && ['3', '4', '7', '8'].includes(digits[6])) y = 2000 + yy;
+            else if (digits.length >= 7 && ['1', '2', '5', '6'].includes(digits[6])) y = 1900 + yy;
+            else y = yy <= currentYY ? 2000 + yy : 1900 + yy;
+            return { year: y, month: mo, day: d };
+        }
+    }
+    return null;
+};
+
+window.getMemberManAge = function (member, refDate) {
+    if (!member) return null;
+    const nowKST = refDate instanceof Date
+        ? refDate
+        : new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul' }));
+    const refYear = nowKST.getFullYear();
+    const refMonth = nowKST.getMonth() + 1;
+    const refDay = nowKST.getDate();
+
+    const birth = window.parseMemberBirthDate(member.birth_date || member.resident_num, refYear);
+    if (!birth) return null;
+
+    let age = refYear - birth.year;
+    if (refMonth < birth.month || (refMonth === birth.month && refDay < birth.day)) {
+        age -= 1;
+    }
+    return age >= 0 && age < 130 ? age : null;
+};
+
+window.isMemberAdult = function (member, refDate) {
+    if (!member) return false;
+    const age = window.getMemberManAge(member, refDate);
+    if (age !== null) return age >= 18;
+
+    const lvl = String(member.school_level || '').trim();
+    if (lvl === '초등학교' || lvl === '중학교' || lvl === '고등학교') return false;
+    const t = String(member.type || '').trim().toLowerCase();
+    if (t === 'general' || t === '성인' || lvl === '대학교') return true;
+    return false;
+};
+
+window.getShortCourseLabel = function (courseName) {
+    return String(courseName || '').trim().replace(/기능사$/, '');
+};
+
 window.calculateRedBoxesForMonth = function (member, targetYear, targetMonth, allAttendanceLogs, courseFilter, GLOBAL_DATA_ADJUSTMENTS, allPaymentsData) {
     if (!member) return { redDays: [], hasAnyAttendance: false, isSimulated: true };
 
