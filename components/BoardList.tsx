@@ -33,6 +33,7 @@ import {
 } from "@/lib/jobStatus";
 import {
     getCourseCategoryBadgeClass,
+    getCourseCategoryLabel,
     getCourseCategoryOptions,
 } from "@/lib/courseCategories";
 
@@ -65,6 +66,8 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
         boardCode === 'cooking' ||
         boardCode === 'dessert' ||
         boardCode === 'cake';
+    const isCookingCourseBoard =
+        boardCode === 'course/cooking/board' || boardCode === 'cooking';
     const managedVisibilityBoard = isJobOrCommunityBoard(boardCode, basePath);
     const showDateAndHits = isCourseBoard
         ? isAdmin || !visibility.hideCourseBoardMetaForPublic
@@ -409,9 +412,9 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                                                                 title="분류 선택"
                                                                 className={`text-[11px] font-bold px-2 py-0.5 rounded-full border outline-none cursor-pointer flex-shrink-0 ${getCourseCategoryBadgeClass(getPostCategory(post))}`}
                                                             >
-                                                                {getCourseCategoryOptions(getPostCategory(post)).map((opt) => (
-                                                                    <option key={opt} value={opt} className="bg-white text-gray-800">
-                                                                        {opt}
+                                                                {getCourseCategoryOptions(getPostCategory(post), isCookingCourseBoard).map((opt) => (
+                                                                    <option key={opt.value} value={opt.value} className="bg-white text-gray-800">
+                                                                        {opt.label}
                                                                     </option>
                                                                 ))}
                                                             </select>
@@ -419,7 +422,7 @@ export default function BoardList({ boardCode, boardName, posts, basePath = '/co
                                                             <span
                                                                 className={`text-[11px] font-bold px-2 py-0.5 rounded-full border flex-shrink-0 leading-none ${getCourseCategoryBadgeClass(getPostCategory(post))}`}
                                                             >
-                                                                {getPostCategory(post)}
+                                                                {isCookingCourseBoard ? getCourseCategoryLabel(getPostCategory(post)) : getPostCategory(post)}
                                                             </span>
                                                         )
                                                     ) : post.category && (

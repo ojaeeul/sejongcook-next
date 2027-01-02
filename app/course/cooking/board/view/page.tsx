@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useEffect, useState, Suspense } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { DEFAULT_BOARD_VISIBILITY, fetchBoardVisibilitySettings } from "@/lib/boardVisibility";
-import { getCourseCategoryBadgeClass, getCourseCategoryOptions } from "@/lib/courseCategories";
+import { getCourseCategoryBadgeClass, getCourseCategoryLabel, getCourseCategoryOptions } from "@/lib/courseCategories";
 
 interface Post {
     id: string;
@@ -108,15 +108,15 @@ function CookingPostDetailContent() {
                                     title="분류 선택"
                                     className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border outline-none cursor-pointer ${getCourseCategoryBadgeClass(post.category)}`}
                                 >
-                                    {getCourseCategoryOptions(post.category).map((opt) => (
-                                        <option key={opt} value={opt} className="bg-white text-gray-800">
-                                            {opt}
+                                    {getCourseCategoryOptions(post.category, true).map((opt) => (
+                                        <option key={opt.value} value={opt.value} className="bg-white text-gray-800">
+                                            {opt.label}
                                         </option>
                                     ))}
                                 </select>
                             ) : (
                                 <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border tracking-wider ${getCourseCategoryBadgeClass(post.category)}`}>
-                                    {post.category || '수업뉴스'}
+                                    {getCourseCategoryLabel(post.category)}
                                 </span>
                             )}
                             {showMeta && (

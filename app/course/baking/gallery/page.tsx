@@ -141,8 +141,8 @@ export default function BakingGalleryPage() {
                                                     className={`absolute top-2 left-2 z-10 text-xs font-bold px-2 py-1 rounded border outline-none cursor-pointer shadow ${getCourseCategoryBadgeClass(post.category)}`}
                                                 >
                                                     {getCourseCategoryOptions(post.category).map((opt) => (
-                                                        <option key={opt} value={opt} className="bg-white text-gray-800">
-                                                            {opt}
+                                                        <option key={opt.value} value={opt.value} className="bg-white text-gray-800">
+                                                            {opt.label}
                                                         </option>
                                                     ))}
                                                 </select>

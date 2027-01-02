@@ -105,8 +105,8 @@ function DessertPostContent() {
                                     className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border outline-none cursor-pointer ${getCourseCategoryBadgeClass(post.category)}`}
                                 >
                                     {getCourseCategoryOptions(post.category).map((opt) => (
-                                        <option key={opt} value={opt} className="bg-white text-gray-800">
-                                            {opt}
+                                        <option key={opt.value} value={opt.value} className="bg-white text-gray-800">
+                                            {opt.label}
                                         </option>
                                     ))}
                                 </select>
