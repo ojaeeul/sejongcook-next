@@ -4,17 +4,80 @@ import { useEffect, useState } from 'react';
 import { X, Search, Check, Image as ImageIcon } from 'lucide-react';
 
 export interface GalleryPhoto {
-    id: string | number;
-    name?: string;
-    url?: string;
-    path?: string;
-    date?: string;
+    id: string;
+    name: string;
+    url: string;
+    source: 'baking' | 'cooking' | 'dessert' | 'home';
 }
 
 interface GalleryPickerModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSelect: (photo: { url: string; name: string }) => void;
+}
+
+type TabKey = 'all' | 'baking' | 'dessert' | 'cooking' | 'home';
+
+function extractImagesFromHtml(html?: string): string[] {
+    if (!html) return [];
+    const results: string[] = [];
+    const regex = /<img[^>]+src=["']([^"']+)["']/gi;
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(html)) !== null) {
+        if (match[1]) results.push(match[1]);
+    }
+    return results;
+}
+
+interface RawPost {
+    id?: string | number;
+    title?: string;
+    content?: string;
+    thumbnail?: string;
+    name?: string;
+    url?: string;
+    path?: string;
+}
+
+function collectFromPosts(
+    posts: unknown,
+    source: 'baking' | 'cooking' | 'dessert'
+): GalleryPhoto[] {
+    if (!Array.isArray(posts)) return [];
+    const out: GalleryPhoto[] = [];
+    for (const raw of posts as RawPost[]) {
+        const urls = new Set<string>();
+        if (raw.thumbnail) urls.add(raw.thumbnail);
+        for (const u of extractImagesFromHtml(raw.content)) {
+            urls.add(u);
+        }
+        let idx = 0;
+        for (const url of urls) {
+            out.push({
+                id: `${source}-${raw.id ?? 'x'}-${idx++}-${url}`,
+                name: raw.title || raw.name || '갤러리 이미지',
+                url,
+                source,
+            });
+        }
+    }
+    return out;
+}
+
+function collectFromHomeGallery(items: unknown): GalleryPhoto[] {
+    if (!Array.isArray(items)) return [];
+    const out: GalleryPhoto[] = [];
+    for (const raw of items as RawPost[]) {
+        const url = raw?.url || raw?.path || '';
+        if (!url) continue;
+        out.push({
+            id: `home-${raw.id ?? url}`,
+            name: raw.name || raw.title || '홈페이지 갤러리',
+            url,
+            source: 'home',
+        });
+    }
+    return out;
 }
 
 export default function GalleryPickerModal({
@@ -24,6 +87,7 @@ export default function GalleryPickerModal({
 }: GalleryPickerModalProps) {
     const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
     const [fetchDone, setFetchDone] = useState(false);
+    const [activeTab, setActiveTab] = useState<TabKey>('all');
     const [query, setQuery] = useState('');
     const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
     const [keepOpen, setKeepOpen] = useState(false);
@@ -31,20 +95,48 @@ export default function GalleryPickerModal({
     useEffect(() => {
         if (!isOpen) return;
         let active = true;
-        fetch('/api/admin/data/gallery?_t=' + Date.now(), { cache: 'no-store' })
-            .then((res) => (res.ok ? res.json() : []))
-            .then((data) => {
-                if (active && Array.isArray(data)) {
-                    setPhotos(data.filter((item) => item && (item.url || item.path)));
+        const t = Date.now();
+
+        const safeJson = async (endpoint: string) => {
+            try {
+                const res = await fetch(`${endpoint}?_t=${t}`, { cache: 'no-store' });
+                if (!res.ok) return [];
+                return await res.json();
+            } catch {
+                return [];
+            }
+        };
+
+        Promise.all([
+            safeJson('/api/admin/data/baking'),
+            safeJson('/api/admin/data/dessert'),
+            safeJson('/api/admin/data/cake'),
+            safeJson('/api/admin/data/cooking'),
+            safeJson('/api/admin/data/gallery'),
+        ])
+            .then(([baking, dessert, cake, cooking, gallery]) => {
+                if (!active) return;
+                const combined: GalleryPhoto[] = [
+                    ...collectFromPosts(baking, 'baking'),
+                    ...collectFromPosts(dessert, 'dessert'),
+                    ...collectFromPosts(cake, 'dessert'),
+                    ...collectFromPosts(cooking, 'cooking'),
+                    ...collectFromHomeGallery(gallery),
+                ];
+                // Deduplicate identical URLs while preserving the most specific source first
+                const seen = new Set<string>();
+                const deduped: GalleryPhoto[] = [];
+                for (const item of combined) {
+                    if (seen.has(item.url)) continue;
+                    seen.add(item.url);
+                    deduped.push(item);
                 }
-            })
-            .catch((err) => {
-                console.error('Failed to load gallery photos:', err);
-                if (active) setPhotos([]);
+                setPhotos(deduped);
             })
             .finally(() => {
                 if (active) setFetchDone(true);
             });
+
         return () => {
             active = false;
         };
@@ -53,25 +145,52 @@ export default function GalleryPickerModal({
     if (!isOpen) return null;
     const loading = !fetchDone;
 
+    const counts: Record<TabKey, number> = {
+        all: photos.length,
+        baking: photos.filter((p) => p.source === 'baking').length,
+        dessert: photos.filter((p) => p.source === 'dessert').length,
+        cooking: photos.filter((p) => p.source === 'cooking').length,
+        home: photos.filter((p) => p.source === 'home').length,
+    };
+
+    const tabFiltered = activeTab === 'all' ? photos : photos.filter((p) => p.source === activeTab);
     const normalizedQuery = query.trim().toLowerCase();
     const filtered = normalizedQuery
-        ? photos.filter((p) => {
-              const name = (p.name || '').toLowerCase();
-              const url = (p.url || p.path || '').toLowerCase();
-              return name.includes(normalizedQuery) || url.includes(normalizedQuery);
-          })
-        : photos;
+        ? tabFiltered.filter(
+              (p) =>
+                  p.name.toLowerCase().includes(normalizedQuery) ||
+                  p.url.toLowerCase().includes(normalizedQuery)
+          )
+        : tabFiltered;
 
     const handlePick = (photo: GalleryPhoto) => {
-        const src = photo.url || photo.path || '';
-        if (!src) return;
-        const label = photo.name || '갤러리 이미지';
-        onSelect({ url: src, name: label });
-        const key = String(photo.id || src);
-        setAddedIds((prev) => ({ ...prev, [key]: true }));
+        onSelect({ url: photo.url, name: photo.name });
+        setAddedIds((prev) => ({ ...prev, [photo.id]: true }));
         if (!keepOpen) {
             onClose();
         }
+    };
+
+    const tabs: { key: TabKey; label: string }[] = [
+        { key: 'all', label: `전체 (${counts.all})` },
+        { key: 'baking', label: `제과제빵 갤러리 (${counts.baking})` },
+        { key: 'dessert', label: `디저트·케이크 (${counts.dessert})` },
+        { key: 'cooking', label: `조리 (${counts.cooking})` },
+        { key: 'home', label: `요리·홈페이지 (${counts.home})` },
+    ];
+
+    const badgeLabel: Record<GalleryPhoto['source'], string> = {
+        baking: '제과제빵',
+        dessert: '디저트·케이크',
+        cooking: '조리',
+        home: '갤러리',
+    };
+
+    const badgeColor: Record<GalleryPhoto['source'], string> = {
+        baking: 'bg-amber-700/85',
+        dessert: 'bg-pink-700/85',
+        cooking: 'bg-orange-700/85',
+        home: 'bg-slate-700/85',
     };
 
     return (
@@ -80,7 +199,7 @@ export default function GalleryPickerModal({
             onClick={onClose}
         >
             <div
-                className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}
@@ -92,7 +211,7 @@ export default function GalleryPickerModal({
                         <div>
                             <h3 className="text-lg font-bold text-gray-900">갤러리 사진 선택</h3>
                             <p className="text-xs text-gray-500">
-                                사진을 클릭하면 본문에 바로 삽입됩니다. (총 {filtered.length}장)
+                                제과제빵 갤러리 · 디저트/케이크 · 조리 · 홈페이지 갤러리 사진을 클릭하면 본문에 바로 삽입됩니다.
                             </p>
                         </div>
                     </div>
@@ -106,6 +225,24 @@ export default function GalleryPickerModal({
                     </button>
                 </div>
 
+                {/* Category Tabs */}
+                <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-white px-6 py-3">
+                    {tabs.map((tab) => (
+                        <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setActiveTab(tab.key)}
+                            className={`rounded-full px-3.5 py-1.5 text-xs font-bold border transition-colors cursor-pointer ${
+                                activeTab === tab.key
+                                    ? 'bg-amber-600 text-white border-amber-600'
+                                    : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                            }`}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+
                 {/* Search + Multi-pick option */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 bg-gray-50/70 px-6 py-3">
                     <div className="relative flex-1">
@@ -114,7 +251,7 @@ export default function GalleryPickerModal({
                             type="text"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
-                            placeholder="사진 이름 검색 (예: 취미요리, 팝업, 복어, 제과...)"
+                            placeholder="사진 이름 검색 (예: 마카롱, 소보로, 취미요리, 팝업, 복어...)"
                             className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
                         />
                     </div>
@@ -133,7 +270,7 @@ export default function GalleryPickerModal({
                 <div className="flex-1 overflow-y-auto p-5">
                     {loading ? (
                         <div className="py-16 text-center text-sm text-gray-500">
-                            갤러리 사진을 불러오는 중입니다...
+                            제과제빵·요리 갤러리 사진을 불러오는 중입니다...
                         </div>
                     ) : filtered.length === 0 ? (
                         <div className="py-16 text-center text-sm text-gray-500">
@@ -142,12 +279,10 @@ export default function GalleryPickerModal({
                     ) : (
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
                             {filtered.map((photo) => {
-                                const src = photo.url || photo.path || '';
-                                const key = String(photo.id || src);
-                                const isAdded = Boolean(addedIds[key]);
+                                const isAdded = Boolean(addedIds[photo.id]);
                                 return (
                                     <button
-                                        key={key}
+                                        key={photo.id}
                                         type="button"
                                         onClick={() => handlePick(photo)}
                                         className={`group relative flex flex-col overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${
@@ -159,11 +294,16 @@ export default function GalleryPickerModal({
                                         <div className="relative aspect-square w-full overflow-hidden bg-gray-100">
                                             {/* eslint-disable-next-line @next/next/no-img-element */}
                                             <img
-                                                src={src}
-                                                alt={photo.name || '갤러리 사진'}
+                                                src={photo.url}
+                                                alt={photo.name}
                                                 loading="lazy"
                                                 className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                                             />
+                                            <span
+                                                className={`absolute top-2 left-2 rounded px-1.5 py-0.5 text-[10px] font-bold text-white shadow ${badgeColor[photo.source]}`}
+                                            >
+                                                {badgeLabel[photo.source]}
+                                            </span>
                                             {isAdded && (
                                                 <div className="absolute inset-0 flex items-center justify-center bg-emerald-600/50 text-white">
                                                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-bold shadow">
@@ -173,7 +313,7 @@ export default function GalleryPickerModal({
                                             )}
                                         </div>
                                         <div className="truncate bg-white px-2.5 py-2 text-xs font-medium text-gray-700">
-                                            {photo.name || '이름 없음'}
+                                            {photo.name}
                                         </div>
                                     </button>
                                 );
