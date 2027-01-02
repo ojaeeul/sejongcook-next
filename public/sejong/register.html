@@ -277,8 +277,8 @@
                     <div class="search-section" style="margin-bottom: 15px; position: relative;">
                         <form id="regCalendarSearchForm" onsubmit="return false;" class="search-input-wrapper" style="position: relative; max-width: 100%; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-radius: 12px; margin-bottom: 0;">
                             <span class="material-icons" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 20px; pointer-events: none;">search</span>
-                            <input id="regCalendarSearchInput" type="text" name="search" autocomplete="off" placeholder="이름 · 전화번호 검색 (이 페이지 달력에서 처음 등록 카드 열기)..." style="width: 100%; padding: 14px 92px 14px 45px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 16px; transition: all 0.2s; outline: none; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); background: white;" onfocus="this.style.borderColor='#3b82f6';" onblur="this.style.borderColor='#e2e8f0';">
-                            <button id="regCalendarSearchBtn" type="submit" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer;">카드검색</button>
+                            <input id="regCalendarSearchInput" type="text" name="search" autocomplete="off" placeholder="이름 · 전화번호 검색 (바로 아래 등록 서식에 불러오기)..." style="width: 100%; padding: 14px 92px 14px 45px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 16px; transition: all 0.2s; outline: none; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); background: white;" onfocus="this.style.borderColor='#3b82f6';" onblur="this.style.borderColor='#e2e8f0';">
+                            <button id="regCalendarSearchBtn" type="submit" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer;">검색</button>
                         </form>
                         <div id="regCalendarSearchResults" style="display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; box-shadow: 0 12px 28px rgba(15,23,42,0.16); z-index: 999; max-height: 320px; overflow-y: auto;"></div>
                     </div>
@@ -370,6 +370,11 @@
                                 color: #9ca3af !important;
                             }
                         </style>
+                        <div id="loadedMemberBanner" style="display:none; margin-bottom:12px; padding:12px 16px; border-radius:10px; background:#eff6ff; border:1.5px solid #93c5fd; color:#1e3a8a; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                            <div id="loadedMemberBannerText" style="font-size:14px; font-weight:700;"></div>
+                            <button type="button" onclick="window.clearLoadedMemberForm()" style="padding:6px 12px; border-radius:8px; border:1px solid #3b82f6; background:#fff; color:#1d4ed8; font-size:13px; font-weight:700; cursor:pointer;">새 등록으로 비우기</button>
+                        </div>
+                        <input type="hidden" id="reg_editing_id" name="id" value="">
                         <div class="result-card">
                             <table class="dark-table">
                                 <tr>
@@ -656,31 +661,183 @@
                         return '수강중';
                     }
 
+                    window.clearLoadedMemberForm = function() {
+                        const form = document.getElementById('regForm');
+                        if (!form) return;
+                        form.reset();
+                        const editIdEl = document.getElementById('reg_editing_id');
+                        if (editIdEl) editIdEl.value = '';
+                        const banner = document.getElementById('loadedMemberBanner');
+                        if (banner) banner.style.display = 'none';
+                        const submitBtn = form.querySelector('button[type="submit"]');
+                        if (submitBtn) submitBtn.innerHTML = '<span class="material-icons" style="font-size: 16px;">save</span> 명단에 등록';
+                        const courseContainer = document.getElementById('register_course_container');
+                        if (courseContainer) {
+                            courseContainer.innerHTML = '';
+                            if (typeof window.addRegisterCourseInput === 'function') {
+                                window.addRegisterCourseInput();
+                            }
+                        }
+                        if (typeof window.toggleMemberType === 'function') window.toggleMemberType();
+                        if (typeof window.toggleJobOther === 'function') window.toggleJobOther();
+                        const rrnDisp = document.getElementById('resident_num_display');
+                        if (rrnDisp && typeof window.renderRrnDisplay === 'function') window.renderRrnDisplay(rrnDisp);
+                        const todayKst = (typeof window.getSejongNowKST === 'function')
+                            ? window.getSejongNowKST().ymd
+                            : `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}-${String(new Date().getDate()).padStart(2,'0')}`;
+                        const startInput = form.querySelector('input[name="start_date"]');
+                        if (startInput) startInput.value = todayKst;
+                    };
+
+                    window.fillRegisterFormWithMember = function(member) {
+                        const form = document.getElementById('regForm');
+                        if (!form || !member) return;
+
+                        const setVal = (idOrSel, val, isSelector = false) => {
+                            const el = isSelector ? form.querySelector(idOrSel) : document.getElementById(idOrSel);
+                            if (el) el.value = val ?? '';
+                        };
+
+                        // Existing ID (submitting updates this student instead of duplicating)
+                        setVal('reg_editing_id', member.id || '');
+                        setVal('name', member.name || '');
+                        setVal('gender', member.gender || '');
+
+                        // RRN / Birth date
+                        setVal('resident_num', member.resident_num || '');
+                        setVal('birth_date', member.birth_date || '');
+                        const rrnDisp = document.getElementById('resident_num_display');
+                        if (rrnDisp) {
+                            rrnDisp.value = member.resident_num || '';
+                            rrnDisp.dataset.focused = 'true';
+                            if (typeof window.renderRrnDisplay === 'function') {
+                                window.renderRrnDisplay(rrnDisp);
+                            }
+                        }
+
+                        // Address
+                        setVal('address', member.address || '');
+                        setVal('address_detail', member.address_detail || '');
+
+                        // Phones
+                        const setPhone = (hiddenId, bodyId, rawVal, prefix) => {
+                            const clean = String(rawVal || '').trim();
+                            setVal(hiddenId, clean);
+                            const bodyEl = document.getElementById(bodyId);
+                            if (bodyEl) {
+                                bodyEl.value = clean.startsWith(prefix) ? clean.slice(prefix.length) : clean;
+                            }
+                        };
+                        setPhone('phone', 'phone_body', member.phone, '010-');
+                        setPhone('phone_guardian', 'phone_guardian_body', member.phone_guardian, '010-');
+                        setPhone('phone_home', 'phone_home_body', member.phone_home, '02-');
+
+                        // Member type (student / general)
+                        const mType = member.type === 'general' ? 'general' : 'student';
+                        setVal('type', mType);
+                        if (typeof window.toggleMemberType === 'function') window.toggleMemberType();
+
+                        setVal('school', member.school || '');
+                        setVal('school_level', member.school_level || '');
+                        setVal('grade', member.grade || '');
+
+                        const jobEl = document.getElementById('job');
+                        if (jobEl) {
+                            const jobVal = member.job || '';
+                            const hasOption = Array.from(jobEl.options).some(o => o.value === jobVal);
+                            if (jobVal && !hasOption) {
+                                jobEl.value = '기타';
+                                setVal('job_other', jobVal);
+                            } else {
+                                jobEl.value = jobVal;
+                                setVal('job_other', '');
+                            }
+                            if (typeof window.toggleJobOther === 'function') window.toggleJobOther();
+                        }
+
+                        // Courses
+                        const courseContainer = document.getElementById('register_course_container');
+                        if (courseContainer) {
+                            courseContainer.innerHTML = '';
+                            const courseItems = String(member.course || '')
+                                .split(',')
+                                .map(s => s.trim())
+                                .filter(Boolean);
+                            if (courseItems.length === 0) {
+                                if (typeof window.addRegisterCourseInput === 'function') window.addRegisterCourseInput('', '');
+                            } else {
+                                courseItems.forEach(item => {
+                                    const m = item.match(/^(.*?)\s*(?:\(([^)]*)\))?$/);
+                                    const cName = m && m[1] ? m[1].trim() : item;
+                                    const cTime = m && m[2] ? m[2].trim() : '';
+                                    if (typeof window.addRegisterCourseInput === 'function') {
+                                        window.addRegisterCourseInput(cName, cTime);
+                                    }
+                                });
+                            }
+                        }
+
+                        // Start date & registration date
+                        const regDate = getMemberRegDate(member);
+                        const startVal = (member.start_date || regDate || '').toString().slice(0, 10);
+                        setVal('input[name="start_date"]', /^\d{4}-\d{2}-\d{2}$/.test(startVal) ? startVal : '', true);
+                        setVal('input[name="paper_date"]', /^\d{4}-\d{2}-\d{2}$/.test(regDate) ? regDate : '', true);
+
+                        // Notes
+                        setVal('notes', member.notes || '');
+
+                        // Banner & submit button state
+                        const banner = document.getElementById('loadedMemberBanner');
+                        const bannerText = document.getElementById('loadedMemberBannerText');
+                        const stLabel = statusBadgeText(member.status);
+                        if (banner && bannerText) {
+                            bannerText.textContent = `불러온 수강생: ${member.name || '-'} (${stLabel}) · 처음 등록일 ${regDate || '미등록'}`;
+                            banner.style.display = 'flex';
+                        }
+                        const submitBtn = form.querySelector('button[type="submit"]');
+                        if (submitBtn) {
+                            submitBtn.innerHTML = '<span class="material-icons" style="font-size: 16px;">save</span> 수정 내용 저장';
+                        }
+
+                        // Ensure form is smoothly visible
+                        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    };
+
+                    // Also clear loaded member ID when clicking the trash/reset button
+                    const regFormEl = document.getElementById('regForm');
+                    if (regFormEl) {
+                        regFormEl.addEventListener('reset', () => {
+                            const editIdEl = document.getElementById('reg_editing_id');
+                            if (editIdEl) editIdEl.value = '';
+                            const banner = document.getElementById('loadedMemberBanner');
+                            if (banner) banner.style.display = 'none';
+                            const submitBtn = regFormEl.querySelector('button[type="submit"]');
+                            if (submitBtn) submitBtn.innerHTML = '<span class="material-icons" style="font-size: 16px;">save</span> 명단에 등록';
+                        });
+                    }
+
                     window.jumpCalendarAndShowCard = function(member) {
                         if (!member) return;
                         const targetDate = getMemberRegDate(member);
                         const resultsEl = document.getElementById('regCalendarSearchResults');
                         if (resultsEl) resultsEl.style.display = 'none';
 
-                        if (!targetDate || !/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
-                            alert(`${member.name} 수강생의 처음 등록일 정보가 없습니다.`);
-                            return;
+                        if (targetDate && /^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+                            if (inlineCalendarInstance) {
+                                inlineCalendarInstance.setDate(targetDate, false);
+                                inlineCalendarInstance.jumpToDate(targetDate);
+                            }
+                            if (masterInput) {
+                                masterInput.value = targetDate;
+                            }
+                            const countEl = document.getElementById('selectedDateRegCount');
+                            if (countEl) {
+                                countEl.textContent = `등록 수강생: ${regCountsByDate[targetDate] || 1}명`;
+                            }
                         }
 
-                        if (inlineCalendarInstance) {
-                            inlineCalendarInstance.setDate(targetDate, false);
-                            inlineCalendarInstance.jumpToDate(targetDate);
-                        }
-                        if (masterInput) {
-                            masterInput.value = targetDate;
-                        }
-                        const countEl = document.getElementById('selectedDateRegCount');
-                        if (countEl) {
-                            countEl.textContent = `등록 수강생: ${regCountsByDate[targetDate] || 1}명`;
-                        }
-                        if (typeof window.open3DSliderForDate === 'function') {
-                            window.open3DSliderForDate(targetDate, member.id);
-                        }
+                        // Fill directly into the visible registration form (NO popup modal!)
+                        window.fillRegisterFormWithMember(member);
                     };
 
                     async function findMatchingMembers(rawQuery) {
@@ -719,7 +876,7 @@
                             resultsEl.style.display = 'block';
                             return;
                         }
-                        const header = `<div style="padding: 8px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #475569; font-weight: 700;">검색 결과 ${matches.length}명 — 클릭하면 달력에서 처음 등록 카드를 엽니다</div>`;
+                        const header = `<div style="padding: 8px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #475569; font-weight: 700;">검색 결과 ${matches.length}명 — 클릭하면 아래 등록 서식에 바로 채워집니다</div>`;
                         const rows = matches.slice(0, 30).map((m, idx) => {
                             const regDate = getMemberRegDate(m) || '등록일 없음';
                             const phone = m.phone || m.phone_guardian || '-';
